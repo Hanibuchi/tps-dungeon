@@ -49,7 +49,8 @@ namespace TpsDungeon.Items.Editor
 
             string before = EditorJsonUtility.ToJson(table);
             table.Assign(stock?.Stock ?? table.BaseStock, stock?.BuyMultiplier ?? table.BuyMultiplier,
-                stock != null ? (float[])stock.Weights.Clone() : CopyWeights(table), machines);
+                stock != null ? (float[])stock.Weights.Clone() : CopyWeights(table), machines,
+                stock?.SurfaceMultiplier ?? table.SurfaceMultiplier);
             bool changed = EditorJsonUtility.ToJson(table) != before;
             if (changed)
             {

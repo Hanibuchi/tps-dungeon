@@ -49,12 +49,12 @@ namespace TpsDungeon.Party.Editor
             new Shop
             {
                 Scene = SceneTravel.WeaponShopScene, Title = "武器屋", FrontPoint = PlayerSpawnPoint.WeaponShopFront,
-                DoorTextId = SoulUpgradeWorld.WeaponShopTextId, Width = 10, Depth = 10, Furnish = FurnishWeaponShop,
+                DoorTextId = SoulUpgradeWorld.WeaponShopTextId, Width = 14, Depth = 14, Furnish = FurnishWeaponShop,
             },
             new Shop
             {
                 Scene = SceneTravel.BankScene, Title = "倉庫", FrontPoint = PlayerSpawnPoint.BankFront,
-                DoorTextId = SoulUpgradeWorld.BankTextId, Width = 10, Depth = 8, Furnish = FurnishBank,
+                DoorTextId = SoulUpgradeWorld.BankTextId, Width = 10, Depth = 10, Furnish = FurnishBank,
             },
             new Shop
             {
@@ -213,52 +213,60 @@ namespace TpsDungeon.Party.Editor
             float half = shop.Width * 0.5f;
             float depth = shop.Depth;
 
-            // 品を並べる机を 4 つ（手前の左右・奥の左右）。机 1 つに 6 本、ランクの低い順に手前の左から置く。
+            // 品を並べる机を 8 つ（左右 2 列 × 奥へ 4 段）。机 1 つに 6 本、ランクの低い順に手前の段の左から置く（最大 48 本）。
             var display = Group(root, "Display").gameObject.AddComponent<WeaponShopDisplay>();
-            Vector3[] tables = { new Vector3(-2.4f, 0f, 3.4f), new Vector3(2.4f, 0f, 3.4f), new Vector3(-2.4f, 0f, 5.7f), new Vector3(2.4f, 0f, 5.7f) };
-            for (int t = 0; t < tables.Length; t++)
+            float[] rows = { 3.0f, 5.2f, 7.4f, 9.6f };
+            int tableNumber = 0;
+            foreach (float z in rows)
             {
-                GameObject table = Solid(Rpg + "Tables/rpgpp_lt_table_01", display.transform, tables[t], 0f);
-                table.name = $"Table_{t + 1}";
-                for (int k = 0; k < 6; k++)
+                foreach (float x in new[] { -2.6f, 2.6f })
                 {
-                    var spot = new GameObject($"Spot_{t * 6 + k + 1}").transform;
-                    spot.SetParent(table.transform, false);
-                    spot.localPosition = new Vector3(-1.05f + k * 0.42f, 0.97f, -0.04f);
-                    display.Spots.Add(spot);
+                    GameObject table = Solid(Rpg + "Tables/rpgpp_lt_table_01", display.transform, new Vector3(x, 0f, z), 0f);
+                    table.name = $"Table_{++tableNumber}";
+                    for (int k = 0; k < 6; k++)
+                    {
+                        var spot = new GameObject($"Spot_{display.Spots.Count + 1}").transform;
+                        spot.SetParent(table.transform, false);
+                        spot.localPosition = new Vector3(-1.05f + k * 0.42f, 0.97f, -0.04f);
+                        display.Spots.Add(spot);
+                    }
                 }
             }
 
             // 奥に売り台と店主。店主を調べると、持っている武器を売る画面が開く。
-            GameObject counter = Solid(Rpg + "Tables/rpgpp_lt_table_01", props, new Vector3(0f, 0f, depth - 2.3f), 0f);
+            GameObject counter = Solid(Rpg + "Tables/rpgpp_lt_table_01", props, new Vector3(0f, 0f, depth - 2.0f), 0f);
             counter.name = "Counter";
             Place(Dungeon + "SM_Candle_Group_Small_Lit", counter.transform, new Vector3(1.1f, 0.95f, 0.4f), 0f);
             Place(Weapons + "Axe1H_Medium", counter.transform, new Vector3(-0.8f, 0.98f, 0.1f), 0f).transform.localRotation = Quaternion.Euler(0f, 70f, 90f);
-            PlaceShopkeeper(props, new Vector3(0f, 0f, depth - 1.1f), 180f);
+            PlaceShopkeeper(props, new Vector3(0f, 0f, depth - 0.9f), 180f);
 
             // 奥の壁に盾と旗。
-            Place(Rpg + "Shields/rpgpp_lt_shield_wall_01a", props, new Vector3(-2.6f, 2.4f, depth - 0.12f), 180f);
-            Place(Rpg + "Shields/rpgpp_lt_shield_wall_01b", props, new Vector3(2.6f, 2.4f, depth - 0.12f), 180f);
+            Place(Rpg + "Shields/rpgpp_lt_shield_wall_01a", props, new Vector3(-3f, 2.4f, depth - 0.12f), 180f);
+            Place(Rpg + "Shields/rpgpp_lt_shield_wall_01b", props, new Vector3(3f, 2.4f, depth - 0.12f), 180f);
             Place(Rpg + "Banners/rpgpp_lt_banner_01a", props, new Vector3(0f, 3.5f, depth - 0.1f), 180f);
 
             // 左奥の隅に武器掛けと立てかけた長物（売り物ではない飾り）。
-            Solid(Rpg + "Hangers/rpgpp_lt_hanger_wood_01", props, new Vector3(-half + 0.45f, 0f, depth - 1.9f), 90f);
+            Solid(Rpg + "Hangers/rpgpp_lt_hanger_wood_01", props, new Vector3(-half + 0.45f, 0f, depth - 2.0f), 90f);
             string[] leaning = { "Spear2H_Medium", "Axe2H_Basic", "Staff_Medium" };
             for (int i = 0; i < leaning.Length; i++)
             {
-                GameObject weapon = Place(Weapons + leaning[i], props, new Vector3(-half + 0.35f, 0.05f, depth - 2.6f + i * 0.7f), 0f);
+                GameObject weapon = Place(Weapons + leaning[i], props, new Vector3(-half + 0.35f, 0.05f, depth - 2.7f + i * 0.7f), 0f);
                 weapon.transform.localRotation = Quaternion.Euler(0f, 0f, -10f);
             }
 
             // 右の壁に盾、隅に樽と木箱。
-            Place(Dungeon + "SM_Shield_Heater_Blue", props, new Vector3(half - 0.06f, 2.2f, 3.4f), 0f);
-            Place(Dungeon + "SM_Shield_Heater_Blue", props, new Vector3(half - 0.06f, 2.2f, 5.6f), 0f);
+            Place(Dungeon + "SM_Shield_Heater_Blue", props, new Vector3(half - 0.06f, 2.2f, 4.2f), 0f);
+            Place(Dungeon + "SM_Shield_Heater_Blue", props, new Vector3(half - 0.06f, 2.2f, 9.2f), 0f);
             Solid(Rpg + "Containers/rpgpp_lt_barrel_01", props, new Vector3(half - 0.6f, 0f, 1.0f), 0f);
             Solid(Rpg + "Containers/rpgpp_lt_barrel_02", props, new Vector3(half - 0.6f, 0f, depth - 0.7f), 30f);
             Solid(Rpg + "Containers/rpgpp_lt_crate_01", props, new Vector3(half - 0.55f, 0f, depth - 2.0f), 0f);
             Solid(Rpg + "Containers/rpgpp_lt_crate_02", props, new Vector3(-half + 0.7f, 0f, 1.0f), 15f);
 
-            Torches(root, shop, new[] { 2.2f, 7.8f });
+            Torches(root, shop, new[] { 2.5f, 7f, 11.5f });
+
+            // 部屋が広く、真ん中の机が壁の松明だけでは暗いので、天井の近くに明かりを足す。
+            AddLight(root, "Ceiling Light Front", new Vector3(0f, 3.6f, 4.2f), TorchColor, 1.8f, 8f, flicker: false);
+            AddLight(root, "Ceiling Light Back", new Vector3(0f, 3.6f, 8.6f), TorchColor, 1.8f, 8f, flicker: false);
         }
 
         private static void FurnishBank(Transform root, Shop shop)
@@ -267,8 +275,32 @@ namespace TpsDungeon.Party.Editor
             float half = shop.Width * 0.5f;
             float depth = shop.Depth;
 
-            // 金庫。奥の机の上の鍵付きの小箱。机を調べるとゴールドを預ける画面が開く。
-            GameObject vault = Solid(Dungeon + "SM_Table", props, new Vector3(0f, 0f, depth - 2.4f), 90f);
+            // 左右の壁ぎわに武器掛けを並べ、倉庫に預けた物を上下 2 段に吊るす（片側 60、両側で 120。倉庫の枠の最大）。
+            var display = Group(root, "StorageDisplay").gameObject.AddComponent<BankStorageDisplay>();
+            const int perRow = 30;
+            const float spacing = 0.29f;
+            float front = 1.0f;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                for (int h = 0; h < 3; h++)
+                {
+                    Solid(Rpg + "Hangers/rpgpp_lt_hanger_wood_01", props, new Vector3(side * (half - 0.25f), 0f, 1.9f + h * 2.75f), 90f);
+                }
+
+                foreach (float y in new[] { 0.95f, 2.15f })
+                {
+                    // 起点のローカル +Z を部屋の側へ向ける。両側とも手前（入口側）から奥へ埋める。
+                    // 左の壁は部屋の側を向くとローカル +X が手前向きになるので、逆へ並べる。
+                    var origin = new GameObject($"Rack_{(side < 0 ? "L" : "R")}_{(y < 1.5f ? "Low" : "High")}").transform;
+                    origin.SetParent(display.transform, false);
+                    origin.localPosition = new Vector3(side * (half - 0.65f), y, front);
+                    origin.localRotation = Quaternion.LookRotation(new Vector3(-side, 0f, 0f), Vector3.up);
+                    display.Racks.Add(new BankStorageDisplay.Rack { origin = origin, count = perRow, spacing = spacing, reverse = side < 0 });
+                }
+            }
+
+            // 金庫。奥の右の机の上の鍵付きの小箱。机を調べるとゴールドを預ける画面が開く。
+            GameObject vault = Solid(Dungeon + "SM_Table", props, new Vector3(1.9f, 0f, depth - 1.7f), 90f);
             vault.name = "Vault";
             MakeCounter(vault, ShopKind.Vault, "vault");
             // 机は 90° 回してあるので、小箱は 180° 回すと錠が入口を向く。
@@ -278,28 +310,21 @@ namespace TpsDungeon.Party.Editor
             Place(Dungeon + "SM_Book_Pile_Small", vault.transform, new Vector3(-0.2f, 1f, 0.85f), 20f);
             Place(Rpg + "Banners/rpgpp_lt_banner_01b", props, new Vector3(0f, 3.5f, depth - 0.1f), 180f);
 
-            // 倉庫。右の壁ぎわに宝箱を並べ、まとめて 1 つの当たりで調べられるようにする（持ち物を預ける画面が開く）。
+            // 倉庫の箱。奥の左の壁ぎわに宝箱を 2 つ並べ、まとめて 1 つの当たりで調べられるようにする（持ち物を預ける画面が開く）。
             var storage = Group(props, "Storage");
-            storage.localPosition = new Vector3(half - 0.55f, 0f, 3.6f);
-            for (int i = 0; i < 3; i++)
+            storage.localPosition = new Vector3(-1.9f, 0f, depth - 0.65f);
+            foreach (float x in new[] { -0.65f, 0.65f })
             {
-                GameObject chest = Place(Dungeon + "SM_Chest_Wooden_Locked", storage, new Vector3(0f, 0f, -1.3f + i * 1.3f), 0f);
+                GameObject chest = Place(Dungeon + "SM_Chest_Wooden_Locked", storage, new Vector3(x, 0f, 0f), 270f);
                 chest.transform.localScale = Vector3.one * 1.15f;
             }
-            Place(Rpg + "Containers/rpgpp_lt_crate_01", storage, new Vector3(0.05f, 0f, 2.3f), 90f);
-            Place(Rpg + "Containers/rpgpp_lt_crate_03", storage, new Vector3(0.05f, 0.39f, 2.3f), 80f);
             var storageBox = storage.gameObject.AddComponent<BoxCollider>();
-            storageBox.center = new Vector3(0f, 0.45f, 0.35f);
-            storageBox.size = new Vector3(0.9f, 0.9f, 4.3f);
+            storageBox.center = new Vector3(0f, 0.45f, 0f);
+            storageBox.size = new Vector3(2.5f, 0.9f, 0.75f);
             MakeCounter(storage.gameObject, ShopKind.Storage, "storage_box");
 
-            // 左に袋・長椅子・木箱。
-            Solid(Rpg + "Containers/rpgpp_lt_sack_02_set", props, new Vector3(-half + 0.8f, 0f, 1.2f), 0f);
-            Solid(Rpg + "Benches/rpgpp_lt_bench_wood_01", props, new Vector3(-half + 0.5f, 0f, 3.4f), 90f);
-            Solid(Dungeon + "SM_Crate_01", props, new Vector3(-half + 0.7f, 0f, depth - 1.0f), 10f);
-            Solid(Dungeon + "SM_Chest_Wooden_Locked", props, new Vector3(-half + 2.2f, 0f, depth - 0.6f), 270f);
-
-            Torches(root, shop, new[] { 2f, 6f });
+            // 掛けの上なら火が隠れないよう、松明は高めに。
+            Torches(root, shop, new[] { 3f, 7f }, 3.1f);
         }
 
         private static void FurnishGacha(Transform root, Shop shop)
@@ -351,7 +376,7 @@ namespace TpsDungeon.Party.Editor
         }
 
         /// <summary>左右の壁の zs の位置と、出口の扉の両わきに松明（と点光源）。</summary>
-        private static void Torches(Transform root, Shop shop, float[] zs)
+        private static void Torches(Transform root, Shop shop, float[] zs, float height = 2.2f)
         {
             var torches = Group(root, "Torches");
             float half = shop.Width * 0.5f;
@@ -365,9 +390,9 @@ namespace TpsDungeon.Party.Editor
             foreach (float z in zs)
             {
                 // 松明の部品は自分の -x へ突き出るので、右の壁はそのまま、左の壁は 180° 回す。
-                GameObject east = Place(Dungeon + "SM_Torch_Mount_Large_Lit", torches, new Vector3(half - 0.08f, 2.2f, z), 0f);
+                GameObject east = Place(Dungeon + "SM_Torch_Mount_Large_Lit", torches, new Vector3(half - 0.08f, height, z), 0f);
                 AddLight(east.transform, "Light", new Vector3(-0.3f, 0.55f, 0f), TorchColor, 2.6f, 8f, flicker: true);
-                GameObject west = Place(Dungeon + "SM_Torch_Mount_Large_Lit", torches, new Vector3(-half + 0.08f, 2.2f, z), 180f);
+                GameObject west = Place(Dungeon + "SM_Torch_Mount_Large_Lit", torches, new Vector3(-half + 0.08f, height, z), 180f);
                 AddLight(west.transform, "Light", new Vector3(-0.3f, 0.55f, 0f), TorchColor, 2.6f, 8f, flicker: true);
             }
         }
@@ -484,7 +509,9 @@ namespace TpsDungeon.Party.Editor
         {
             var exit = new GameObject("Exit");
             exit.transform.SetParent(root, false);
-            exit.transform.localPosition = new Vector3(0f, DoorHeight * 0.5f, 0.3f);
+            // 判定は壁に半分埋める。照準のレイはキャラの胸の辺りから飛ぶので、扉に密着すると出発点が判定の中に入り、
+            // 中から飛んだレイは判定に当たらず奥の壁で止まって、扉にインタラクトできなかった。
+            exit.transform.localPosition = new Vector3(0f, DoorHeight * 0.5f, -0.05f);
             var box = exit.AddComponent<BoxCollider>();
             box.isTrigger = true;
             box.size = new Vector3(2.2f, DoorHeight, 0.4f);

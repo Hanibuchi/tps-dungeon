@@ -14,13 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: TpsDungeon.Items::TpsDungeon.Items.ShopTable
   baseStock: 4
   buyMultiplier: 3
+  surfaceMultiplier: 2
   stockWeights:
-  - 64
-  - 32
-  - 12
-  - 4
   - 1
-  - 0
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
   machines:
   - tier: 1
     name: "\u9285\u306E\u5B9D\u7BB1"

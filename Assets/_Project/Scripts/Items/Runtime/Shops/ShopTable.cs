@@ -37,6 +37,9 @@ namespace TpsDungeon.Items
         [SerializeField, Min(0f), Tooltip("買値 = 売値（強化の上乗せなし）× これ。")]
         private float buyMultiplier = 3f;
 
+        [SerializeField, Min(0f), Tooltip("地上の武器屋に並べる数の倍率（基本＋品揃えの強化の分に掛ける）。")]
+        private float surfaceMultiplier = 2f;
+
         [SerializeField, Tooltip("武器屋に並ぶ武器のランクの重み（E〜S）。")]
         private float[] stockWeights = new float[ShopCsv.RankCount];
 
@@ -54,6 +57,10 @@ namespace TpsDungeon.Items
 
         public int BaseStock => baseStock;
         public float BuyMultiplier => buyMultiplier;
+        public float SurfaceMultiplier => surfaceMultiplier;
+
+        /// <summary>地上の武器屋に並べる数。(基本 + 品揃えの強化の分) × 地上の倍率。</summary>
+        public int SurfaceStockCount(int stockBonus) => Mathf.Max(0, Mathf.RoundToInt((baseStock + Mathf.Max(0, stockBonus)) * surfaceMultiplier));
         public IReadOnlyList<float> StockWeights => stockWeights;
         public IReadOnlyList<Machine> Machines => machines;
 
@@ -61,10 +68,11 @@ namespace TpsDungeon.Items
         public Machine MachineOf(int tier) => machines.Find(m => m != null && m.tier == tier);
 
         /// <summary>中身を差し替える（CSV の取り込みと試験用）。</summary>
-        public void Assign(int stock, float multiplier, float[] weights, List<Machine> list)
+        public void Assign(int stock, float multiplier, float[] weights, List<Machine> list, float surface = 1f)
         {
             baseStock = Mathf.Max(0, stock);
             buyMultiplier = Mathf.Max(0f, multiplier);
+            surfaceMultiplier = Mathf.Max(0f, surface);
             stockWeights = weights ?? new float[ShopCsv.RankCount];
             machines = list ?? new List<Machine>();
         }

@@ -11,7 +11,7 @@ namespace TpsDungeon.Items
     /// </summary>
     public static class ShopCsv
     {
-        public const string StockHeader = "stock,buy_multiplier,E,D,C,B,A,S";
+        public const string StockHeader = "stock,buy_multiplier,surface_multiplier,E,D,C,B,A,S";
         public const string GachaHeader = "tier,name,price,E,D,C,B,A,S";
 
         /// <summary>重みの列の数（E〜S）。</summary>
@@ -22,6 +22,7 @@ namespace TpsDungeon.Items
             public int Line;
             public int Stock;
             public float BuyMultiplier;
+            public float SurfaceMultiplier = 1f;
             public float[] Weights = new float[RankCount];
         }
 
@@ -39,7 +40,7 @@ namespace TpsDungeon.Items
         {
             foreach ((int line, string raw, string[] cells) in Rows(text, "stock"))
             {
-                if (cells.Length < 2 + RankCount)
+                if (cells.Length < 3 + RankCount)
                 {
                     errors?.Add($"{line} 行目: 列が足りない（{StockHeader}）: {raw}");
                     continue;
@@ -47,7 +48,7 @@ namespace TpsDungeon.Items
 
                 var row = new StockRow { Line = line };
                 if (!TryParseInt(cells[0], out row.Stock) || !TryParseFloat(cells[1], out row.BuyMultiplier)
-                    || !TryParseWeights(cells, 2, row.Weights))
+                    || !TryParseFloat(cells[2], out row.SurfaceMultiplier) || !TryParseWeights(cells, 3, row.Weights))
                 {
                     errors?.Add($"{line} 行目: 数は 0 以上で: {raw}");
                     continue;

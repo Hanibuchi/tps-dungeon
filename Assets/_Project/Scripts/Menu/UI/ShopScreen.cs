@@ -16,7 +16,7 @@ namespace TpsDungeon.Menu.UI
 {
     /// <summary>
     /// 店の中で開く画面。Shop.uxml を UIDocument に差して、パーティーの操作台の子に置く。
-    /// - 武器屋の店主（<see cref="ShopKind.Sell"/>）: 仲間の手持ちとバッグの枠を選んで「売る」。売値は <see cref="ItemInstance.SellPrice"/>（魂の強化の上乗せ込み）。
+    /// - 武器屋の店主（<see cref="ShopKind.Sell"/>）: 仲間の手持ちとバッグの枠をクリックで選び（何本でも。もう一度クリックで外す）、まとめて「売る」。売値は <see cref="ItemInstance.SellPrice"/>（魂の強化の上乗せ込み）。
     /// - 金庫（<see cref="ShopKind.Vault"/>）: 手持ちのゴールドを金庫（<see cref="BankStore"/>）へ預ける・引き出す。金庫の分は転生しても残る。
     /// 倉庫の箱（<see cref="ShopKind.Storage"/>）はインベントリ画面が倉庫の列を足して開く（<see cref="InventoryScreen.OpenStorage"/>）。
     /// 武器屋の品とガチャの宝箱は画面を開かず、その場で買う・引く（Party の ShopWeaponOffer・GachaChest）。
@@ -87,7 +87,7 @@ namespace TpsDungeon.Menu.UI
         private int openedFrame = -1;
 
         private ShopKind kind;
-        private SlotRef? selectedSlot;
+        private readonly List<SlotRef> selected = new List<SlotRef>();
         private readonly Dictionary<VisualElement, SlotRef> slotElements = new Dictionary<VisualElement, SlotRef>();
 
         private GamePauser Pauser => pauser ??= new GamePauser(playerInput, controls, mapToggle, gameplayMapName, menuMapName);
@@ -202,7 +202,7 @@ namespace TpsDungeon.Menu.UI
             openedFrame = Time.frameCount;
             Pauser.Pause();
             kind = opening;
-            selectedSlot = null;
+            selected.Clear();
             SetMessage(string.Empty);
             Rebuild();
             UiTransitions.Show(scrim);
@@ -235,7 +235,7 @@ namespace TpsDungeon.Menu.UI
 
             if (sell)
             {
-                SetHeading("— WEAPON SHOP —", "武器を売る", "売る武器の枠を選んで「売る」");
+                SetHeading("— WEAPON SHOP —", "武器を売る", "売る武器の枠をクリックで選ぶ（何本でも・もう一度で外す）。選んだらまとめて「売る」");
                 BuildPartySlots();
             }
             else
@@ -311,27 +311,51 @@ namespace TpsDungeon.Menu.UI
         private void OnSlotClicked(SlotRef at)
         {
             if (at.Item == null) return;
-            bool same = selectedSlot.HasValue && selectedSlot.Value.Items == at.Items && selectedSlot.Value.Index == at.Index;
-            selectedSlot = same ? (SlotRef?)null : at;
-            GameAudio.Instance?.PlayUi(same ? UiSound.Back : UiSound.Pick);
+            int index = IndexOfSelected(at);
+            if (index >= 0) selected.RemoveAt(index);
+            else selected.Add(at);
+            GameAudio.Instance?.PlayUi(index >= 0 ? UiSound.Back : UiSound.Pick);
             SetMessage(string.Empty);
             RefreshSelection();
+            if (index < 0) ShowItem(at.Item);
+        }
+
+        private int IndexOfSelected(SlotRef at)
+        {
+            for (int i = 0; i < selected.Count; i++)
+            {
+                if (selected[i].Items == at.Items && selected[i].Index == at.Index) return i;
+            }
+            return -1;
+        }
+
+        /// <summary>選んだ物の売値の合計。</summary>
+        private int SelectedTotal()
+        {
+            int total = 0;
+            foreach (SlotRef at in selected) total += SellPrice(at.Item);
+            return total;
         }
 
         private void RefreshSelection()
         {
+            // 売ったり動いたりして空いた枠は選びから外す。
+            selected.RemoveAll(at => at.Item == null);
             foreach (KeyValuePair<VisualElement, SlotRef> pair in slotElements)
             {
-                bool selected = selectedSlot.HasValue && selectedSlot.Value.Items == pair.Value.Items && selectedSlot.Value.Index == pair.Value.Index;
-                pair.Key.EnableInClassList(SelectedSlotClass, selected);
+                pair.Key.EnableInClassList(SelectedSlotClass, IndexOfSelected(pair.Value) >= 0);
             }
 
-            ItemInstance item = selectedSlot?.Item;
-            ShowItem(item);
+            ShowItem(selected.Count > 0 ? selected[selected.Count - 1].Item : null);
             if (actionButton != null)
             {
-                actionButton.text = item != null ? $"売る（{SellPrice(item):N0} G）" : "売る";
-                actionButton.SetEnabled(item != null);
+                actionButton.text = selected.Count switch
+                {
+                    0 => "売る",
+                    1 => $"売る（{SelectedTotal():N0} G）",
+                    _ => $"{selected.Count} 本まとめて売る（{SelectedTotal():N0} G）",
+                };
+                actionButton.SetEnabled(selected.Count > 0);
             }
         }
 
@@ -353,16 +377,25 @@ namespace TpsDungeon.Menu.UI
 
         private void Sell()
         {
-            if (kind != ShopKind.Sell || !selectedSlot.HasValue) return;
-            SlotRef at = selectedSlot.Value;
-            ItemInstance item = at.Item;
-            if (item == null) return;
+            if (kind != ShopKind.Sell || selected.Count == 0) return;
 
-            int price = SellPrice(item);
-            at.Items.RemoveAt(at.Index);
-            Party.AddGold(price);
-            selectedSlot = null;
-            Done($"{item.DisplayName} を {price:N0} G で売った");
+            int total = 0;
+            int count = 0;
+            string first = null;
+            foreach (SlotRef at in selected)
+            {
+                ItemInstance item = at.Item;
+                if (item == null) continue;
+                total += SellPrice(item);
+                first ??= item.DisplayName;
+                count++;
+                at.Items.RemoveAt(at.Index);
+            }
+            selected.Clear();
+            if (count == 0) return;
+
+            Party.AddGold(total);
+            Done(count == 1 ? $"{first} を {total:N0} G で売った" : $"{count} 本を {total:N0} G で売った");
             Rebuild();
         }
 

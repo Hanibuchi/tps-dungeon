@@ -73,13 +73,14 @@ namespace TpsDungeon.Items.Tests
         [Test]
         public void 品揃えの表は最初の行を読む()
         {
-            const string text = "# メモ\nstock,buy_multiplier,E,D,C,B,A,S\n5,2.5,10,5,,1,,\n9,9,1,1,1,1,1,1\n";
+            const string text = "# メモ\nstock,buy_multiplier,surface_multiplier,E,D,C,B,A,S\n5,2.5,2,10,5,,1,,\n9,9,9,1,1,1,1,1,1\n";
             var errors = new List<string>();
             ShopCsv.StockRow row = ShopCsv.ParseStock(text, errors);
 
             Assert.IsEmpty(errors, string.Join("\n", errors));
             Assert.AreEqual(5, row.Stock);
             Assert.AreEqual(2.5f, row.BuyMultiplier);
+            Assert.AreEqual(2f, row.SurfaceMultiplier);
             CollectionAssert.AreEqual(new[] { 10f, 5f, 0f, 1f, 0f, 0f }, row.Weights);
         }
 
@@ -111,6 +112,9 @@ namespace TpsDungeon.Items.Tests
             Assert.IsNotNull(table, $"Resources/{ShopTable.ResourcePath} が無い（「CSV の取り込み/店の表」を実行する）");
             for (int tier = 1; tier <= 3; tier++) Assert.IsNotNull(table.MachineOf(tier), $"台 {tier}");
             Assert.Greater(table.BaseStock, 0);
+            Assert.AreEqual(2f, table.SurfaceMultiplier, "地上の武器屋は 2 倍");
+            for (int i = 1; i < table.StockWeights.Count; i++) Assert.AreEqual(table.StockWeights[0], table.StockWeights[i], "品のランクはどれも同じ確率");
+            Assert.AreEqual(48, table.SurfaceStockCount(20), "強化を全部取ると 48 本（机の置き場所の数）");
         }
 
         // ---- 抽選と値段 ----
