@@ -14,8 +14,9 @@ namespace TpsDungeon.Party
     /// 書くとき:
     /// - シーンに着いたとき（GameFlow から <see cref="SaveNow"/>）。階なら、上り階段で前の階を抜けて着いたところ。
     /// - 階の部屋を全部攻略したとき。
-    /// - 地上・死後の場所で、魂の強化を買ったとき（並びの数などで名簿が変わるので。続けて買っても 1 フレームに 1 回にまとめる）。
+    /// - 地上・店・死後の場所で、魂の強化を買ったとき（並びの数などで名簿が変わるので。続けて買っても 1 フレームに 1 回にまとめる）。
     ///   持ち物や並びを変えただけでは書かない（終了・中断のときか、次に移ったときに書く）。
+    /// - 店で売り買い・預け入れ・ガチャをしたとき（店の画面から <see cref="SaveNow"/>）。
     /// - 終了・中断（アプリが裏へ回る・フォーカスを失う）のとき。
     /// 階の中では持ち物が変わっても書かない（再開はその階の入口から）。シーンを移っている途中は書かない。
     /// レベル・経験値・HP は PartyProgression（progress.json）に、書くたびに同じ時点で書かせる。
@@ -83,15 +84,8 @@ namespace TpsDungeon.Party
             if (!focused) SaveNow(false);
         }
 
-        /// <summary>今居るのが地上か死後の場所か（持ち物が変わるたびに書く所）。</summary>
-        private static bool InTown
-        {
-            get
-            {
-                string scene = SceneManager.GetActiveScene().name;
-                return scene == SceneTravel.SurfaceScene || scene == SceneTravel.AfterlifeScene;
-            }
-        }
+        /// <summary>今居るのが地上・店・死後の場所か（強化を買ったら書く所）。</summary>
+        private static bool InTown => SceneTravel.IsTown(SceneManager.GetActiveScene().name);
 
         private bool CanSave => Ready && isActiveAndEnabled && party != null && (flow == null || !flow.IsTraveling);
 
@@ -149,8 +143,13 @@ namespace TpsDungeon.Party
             if (notify) AutoSaved?.Invoke();
         }
 
+        /// <summary>
+        /// 階のシーンか。地上・店・死後の場所ではなく、階を作る役（FloorBootstrap）が居て、今の階が決まっていること。
+        /// 階を出たあとも DungeonProgress.Current は最後の階のまま残るので、それだけで決めると店でセーブしたときに階の情報が入り、
+        /// 次に城の門から入ったとき途中の階から始まっていた。
+        /// </summary>
         private static bool IsFloorScene(string scene) =>
-            scene != SceneTravel.SurfaceScene && scene != SceneTravel.AfterlifeScene && DungeonProgress.Current.HasValue;
+            !SceneTravel.IsTown(scene) && DungeonProgress.Current.HasValue && FindAnyObjectByType<FloorBootstrap>() != null;
 
         public RunSaveData Capture(string scene, DungeonFloor? floor)
         {
@@ -170,6 +169,9 @@ namespace TpsDungeon.Party
             }
 
             data.bag = ItemSaveData.FromSlots(party.Bag);
+            data.gold = party.Gold;
+            data.shopStocked = WeaponShopStock.Stocked;
+            data.shopStock = WeaponShopStock.Capture();
             return data;
         }
 
@@ -200,6 +202,8 @@ namespace TpsDungeon.Party
             }
 
             ItemSaveData.RestoreSlots(party.Bag, data.bag, catalog);
+            party.SetGold(data.gold);
+            WeaponShopStock.Restore(data.shopStocked, data.shopStock, catalog);
             dirty = false;
         }
     }

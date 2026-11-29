@@ -25,6 +25,7 @@
                     <ui:VisualElement class="inventory__slots">
                         <ui:Label text="バッグ" class="inventory__caption rpg-bold" />
                         <ui:VisualElement name="bag" class="inventory__bag" />
+                        <ui:Label name="gold" text="" class="inventory__gold rpg-deco-bold" />
                     </ui:VisualElement>
 
                     <ui:VisualElement name="details" class="item-details inventory__details">

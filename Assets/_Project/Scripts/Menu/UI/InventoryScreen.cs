@@ -148,6 +148,7 @@ namespace TpsDungeon.Menu.UI
         private InputAction dropAction;
 
         private PartyGroup party;
+        private Label goldLabel;
         private PlayerInventory soloInventory;
 
         private int openedFrame = -1;
@@ -206,6 +207,7 @@ namespace TpsDungeon.Menu.UI
             detailsTitle = root.Q<Label>("details-title");
             detailsBody = root.Q<Label>("details-body");
             hint = root.Q<Label>("hint");
+            goldLabel = root.Q<Label>("gold");
             ghost = root.Q<VisualElement>("drag-ghost");
 
             root.RegisterCallback<PointerMoveEvent>(OnPointerMove);
@@ -411,6 +413,7 @@ namespace TpsDungeon.Menu.UI
             slots.Clear();
             slotRefs.Clear();
             cards.Clear();
+            if (goldLabel != null) goldLabel.text = party != null ? $"所持金 {party.Gold:N0} G" : string.Empty;
 
             Inventory bag = Bag;
             if (bag != null)

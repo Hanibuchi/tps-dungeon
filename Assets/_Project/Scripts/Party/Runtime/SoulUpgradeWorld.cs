@@ -13,7 +13,7 @@ namespace TpsDungeon.Party
     /// - パーティーの補正（経験値・体力・クリティカル・ドロップ）は、起きたときと、強化を買うたびに入れ直す。
     /// - 共有のバッグは、強化の分だけ枠を足す（増やした分を覚えておき、何度当てても増えすぎない）。
     /// - ショートカットは、解放した層を開ける（閉じるのは「階のデバッグ」ウィンドウに任せる）。
-    /// - 地上の武器屋・銀行・ガチャ屋の扉（SceneGate の textId が weapon_shop / bank / gacha）は、解放してあれば開ける。中の画面はまだ無い。
+    /// - 地上の武器屋・銀行・ガチャ屋の扉（SceneGate の textId が weapon_shop / bank / gacha）は、解放してあれば開ける。中は店ごとのシーン（WeaponShop・Bank・Gacha）。
     /// - 箱の数（FloorBuilder.BoxSpawnMultiplier）と箱から武器が出る重み（BreakableProp.WeaponWeightMultiplier）を入れる。
     /// - 仲間の人数は、地上で始めたときと、転生して地上に着いたときに合わせる。連れて行けない仲間はパーティーから外して隠す。
     ///   転生で加わった仲間は Lv1 から。
@@ -26,8 +26,6 @@ namespace TpsDungeon.Party
         public const string WeaponShopTextId = "weapon_shop";
         public const string BankTextId = "bank";
         public const string GachaTextId = "gacha";
-
-        private const string OpenShopLabel = "入る（中はまだ準備中）";
 
         private Party party;
         private readonly List<PartyMember> roster = new List<PartyMember>();
@@ -138,11 +136,7 @@ namespace TpsDungeon.Party
             }
         }
 
-        private static void Open(SceneGate gate, bool open)
-        {
-            gate.IsOpen = open;
-            if (open) gate.OpenLabel = OpenShopLabel;
-        }
+        private static void Open(SceneGate gate, bool open) => gate.IsOpen = open;
 
         /// <summary>Enter Play Mode でドメインを読み直さない設定でも、前の再生の購読を持ち越さない。</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -311,12 +305,15 @@ namespace TpsDungeon.Party
         }
 
         /// <summary>
-        /// 転生で持ち物を手放す。keep に入っている物だけ元の場所に残し、全員の手持ちと共有のバッグからほかを消す。
+        /// 転生で持ち物と手持ちのゴールドを手放す。keep に入っている物だけ元の場所に残し、全員の手持ちと共有のバッグからほかを消す。
         /// 残した物のうち、転生のあと連れて行けない仲間（<see cref="MembersToKeep"/> に入らない）の手にある物は、先頭の手持ちか共有のバッグへ移す。
         /// そのままだと、隠れた仲間の手に残って持ち越せていないように見えた（転生して着いたとき ApplyPartySize で外れる）。
         /// </summary>
         public void DiscardItems(ICollection<ItemInstance> keep)
         {
+            // 手持ちのゴールドも失う（倉庫に預けた分は BankStore にあって残る）。武器屋の品も次の生では並べ直す。
+            if (party != null) party.SetGold(0);
+            WeaponShopStock.Invalidate();
             DiscardOnly(keep);
             MoveKeptItemsFromLeavingMembers();
         }

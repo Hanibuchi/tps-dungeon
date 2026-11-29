@@ -1,0 +1,274 @@
+/*
+ * 地上の店の画面（ShopScreen）。武器屋（買う・売る）・倉庫・ガチャで 1 つの画面を使い、要らない列は隠す。
+ * 並びと枠・情報欄はインベントリ画面（Inventory.uss）の型を使う。
+ */
+
+.shop .rpg-heading__title {
+    letter-spacing: 6px;
+}
+
+/* ---- 上の帯（タブと所持金） ---- */
+
+.shop__bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin: -4px 0 12px 0;
+    min-height: 32px;
+}
+
+.shop__tabs {
+    flex-direction: row;
+}
+
+.shop__tab {
+    height: 30px;
+    margin: 0 8px 0 0;
+    padding: 0 22px;
+    font-size: 14px;
+    letter-spacing: 4px;
+    color: var(--ink-faint);
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0 0 2px 0;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+    transition-property: color, border-color;
+    transition-duration: 0.2s;
+}
+
+.shop__tab:hover {
+    color: var(--ink);
+}
+
+.shop__tab.shop__tab--selected {
+    color: var(--gold-bright);
+    border-color: var(--gold);
+}
+
+.shop__purse {
+    flex-direction: row;
+    align-items: center;
+    margin-left: auto;
+}
+
+.shop__gold {
+    margin-left: 18px;
+    font-size: 17px;
+    color: var(--gold-bright);
+    transition-property: color, scale;
+    transition-duration: 0.2s;
+}
+
+.shop__gold--bank {
+    font-size: 14px;
+    color: var(--ink-dim);
+}
+
+.shop__gold.is-flash {
+    color: rgb(255, 244, 200);
+    scale: 1.12 1.12;
+    transition-duration: 0.05s;
+}
+
+.shop__gold.shop__gold--denied {
+    color: var(--blood-bright);
+    scale: 1.12 1.12;
+    transition-duration: 0.05s;
+}
+
+/* ---- 本体 ---- */
+
+/* インベントリより上下の帯が増えるので、本体を低くして 720p にも収める。 */
+.shop__body {
+    height: 392px;
+}
+
+/* 巻き取りの棒は細い真鍮に（キー設定の一覧と同じ）。 */
+.shop .unity-scroller--vertical {
+    width: 8px;
+}
+
+.shop .unity-scroller--vertical .unity-base-slider__tracker {
+    background-color: var(--stone-2);
+    border-width: 0;
+}
+
+.shop .unity-scroller--vertical .unity-base-slider__dragger {
+    background-color: var(--brass);
+    border-width: 0;
+}
+
+.shop .unity-scroller__low-button,
+.shop .unity-scroller__high-button {
+    display: none;
+}
+
+.shop .unity-scroller--horizontal {
+    display: none;
+}
+
+.shop__column {
+    margin-right: 18px;
+    align-items: flex-start;
+}
+
+.shop__list {
+    width: 432px;
+    flex-grow: 1;
+}
+
+/* 品・台の 1 行。枠・名前・値段。 */
+.shop-row {
+    flex-direction: row;
+    align-items: center;
+    height: 76px;
+    margin: 0 0 6px 0;
+    padding: 0 12px 0 6px;
+    background-color: var(--stone-2);
+    border-width: 1px;
+    border-color: var(--stone-3);
+    transition-property: border-color, background-color, translate;
+    transition-duration: 0.12s;
+}
+
+.shop-row:hover {
+    border-color: var(--brass);
+    background-color: var(--gold-glow);
+    translate: 3px 0;
+}
+
+.shop-row.shop-row--selected {
+    border-color: var(--gold);
+    background-color: var(--gold-glow-strong);
+}
+
+.shop-row .slot {
+    margin: 0 12px 0 0;
+}
+
+.shop-row__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    padding-left: 8px;
+}
+
+.shop-row__name {
+    font-size: 15px;
+    color: var(--ink);
+    white-space: normal;
+}
+
+.shop-row__sub {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--ink-faint);
+}
+
+.shop-row__price {
+    min-width: 80px;
+    font-size: 15px;
+    color: var(--gold-bright);
+    -unity-text-align: middle-right;
+}
+
+.shop-row.shop-row--short .shop-row__price {
+    color: var(--blood-bright);
+}
+
+.shop__empty {
+    margin: 24px 8px;
+    font-size: 13px;
+    color: var(--ink-faint);
+    white-space: normal;
+}
+
+/* 倉庫は枠が多いので巻き取る。6 列ぶん。 */
+.shop__bank-scroll {
+    width: 448px;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.shop__gold-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+.shop__gold-actions .rpg-button {
+    margin: 0 6px 6px 0;
+}
+
+/* 倉庫の画面は 3 列（仲間・バッグ・倉庫）なので、情報欄を少し細くする。 */
+.shop--bank .inventory__details {
+    width: 220px;
+    min-width: 220px;
+    max-width: 220px;
+}
+
+.shop--bank .inventory__bag {
+    width: 288px;
+}
+
+.shop--bank .shop__bank-scroll {
+    width: 304px;
+}
+
+/* ゴールドのボタンは倉庫の枠の幅で 2 段に折り返す。 */
+.shop--bank .shop__gold-actions {
+    width: 304px;
+}
+
+/* 選んだ枠（売る品）。 */
+.inventory .slot.shop-slot--selected {
+    border-color: var(--gold-bright);
+    background-color: var(--gold-glow-strong);
+}
+
+.inventory .slot.shop-slot--empty {
+    opacity: 0.55;
+}
+
+/* 枠を売った・引いたときに光らせる。 */
+.item-details.shop-details--reveal {
+    border-color: var(--gold-bright);
+    scale: 1.04 1.04;
+    transition-duration: 0.05s;
+}
+
+.item-details {
+    transition-property: border-color, scale;
+    transition-duration: 0.35s;
+    transition-timing-function: ease-out-back;
+}
+
+/* ---- 下の帯 ---- */
+
+.shop__footer {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    margin-top: 14px;
+}
+
+.shop__message {
+    flex-grow: 1;
+    margin-right: 14px;
+    font-size: 13px;
+    color: var(--ink-dim);
+    -unity-text-align: middle-left;
+    transition-property: color;
+    transition-duration: 0.2s;
+}
+
+.shop__message.shop__message--denied {
+    color: var(--blood-bright);
+}
+
+.shop__message.shop__message--ok {
+    color: var(--gold-bright);
+}
+
+.rpg-button:disabled {
+    opacity: 0.4;
+}

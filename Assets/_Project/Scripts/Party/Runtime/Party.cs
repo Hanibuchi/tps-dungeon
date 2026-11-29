@@ -57,6 +57,7 @@ namespace TpsDungeon.Party
         private PartyOrder<PartyMember> order;
         private TrailPath trail;
         private Inventory bag;
+        private long gold;
         private Vector3 lastLeaderPosition;
 
         /// <summary>今のパーティー。シーンに 1 つ。</summary>
@@ -79,6 +80,34 @@ namespace TpsDungeon.Party
                 if (bag == null) bag = new Inventory(0, bagCapacity);
                 return bag;
             }
+        }
+
+        /// <summary>手持ちのゴールド（武器屋で武器を売ると増える）。転生で失う。倉庫に預けた分は <see cref="BankStore"/>。</summary>
+        public long Gold => gold;
+
+        /// <summary>手持ちのゴールドが変わった。</summary>
+        public event Action<Party> GoldChanged;
+
+        /// <summary>手持ちのゴールドを value にする（0 未満は 0）。</summary>
+        public void SetGold(long value)
+        {
+            value = Math.Max(0, value);
+            if (gold == value) return;
+            gold = value;
+            GoldChanged?.Invoke(this);
+        }
+
+        public void AddGold(long amount)
+        {
+            if (amount > 0) SetGold(gold + amount);
+        }
+
+        /// <summary>足りれば amount を払って真。足りなければ何もせず偽。</summary>
+        public bool TrySpendGold(long amount)
+        {
+            if (amount < 0 || gold < amount) return false;
+            SetGold(gold - amount);
+            return true;
         }
 
         /// <summary>先頭が通った跡。</summary>

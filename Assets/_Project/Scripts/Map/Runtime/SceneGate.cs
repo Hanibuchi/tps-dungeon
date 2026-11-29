@@ -40,6 +40,9 @@ namespace TpsDungeon.Map.Runtime
         [SerializeField, Tooltip("行き先のシーン名（Build Settings に入っている名前）。")]
         private string sceneName;
 
+        [SerializeField, Tooltip("着いたシーンで立つスポーン地点の名前（PlayerSpawnPoint.PointId）。空なら既定の地点。店から地上の店の前へ戻るときなど。")]
+        private string arrivalPoint;
+
         [SerializeField, Tooltip("通れるか。閉じている間は押しても移らない。")]
         private bool open = true;
 
@@ -88,6 +91,13 @@ namespace TpsDungeon.Map.Runtime
             set => sceneName = value;
         }
 
+        /// <summary>着いたシーンで立つスポーン地点の名前。空なら既定の地点（先に頼まれていればそれ）。</summary>
+        public string ArrivalPoint
+        {
+            get => arrivalPoint;
+            set => arrivalPoint = value;
+        }
+
         public bool IsOpen
         {
             get => open;
@@ -127,7 +137,7 @@ namespace TpsDungeon.Map.Runtime
         {
             if (!open) return;
             Entering?.Invoke();
-            SceneTravel.Go(sceneName);
+            SceneTravel.Go(sceneName, string.IsNullOrEmpty(arrivalPoint) ? null : arrivalPoint);
         }
 
         public string DetailTitle => InteractionTexts.TryGet(textId, out var entry) ? entry.title : title;

@@ -1,0 +1,76 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:kit="TpsDungeon.UiKit" editor-extension-mode="False">
+    <Style src="project://database/Assets/_Project/UI/Theme/Theme.uss" />
+    <Style src="project://database/Assets/_Project/UI/Menu/Inventory.uss" />
+    <Style src="project://database/Assets/_Project/UI/Menu/Shop.uss" />
+    <ui:VisualElement name="scrim" class="rpg-scrim">
+        <kit:Vignette />
+        <ui:VisualElement class="rpg-stage" picking-mode="Ignore">
+            <ui:VisualElement name="shop-panel" class="rpg-panel inventory shop">
+                <kit:OrnateFrame crest="true" />
+                <ui:VisualElement class="rpg-heading">
+                    <ui:Label name="caption" text="— SHOP —" class="rpg-heading__caption rpg-deco" />
+                    <ui:Label name="title" text="武器屋" class="rpg-heading__title rpg-bold" />
+                    <ui:VisualElement class="rpg-rule">
+                        <ui:VisualElement class="rpg-rule__line" />
+                        <ui:VisualElement class="rpg-rule__gem" />
+                        <ui:VisualElement class="rpg-rule__line" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="shop__bar">
+                    <ui:VisualElement name="tabs" class="shop__tabs">
+                        <ui:Button name="tab-buy" text="買う" class="shop__tab rpg-bold" />
+                        <ui:Button name="tab-sell" text="売る" class="shop__tab rpg-bold" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="shop__purse">
+                        <ui:Label name="bank-gold" text="" class="shop__gold shop__gold--bank rpg-deco-bold" />
+                        <ui:Label name="gold" text="所持金 0 G" class="shop__gold rpg-deco-bold" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="inventory__body shop__body">
+                    <ui:VisualElement name="column-a" class="shop__column">
+                        <ui:Label name="caption-a" text="" class="inventory__caption rpg-bold" />
+                        <ui:ScrollView name="list" class="shop__list" />
+                        <ui:VisualElement name="party-list" class="party-list" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="column-b" class="shop__column inventory__slots">
+                        <ui:Label name="caption-b" text="バッグ" class="inventory__caption rpg-bold" />
+                        <ui:VisualElement name="bag" class="inventory__bag shop__grid" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="column-c" class="shop__column inventory__slots">
+                        <ui:Label name="caption-c" text="倉庫" class="inventory__caption rpg-bold" />
+                        <ui:ScrollView name="bank-scroll" class="shop__bank-scroll">
+                            <ui:VisualElement name="bank" class="inventory__bag shop__grid" />
+                        </ui:ScrollView>
+                        <ui:VisualElement name="bank-gold-actions" class="shop__gold-actions">
+                            <ui:Button name="deposit-100" text="100 G 預ける" class="rpg-button rpg-button--small" />
+                            <ui:Button name="deposit-all" text="全部預ける" class="rpg-button rpg-button--small" />
+                            <ui:Button name="withdraw-100" text="100 G 引き出す" class="rpg-button rpg-button--small" />
+                            <ui:Button name="withdraw-all" text="全部引き出す" class="rpg-button rpg-button--small" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="details" class="item-details inventory__details">
+                        <kit:OrnateFrame />
+                        <ui:VisualElement class="item-details__well" picking-mode="Ignore">
+                            <ui:VisualElement name="details-icon" class="item-details__icon" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="details-title" text="" class="item-details__title rpg-bold" picking-mode="Ignore" />
+                        <ui:VisualElement class="item-details__rule" picking-mode="Ignore" />
+                        <ui:Label name="details-body" text="" class="item-details__body" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="shop__footer">
+                    <ui:Label name="message" text="" class="shop__message" />
+                    <ui:Button name="action-button" text="買う" class="rpg-button rpg-button--primary" />
+                    <ui:Button name="close-button" text="閉じる" class="rpg-button" />
+                </ui:VisualElement>
+                <ui:Label name="hint" text="" class="rpg-hint" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

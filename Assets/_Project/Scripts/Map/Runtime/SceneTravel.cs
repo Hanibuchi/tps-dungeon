@@ -16,6 +16,23 @@ namespace TpsDungeon.Map.Runtime
         /// <summary>死後の場所のシーン名。全員が倒れるとここへ行き、魂の姿で強化と転生をする。</summary>
         public const string AfterlifeScene = "Afterlife";
 
+        /// <summary>武器屋の中のシーン名。</summary>
+        public const string WeaponShopScene = "WeaponShop";
+
+        /// <summary>倉庫（銀行）の中のシーン名。</summary>
+        public const string BankScene = "Bank";
+
+        /// <summary>ガチャ屋の中のシーン名。</summary>
+        public const string GachaScene = "Gacha";
+
+        /// <summary>地上・店の中・死後の場所か（階ではない所）。</summary>
+        public static bool IsTown(string sceneName) =>
+            sceneName == SurfaceScene || sceneName == AfterlifeScene || IsShop(sceneName);
+
+        /// <summary>店の中のシーンか。</summary>
+        public static bool IsShop(string sceneName) =>
+            sceneName == WeaponShopScene || sceneName == BankScene || sceneName == GachaScene;
+
         /// <summary>移ってほしいシーン名が届く。受け手は <see cref="Handler"/> に 1 つだけ入れる。</summary>
         public static Action<string> Handler { get; set; }
 

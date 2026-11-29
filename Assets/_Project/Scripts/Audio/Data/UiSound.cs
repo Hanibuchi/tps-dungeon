@@ -62,5 +62,8 @@ namespace TpsDungeon.Audio.Data
 
         /// <summary>持ち越す武器を決めて、選ばなかった武器が砕けた。</summary>
         CarryLost = 18,
+
+        /// <summary>店でゴールドが動いた（売り買い・預け入れ・引き出し・ガチャを引く）。</summary>
+        Coin = 19,
     }
 }

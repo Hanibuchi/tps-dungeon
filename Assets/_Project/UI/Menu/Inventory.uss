@@ -30,6 +30,13 @@
     flex-wrap: wrap;
 }
 
+/* バッグの下の手持ちのゴールド。 */
+.inventory__gold {
+    margin: 10px 0 0 4px;
+    font-size: 15px;
+    color: var(--gold-bright);
+}
+
 .inventory .slot {
     margin: 4px;
 }

@@ -19,6 +19,15 @@ namespace TpsDungeon.Map.Runtime
         /// <summary>ボス階のショートカットの部屋。地上のロープを登ってきたときに立つ。</summary>
         public const string Shortcut = "Shortcut";
 
+        /// <summary>地上の武器屋の前。店の中から出てきたときに立つ。</summary>
+        public const string WeaponShopFront = "WeaponShop";
+
+        /// <summary>地上の倉庫（銀行）の前。</summary>
+        public const string BankFront = "Bank";
+
+        /// <summary>地上のガチャ屋の前。</summary>
+        public const string GachaFront = "Gacha";
+
         private static readonly List<PlayerSpawnPoint> Active = new List<PlayerSpawnPoint>();
 
         [SerializeField, Tooltip("この地点の名前。空なら既定の地点。移るときにこの名前を頼まれたらここに立つ。")]

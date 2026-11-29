@@ -84,6 +84,9 @@ namespace TpsDungeon.Audio.Authoring
         [SerializeField, Tooltip("持ち越す武器を決めて、選ばなかった武器が砕けたとき。")]
         private Entry carryLost = new Entry(0.8f);
 
+        [SerializeField, Tooltip("店でゴールドが動いたとき（売り買い・預け入れ・引き出し・ガチャを引く）。")]
+        private Entry coin = new Entry(0.7f);
+
         [SerializeField, Min(0f), Tooltip("同じ音をこれより短い間隔では鳴らし直さない（秒）。枠の上を素早くなぞったときに音が団子にならないように。")]
         private float minInterval = 0.04f;
 
@@ -112,6 +115,7 @@ namespace TpsDungeon.Audio.Authoring
                 case UiSound.Reveal: return reveal;
                 case UiSound.SoulSpend: return soulSpend;
                 case UiSound.CarryLost: return carryLost;
+                case UiSound.Coin: return coin;
                 default: return default;
             }
         }
