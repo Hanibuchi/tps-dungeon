@@ -49,7 +49,7 @@ namespace TpsDungeon.Party.Editor
             new Shop
             {
                 Scene = SceneTravel.WeaponShopScene, Title = "武器屋", FrontPoint = PlayerSpawnPoint.WeaponShopFront,
-                DoorTextId = SoulUpgradeWorld.WeaponShopTextId, Width = 14, Depth = 14, Furnish = FurnishWeaponShop,
+                DoorTextId = SoulUpgradeWorld.WeaponShopTextId, Width = 14, Depth = 12, Furnish = FurnishWeaponShop,
             },
             new Shop
             {
@@ -213,23 +213,21 @@ namespace TpsDungeon.Party.Editor
             float half = shop.Width * 0.5f;
             float depth = shop.Depth;
 
-            // 品を並べる机を 8 つ（左右 2 列 × 奥へ 4 段）。机 1 つに 6 本、ランクの低い順に手前の段の左から置く（最大 48 本）。
+            // 品を並べる机を 4 つ（左右 2 列 × 前後 2 段）。間を広く空けて、どの机にも回り込めるようにする。
+            // 品は机ごとに同じ数ずつ、ランクの低い順に手前の左の机から置く（WeaponShopDisplay が並べる）。
             var display = Group(root, "Display").gameObject.AddComponent<WeaponShopDisplay>();
-            float[] rows = { 3.0f, 5.2f, 7.4f, 9.6f };
             int tableNumber = 0;
-            foreach (float z in rows)
+            foreach (float z in new[] { 3.8f, 7.2f })
             {
-                foreach (float x in new[] { -2.6f, 2.6f })
+                foreach (float x in new[] { -3f, 3f })
                 {
                     GameObject table = Solid(Rpg + "Tables/rpgpp_lt_table_01", display.transform, new Vector3(x, 0f, z), 0f);
                     table.name = $"Table_{++tableNumber}";
-                    for (int k = 0; k < 6; k++)
-                    {
-                        var spot = new GameObject($"Spot_{display.Spots.Count + 1}").transform;
-                        spot.SetParent(table.transform, false);
-                        spot.localPosition = new Vector3(-1.05f + k * 0.42f, 0.97f, -0.04f);
-                        display.Spots.Add(spot);
-                    }
+                    // 天板の真ん中（模型の原点から少しずれている）。
+                    var top = new GameObject("Top").transform;
+                    top.SetParent(table.transform, false);
+                    top.localPosition = new Vector3(-0.06f, 0.96f, -0.04f);
+                    display.Tables.Add(top);
                 }
             }
 
@@ -256,17 +254,17 @@ namespace TpsDungeon.Party.Editor
 
             // 右の壁に盾、隅に樽と木箱。
             Place(Dungeon + "SM_Shield_Heater_Blue", props, new Vector3(half - 0.06f, 2.2f, 4.2f), 0f);
-            Place(Dungeon + "SM_Shield_Heater_Blue", props, new Vector3(half - 0.06f, 2.2f, 9.2f), 0f);
+            Place(Dungeon + "SM_Shield_Heater_Blue", props, new Vector3(half - 0.06f, 2.2f, 7.8f), 0f);
             Solid(Rpg + "Containers/rpgpp_lt_barrel_01", props, new Vector3(half - 0.6f, 0f, 1.0f), 0f);
             Solid(Rpg + "Containers/rpgpp_lt_barrel_02", props, new Vector3(half - 0.6f, 0f, depth - 0.7f), 30f);
             Solid(Rpg + "Containers/rpgpp_lt_crate_01", props, new Vector3(half - 0.55f, 0f, depth - 2.0f), 0f);
             Solid(Rpg + "Containers/rpgpp_lt_crate_02", props, new Vector3(-half + 0.7f, 0f, 1.0f), 15f);
 
-            Torches(root, shop, new[] { 2.5f, 7f, 11.5f });
+            Torches(root, shop, new[] { 2.5f, 6f, 9.5f });
 
             // 部屋が広く、真ん中の机が壁の松明だけでは暗いので、天井の近くに明かりを足す。
-            AddLight(root, "Ceiling Light Front", new Vector3(0f, 3.6f, 4.2f), TorchColor, 1.8f, 8f, flicker: false);
-            AddLight(root, "Ceiling Light Back", new Vector3(0f, 3.6f, 8.6f), TorchColor, 1.8f, 8f, flicker: false);
+            AddLight(root, "Ceiling Light Front", new Vector3(0f, 3.6f, 3.8f), TorchColor, 1.8f, 8f, flicker: false);
+            AddLight(root, "Ceiling Light Back", new Vector3(0f, 3.6f, 7.2f), TorchColor, 1.8f, 8f, flicker: false);
         }
 
         private static void FurnishBank(Transform root, Shop shop)
@@ -460,6 +458,8 @@ namespace TpsDungeon.Party.Editor
         private const string ChestMeshFolder = "Assets/_Project/Models/Shop";
         private const string ChestBodyPath = ChestMeshFolder + "/GachaChest_Body.asset";
         private const string ChestLidPath = ChestMeshFolder + "/GachaChest_Lid.asset";
+        /// <summary>ふたのメッシュの名前。裏にも面を張った版はこの名前にしてある（古い版を見分けて、中身だけ付け直すため）。</summary>
+        private const string ChestLidName = "GachaChest_Lid_TwoSided";
 
         /// <summary>ふたの付け根の高さ（模型の空間）。箱の上面とふたの下面がここで接している。</summary>
         private const float ChestSeam = 0.443f;
@@ -477,22 +477,40 @@ namespace TpsDungeon.Party.Editor
             Material material = prefab != null ? prefab.GetComponent<MeshRenderer>().sharedMaterial : null;
             var body = AssetDatabase.LoadAssetAtPath<Mesh>(ChestBodyPath);
             var lid = AssetDatabase.LoadAssetAtPath<Mesh>(ChestLidPath);
-            if ((body == null || lid == null) && prefab != null)
+            bool lidIsOld = lid != null && lid.name != ChestLidName;
+            if ((body == null || lid == null || lidIsOld) && prefab != null)
             {
                 Mesh source = prefab.GetComponent<MeshFilter>().sharedMesh;
                 MeshSlicer.Split(source, ChestSeam, out Mesh below, out Mesh above);
                 MeshSlicer.Offset(above, -ChestHinge);
+                // ふたは外側の殻だけなので、開いて内側が見えたときに透けないよう裏にも面を張る。
+                MeshSlicer.MakeDoubleSided(above);
                 below.name = "GachaChest_Body";
-                above.name = "GachaChest_Lid";
+                above.name = ChestLidName;
                 if (!AssetDatabase.IsValidFolder("Assets/_Project/Models")) AssetDatabase.CreateFolder("Assets/_Project", "Models");
                 if (!AssetDatabase.IsValidFolder(ChestMeshFolder)) AssetDatabase.CreateFolder("Assets/_Project/Models", "Shop");
                 if (body == null) AssetDatabase.CreateAsset(below, ChestBodyPath);
-                if (lid == null) AssetDatabase.CreateAsset(above, ChestLidPath);
+                if (lid == null)
+                {
+                    AssetDatabase.CreateAsset(above, ChestLidPath);
+                }
+                else if (lidIsOld)
+                {
+                    // 裏の面の無い古いふた。シーンが参照しているので、アセットは差し替えず中身だけ写す。
+                    MeshSlicer.CopyInto(above, lid);
+                    lid.name = ChestLidName;
+                    EditorUtility.SetDirty(lid);
+                    AssetDatabase.SaveAssets();
+                }
                 body = AssetDatabase.LoadAssetAtPath<Mesh>(ChestBodyPath);
                 lid = AssetDatabase.LoadAssetAtPath<Mesh>(ChestLidPath);
             }
             return (body, lid, material, ChestHinge);
         }
+
+        /// <summary>ガチャの宝箱の箱とふたのメッシュが無ければ作り、裏の面の無い古いふたなら中身だけ付け直す（シーンの参照はそのまま）。</summary>
+        [MenuItem("Tools/TPS Dungeon/シーン/ガチャの宝箱のふたを付け直す", false, 212)]
+        public static void RefreshChestLid() => ChestParts();
 
         private static void MeshPart(Transform parent, string name, Mesh mesh, Material material, Vector3 position)
         {

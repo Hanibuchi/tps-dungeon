@@ -117,6 +117,73 @@ namespace TpsDungeon.Party.Editor
             above = high.Build(hasNormals, hasUv, hasColors);
         }
 
+        /// <summary>
+        /// 裏側にも面を張る（三角形を逆回りに、法線を反対にした写しを足す）。
+        /// 外側の殻しかない部品（宝箱のふた）を開いて内側から見たとき、裏面が描かれず透けて見えないように。
+        /// </summary>
+        public static void MakeDoubleSided(Mesh mesh)
+        {
+            Vector3[] positions = mesh.vertices;
+            Vector3[] normals = mesh.normals;
+            Vector2[] uvs = mesh.uv;
+            Color[] colors = mesh.colors;
+            int[] triangles = mesh.triangles;
+            int n = positions.Length;
+            bool hasNormals = normals != null && normals.Length == n;
+            bool hasUv = uvs != null && uvs.Length == n;
+            bool hasColors = colors != null && colors.Length == n;
+
+            var newPositions = new Vector3[n * 2];
+            var newNormals = new Vector3[n * 2];
+            var newUvs = new Vector2[n * 2];
+            var newColors = new Color[n * 2];
+            for (int i = 0; i < n; i++)
+            {
+                newPositions[i] = newPositions[i + n] = positions[i];
+                Vector3 normal = hasNormals ? normals[i] : Vector3.up;
+                newNormals[i] = normal;
+                newNormals[i + n] = -normal;
+                newUvs[i] = newUvs[i + n] = hasUv ? uvs[i] : Vector2.zero;
+                newColors[i] = newColors[i + n] = hasColors ? colors[i] : Color.white;
+            }
+
+            var newTriangles = new int[triangles.Length * 2];
+            for (int t = 0; t < triangles.Length; t += 3)
+            {
+                newTriangles[t] = triangles[t];
+                newTriangles[t + 1] = triangles[t + 1];
+                newTriangles[t + 2] = triangles[t + 2];
+                // 裏側は逆回り。
+                newTriangles[triangles.Length + t] = triangles[t] + n;
+                newTriangles[triangles.Length + t + 1] = triangles[t + 2] + n;
+                newTriangles[triangles.Length + t + 2] = triangles[t + 1] + n;
+            }
+
+            mesh.Clear();
+            if (newPositions.Length > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.vertices = newPositions;
+            mesh.normals = newNormals;
+            if (hasUv) mesh.uv = newUvs;
+            if (hasColors) mesh.colors = newColors;
+            mesh.triangles = newTriangles;
+            mesh.RecalculateBounds();
+            if (hasUv) mesh.RecalculateTangents();
+        }
+
+        /// <summary>src の中身を dst へ写す（アセットの guid を変えずに中身だけ差し替えるため）。</summary>
+        public static void CopyInto(Mesh src, Mesh dst)
+        {
+            dst.Clear();
+            dst.indexFormat = src.indexFormat;
+            dst.vertices = src.vertices;
+            dst.normals = src.normals;
+            if (src.uv != null && src.uv.Length == src.vertexCount) dst.uv = src.uv;
+            if (src.colors != null && src.colors.Length == src.vertexCount) dst.colors = src.colors;
+            if (src.tangents != null && src.tangents.Length == src.vertexCount) dst.tangents = src.tangents;
+            dst.triangles = src.triangles;
+            dst.RecalculateBounds();
+        }
+
         /// <summary>メッシュの頂点を offset だけずらす（原点を蝶番などへ移す）。</summary>
         public static void Offset(Mesh mesh, Vector3 offset)
         {

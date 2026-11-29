@@ -77,7 +77,8 @@ namespace TpsDungeon.Party
             {
                 ItemInstance item = i < count ? items[i] : null;
                 StoredItemOffer current = shown[i];
-                if (current != null && current.Item == item) continue;
+                // 取り出された見た目は Item が空になっている。倉庫の番号も空なので「同じ」と見なさず消す。
+                if (current != null && current.Item != null && current.Item == item) continue;
                 if (current != null) Destroy(current.gameObject);
                 shown[i] = item != null ? Hang(i, item) : null;
             }
