@@ -16,7 +16,7 @@ namespace TpsDungeon.Party
     /// - 階の部屋を全部攻略したとき。
     /// - 地上・店・死後の場所で、魂の強化を買ったとき（並びの数などで名簿が変わるので。続けて買っても 1 フレームに 1 回にまとめる）。
     ///   持ち物や並びを変えただけでは書かない（終了・中断のときか、次に移ったときに書く）。
-    /// - 店で売り買い・預け入れ・ガチャをしたとき（店の画面から <see cref="SaveNow"/>）。
+    /// - 店で売り買い・預け入れ・ガチャをしたとき（店の画面・品・宝箱から <see cref="SaveNow"/>）。
     /// - 終了・中断（アプリが裏へ回る・フォーカスを失う）のとき。
     /// 階の中では持ち物が変わっても書かない（再開はその階の入口から）。シーンを移っている途中は書かない。
     /// レベル・経験値・HP は PartyProgression（progress.json）に、書くたびに同じ時点で書かせる。
@@ -172,6 +172,7 @@ namespace TpsDungeon.Party
             data.gold = party.Gold;
             data.shopStocked = WeaponShopStock.Stocked;
             data.shopStock = WeaponShopStock.Capture();
+            data.gachaPending = GachaPending.Capture();
             return data;
         }
 
@@ -204,6 +205,7 @@ namespace TpsDungeon.Party
             ItemSaveData.RestoreSlots(party.Bag, data.bag, catalog);
             party.SetGold(data.gold);
             WeaponShopStock.Restore(data.shopStocked, data.shopStock, catalog);
+            GachaPending.Restore(data.gachaPending, catalog);
             dirty = false;
         }
     }

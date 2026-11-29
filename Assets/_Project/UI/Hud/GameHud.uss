@@ -257,6 +257,39 @@
     color: rgb(255, 246, 214);
 }
 
+/* 所持金。HP の欄の下に小さく。増減した瞬間だけ明るくする。 */
+.gold {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    margin-top: 6px;
+}
+
+.gold__coin {
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 5px;
+    background-color: var(--gold);
+    border-width: 1px;
+    border-color: var(--gold-bright);
+}
+
+.gold__value {
+    padding: 0;
+    margin: 0;
+    font-size: 14px;
+    color: var(--gold-bright);
+    transition-property: color, scale;
+    transition-duration: 0.3s;
+}
+
+.gold__value.gold__value--changed {
+    color: rgb(255, 246, 214);
+    scale: 1.15 1.15;
+    transition-duration: 0.05s;
+}
+
 /* 経験値は数字を出さず、HP の下の細い帯の伸びだけで見せる。 */
 .exp {
     height: 5px;

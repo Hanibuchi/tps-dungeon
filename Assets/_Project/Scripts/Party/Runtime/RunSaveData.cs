@@ -48,8 +48,11 @@ namespace TpsDungeon.Party
         /// <summary>武器屋の品を並べ終えているか。偽なら次に開いたとき並べ直す。</summary>
         public bool shopStocked;
 
-        /// <summary>武器屋に並んでいる品。</summary>
+        /// <summary>武器屋に並んでいる品（ランクの低い順。買った品は空き）。</summary>
         public List<ItemSaveData> shopStock = new List<ItemSaveData>();
+
+        /// <summary>ガチャの台で引いたまま、まだ拾っていない武器（台ごと）。</summary>
+        public List<GachaPendingSaveData> gachaPending = new List<GachaPendingSaveData>();
 
         /// <summary>全滅の演出の途中で閉じた。次に始めたら全滅として扱う。</summary>
         public bool wipePending;
@@ -84,6 +87,7 @@ namespace TpsDungeon.Party
             foreach (MemberItemsSaveData entry in hands) entry.slots ??= new List<ItemSaveData>();
             bag ??= new List<ItemSaveData>();
             shopStock ??= new List<ItemSaveData>();
+            gachaPending ??= new List<GachaPendingSaveData>();
             if (gold < 0) gold = 0;
         }
     }

@@ -8,8 +8,8 @@
             <ui:VisualElement name="shop-panel" class="rpg-panel inventory shop">
                 <kit:OrnateFrame crest="true" />
                 <ui:VisualElement class="rpg-heading">
-                    <ui:Label name="caption" text="— SHOP —" class="rpg-heading__caption rpg-deco" />
-                    <ui:Label name="title" text="武器屋" class="rpg-heading__title rpg-bold" />
+                    <ui:Label name="caption" text="— WEAPON SHOP —" class="rpg-heading__caption rpg-deco" />
+                    <ui:Label name="title" text="武器を売る" class="rpg-heading__title rpg-bold" />
                     <ui:VisualElement class="rpg-rule">
                         <ui:VisualElement class="rpg-rule__line" />
                         <ui:VisualElement class="rpg-rule__gem" />
@@ -18,39 +18,23 @@
                 </ui:VisualElement>
 
                 <ui:VisualElement class="shop__bar">
-                    <ui:VisualElement name="tabs" class="shop__tabs">
-                        <ui:Button name="tab-buy" text="買う" class="shop__tab rpg-bold" />
-                        <ui:Button name="tab-sell" text="売る" class="shop__tab rpg-bold" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="shop__purse">
-                        <ui:Label name="bank-gold" text="" class="shop__gold shop__gold--bank rpg-deco-bold" />
-                        <ui:Label name="gold" text="所持金 0 G" class="shop__gold rpg-deco-bold" />
-                    </ui:VisualElement>
+                    <ui:Label name="gold" text="所持金 0 G" class="shop__gold rpg-deco-bold" />
                 </ui:VisualElement>
 
-                <ui:VisualElement class="inventory__body shop__body">
-                    <ui:VisualElement name="column-a" class="shop__column">
-                        <ui:Label name="caption-a" text="" class="inventory__caption rpg-bold" />
-                        <ui:ScrollView name="list" class="shop__list" />
-                        <ui:VisualElement name="party-list" class="party-list" />
-                    </ui:VisualElement>
-
-                    <ui:VisualElement name="column-b" class="shop__column inventory__slots">
-                        <ui:Label name="caption-b" text="バッグ" class="inventory__caption rpg-bold" />
-                        <ui:VisualElement name="bag" class="inventory__bag shop__grid" />
-                    </ui:VisualElement>
-
-                    <ui:VisualElement name="column-c" class="shop__column inventory__slots">
-                        <ui:Label name="caption-c" text="倉庫" class="inventory__caption rpg-bold" />
-                        <ui:ScrollView name="bank-scroll" class="shop__bank-scroll">
-                            <ui:VisualElement name="bank" class="inventory__bag shop__grid" />
+                <!-- 売る：仲間の手持ちとバッグの枠を選んで売る -->
+                <ui:VisualElement name="sell-page" class="inventory__body shop__body">
+                    <ui:VisualElement class="shop__column">
+                        <ui:Label text="仲 間" class="inventory__caption rpg-bold" />
+                        <ui:ScrollView name="party-scroll" vertical-scroller-visibility="Auto" horizontal-scroller-visibility="Hidden" class="shop__scroll">
+                            <ui:VisualElement name="party-list" class="party-list" />
                         </ui:ScrollView>
-                        <ui:VisualElement name="bank-gold-actions" class="shop__gold-actions">
-                            <ui:Button name="deposit-100" text="100 G 預ける" class="rpg-button rpg-button--small" />
-                            <ui:Button name="deposit-all" text="全部預ける" class="rpg-button rpg-button--small" />
-                            <ui:Button name="withdraw-100" text="100 G 引き出す" class="rpg-button rpg-button--small" />
-                            <ui:Button name="withdraw-all" text="全部引き出す" class="rpg-button rpg-button--small" />
-                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="shop__column inventory__slots">
+                        <ui:Label text="バッグ" class="inventory__caption rpg-bold" />
+                        <ui:ScrollView name="bag-scroll" vertical-scroller-visibility="Auto" horizontal-scroller-visibility="Hidden" class="shop__scroll shop__bag-scroll">
+                            <ui:VisualElement name="bag" class="inventory__bag" />
+                        </ui:ScrollView>
                     </ui:VisualElement>
 
                     <ui:VisualElement name="details" class="item-details inventory__details">
@@ -64,9 +48,40 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
 
+                <!-- 金庫：ゴールドを預ける・引き出す -->
+                <ui:VisualElement name="vault-page" class="vault">
+                    <ui:VisualElement class="vault__purses">
+                        <ui:VisualElement class="vault__purse">
+                            <ui:Label text="手持ち" class="vault__caption rpg-bold" />
+                            <ui:Label name="vault-hand" text="0 G" class="vault__amount rpg-deco-bold" />
+                            <ui:Label text="転生すると失う" class="vault__note" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="vault__arrow" />
+                        <ui:VisualElement class="vault__purse vault__purse--safe">
+                            <ui:Label text="金庫" class="vault__caption rpg-bold" />
+                            <ui:Label name="vault-safe" text="0 G" class="vault__amount rpg-deco-bold" />
+                            <ui:Label text="転生しても残る" class="vault__note" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="vault__rows">
+                        <ui:VisualElement class="vault__row">
+                            <ui:Label text="預ける" class="vault__row-label rpg-bold" />
+                            <ui:Button name="deposit-100" text="100 G" class="rpg-button rpg-button--small" />
+                            <ui:Button name="deposit-1000" text="1,000 G" class="rpg-button rpg-button--small" />
+                            <ui:Button name="deposit-all" text="全部" class="rpg-button rpg-button--small rpg-button--primary" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="vault__row">
+                            <ui:Label text="引き出す" class="vault__row-label rpg-bold" />
+                            <ui:Button name="withdraw-100" text="100 G" class="rpg-button rpg-button--small" />
+                            <ui:Button name="withdraw-1000" text="1,000 G" class="rpg-button rpg-button--small" />
+                            <ui:Button name="withdraw-all" text="全部" class="rpg-button rpg-button--small rpg-button--primary" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
                 <ui:VisualElement class="shop__footer">
                     <ui:Label name="message" text="" class="shop__message" />
-                    <ui:Button name="action-button" text="買う" class="rpg-button rpg-button--primary" />
+                    <ui:Button name="action-button" text="売る" class="rpg-button rpg-button--primary" />
                     <ui:Button name="close-button" text="閉じる" class="rpg-button" />
                 </ui:VisualElement>
                 <ui:Label name="hint" text="" class="rpg-hint" />

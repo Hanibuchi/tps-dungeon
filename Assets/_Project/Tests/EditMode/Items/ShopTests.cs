@@ -173,11 +173,76 @@ namespace TpsDungeon.Items.Tests
 
             Assert.IsFalse(WeaponShopStock.EnsureStocked(5, table, drops, random));
             Assert.AreSame(first, WeaponShopStock.Take(0));
-            Assert.AreEqual(2, WeaponShopStock.Items.Count);
+            Assert.AreEqual(3, WeaponShopStock.Items.Count, "買った番号は空きのまま残す（机の置き場所をずらさない）");
+            Assert.IsNull(WeaponShopStock.Items[0]);
+            Assert.IsNull(WeaponShopStock.Take(0));
 
             WeaponShopStock.Invalidate();
             Assert.IsTrue(WeaponShopStock.EnsureStocked(5, table, drops, random));
             Assert.AreEqual(5, WeaponShopStock.Items.Count);
+        }
+
+        [Test]
+        public void 品はランクの低い順に並ぶ()
+        {
+            var table = Create<ShopTable>();
+            table.Assign(12, 3f, new[] { 1f, 1f, 1f, 1f, 1f, 1f }, null);
+            EnemyDropTable drops = Drops(Weapon("s", WeaponRank.S), Weapon("e", WeaponRank.E), Weapon("b", WeaponRank.B), Weapon("d", WeaponRank.D));
+            WeaponShopStock.EnsureStocked(12, table, drops, new System.Random(7));
+
+            IReadOnlyList<ItemInstance> items = WeaponShopStock.Items;
+            Assert.AreEqual(12, items.Count);
+            for (int i = 1; i < items.Count; i++) Assert.LessOrEqual((int)items[i - 1].Weapon.Rank, (int)items[i].Weapon.Rank);
+        }
+
+        [Test]
+        public void 買った空きも保存して戻すと同じ番号が空く()
+        {
+            WeaponDefinition sword = Weapon("e_sword", WeaponRank.E);
+            var catalog = Create<ItemCatalog>();
+            catalog.Set(new ItemDefinition[] { sword }, new EnchantmentDefinition[0]);
+            var table = Create<ShopTable>();
+            table.Assign(3, 3f, new[] { 1f, 0f, 0f, 0f, 0f, 0f }, null);
+            WeaponShopStock.EnsureStocked(3, table, Drops(sword), new System.Random(1));
+            WeaponShopStock.Take(1);
+
+            List<ItemSaveData> saved = WeaponShopStock.Capture();
+            WeaponShopStock.Restore(true, saved, catalog);
+            Assert.AreEqual(3, WeaponShopStock.Items.Count);
+            Assert.IsNotNull(WeaponShopStock.Items[0]);
+            Assert.IsNull(WeaponShopStock.Items[1]);
+            Assert.IsNotNull(WeaponShopStock.Items[2]);
+        }
+
+        [Test]
+        public void 引いたまま拾っていない武器は台ごとに保存して戻せる()
+        {
+            WeaponDefinition sword = Weapon("e_sword", WeaponRank.E);
+            var catalog = Create<ItemCatalog>();
+            catalog.Set(new ItemDefinition[] { sword }, new EnchantmentDefinition[0]);
+            GachaPending.ClearAll();
+            GachaPending.Set(2, new ItemInstance(sword));
+
+            List<GachaPendingSaveData> saved = GachaPending.Capture();
+            GachaPending.ClearAll();
+            Assert.IsFalse(GachaPending.TryGet(2, out _));
+
+            GachaPending.Restore(saved, catalog);
+            Assert.IsTrue(GachaPending.TryGet(2, out ItemInstance back));
+            Assert.AreSame(sword, back.Definition);
+            Assert.IsFalse(GachaPending.TryGet(1, out _));
+            GachaPending.Clear(2);
+            Assert.IsFalse(GachaPending.TryGet(2, out _));
+        }
+
+        [Test]
+        public void ガチャの台の説明に値段と出やすさが出る()
+        {
+            var machine = new ShopTable.Machine { tier = 1, name = "銅", price = 100, weights = new[] { 3f, 1f, 0f, 0f, 0f, 0f } };
+            string text = ShopRules.MachineDetail(machine);
+            StringAssert.Contains("100 G", text);
+            StringAssert.Contains("75%", text);
+            StringAssert.Contains("25%", text);
         }
 
         [Test]

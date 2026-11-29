@@ -1,41 +1,39 @@
 using System;
 using TpsDungeon.Interaction;
-using TpsDungeon.Progression;
 using UnityEngine;
 
 namespace TpsDungeon.Party
 {
-    /// <summary>店のカウンターの種類。</summary>
+    /// <summary>店の中で画面を開く所の種類。</summary>
     public enum ShopKind
     {
-        WeaponShop = 0,
-        Bank = 1,
-        Gacha = 2,
+        /// <summary>武器屋の店主。持っている武器を売る画面。</summary>
+        Sell = 0,
+
+        /// <summary>倉庫の箱。持ち物を預ける・出す画面（インベントリ画面に倉庫の列を足したもの）。</summary>
+        Storage = 1,
+
+        /// <summary>金庫。ゴールドを預ける・引き出す画面。</summary>
+        Vault = 3,
     }
 
     /// <summary>
-    /// 店の中のカウンター（武器屋の売り台・倉庫の窓口・ガチャの台）。調べると <see cref="Opened"/> を飛ばし、Menu の店の画面が受けて開く。
-    /// ガチャの台は台番号（tier）を持ち、魂の強化でその台を解放するまでは閉じた案内だけ出す。
+    /// 店の中で、調べると画面を開く所（武器屋の店主・倉庫の箱・金庫）。調べると <see cref="Opened"/> を飛ばし、Menu の画面が受けて開く。
+    /// 武器屋の品（<see cref="ShopWeaponOffer"/>）とガチャの宝箱（<see cref="GachaChest"/>）は画面を開かず、その場で買う・引く。
     /// 案内・見出し・本文は、文字の ID（textId）の行がインタラクトの文字の表（Settings/Tables/InteractionTexts.csv）にあればそちらを使う。
     /// </summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("TPS Dungeon/Shop Counter")]
     public sealed class ShopCounter : MonoBehaviour, IInteractable, IInteractableDetails
     {
-        [SerializeField, Tooltip("どの店のカウンターか。")]
+        [SerializeField, Tooltip("どの画面を開くか。")]
         private ShopKind kind;
-
-        [SerializeField, Min(1), Tooltip("ガチャの台番号（魂の強化「ガチャ」の値。1=E〜B、2=D〜A、3=B〜S）。ガチャ以外は使わない。")]
-        private int tier = 1;
 
         [SerializeField, Tooltip("インタラクトの文字の表（InteractionTexts.csv）の ID。行があれば案内・見出し・本文はそちらを使う。")]
         private string textId;
 
         [SerializeField, Tooltip("プロンプトに出す動詞。")]
         private string promptLabel = "話す";
-
-        [SerializeField, Tooltip("まだ開いていない（ガチャの台を解放していない）ときの案内。")]
-        private string closedLabel = "まだ並んでいない";
 
         [SerializeField, Tooltip("情報欄の見出し。")]
         private string title;
@@ -52,36 +50,18 @@ namespace TpsDungeon.Party
             set => kind = value;
         }
 
-        public int Tier
-        {
-            get => tier;
-            set => tier = Mathf.Max(1, value);
-        }
-
         public string TextId
         {
             get => textId;
             set => textId = value;
         }
 
-        /// <summary>使えるか。ガチャの台はその台を解放してから。</summary>
-        public bool IsOpen => kind != ShopKind.Gacha || MetaUpgrades.GachaTiers.Contains(tier);
-
-        public string PromptLabel
-        {
-            get
-            {
-                bool hasRow = InteractionTexts.TryGet(textId, out var entry);
-                if (!IsOpen) return hasRow && !string.IsNullOrEmpty(entry.closedPrompt) ? entry.closedPrompt : closedLabel;
-                return hasRow ? entry.prompt : promptLabel;
-            }
-        }
+        public string PromptLabel => InteractionTexts.TryGet(textId, out var entry) ? entry.prompt : promptLabel;
 
         public bool CanInteract(GameObject interactor) => true;
 
         public void Interact(GameObject interactor)
         {
-            if (!IsOpen) return;
             if (Opened != null) Opened.Invoke(this);
             else Debug.LogWarning("店の画面が無いので開けない（Party.prefab に店の画面を置く）", this);
         }

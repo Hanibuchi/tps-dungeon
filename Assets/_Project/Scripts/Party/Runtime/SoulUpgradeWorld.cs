@@ -314,6 +314,7 @@ namespace TpsDungeon.Party
             // 手持ちのゴールドも失う（倉庫に預けた分は BankStore にあって残る）。武器屋の品も次の生では並べ直す。
             if (party != null) party.SetGold(0);
             WeaponShopStock.Invalidate();
+            GachaPending.ClearAll();
             DiscardOnly(keep);
             MoveKeptItemsFromLeavingMembers();
         }

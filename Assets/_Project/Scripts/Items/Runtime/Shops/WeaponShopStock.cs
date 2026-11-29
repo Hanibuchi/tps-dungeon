@@ -6,8 +6,9 @@ namespace TpsDungeon.Items
 {
     /// <summary>
     /// 武器屋に並んでいる武器。ラン中の状態で、run.json（パーティーの GameSave）に一緒に書く。
-    /// 階へ入ったときと転生したときに <see cref="Invalidate"/> で古くし、次に武器屋の画面を開いたとき（<see cref="EnsureStocked"/>）に並べ直す。
-    /// 店のシーンと地上を行き来しただけでは変わらない。買った品は枠ごと消える（同じ並びのうちは補充しない）。
+    /// 階へ入ったときと転生したときに <see cref="Invalidate"/> で古くし、次に武器屋に入ったとき（<see cref="EnsureStocked"/>）に並べ直す。
+    /// 店のシーンと地上を行き来しただけでは変わらない。品はランクの低い順に並べ、机の置き場所はこの並びの番号で決まる。
+    /// 買った品はその番号が空き（null）になる（同じ並びのうちは補充しない。ほかの品の置き場所はずれない）。
     /// </summary>
     public static class WeaponShopStock
     {
@@ -16,7 +17,7 @@ namespace TpsDungeon.Items
         /// <summary>並べ終えているか。偽なら次に開いたとき並べ直す。</summary>
         public static bool Stocked { get; private set; }
 
-        /// <summary>並んでいる品（買った品は抜けている）。</summary>
+        /// <summary>並んでいる品。買った品の番号は null。</summary>
         public static IReadOnlyList<ItemInstance> Items => items;
 
         /// <summary>品が変わった。</summary>
@@ -37,6 +38,13 @@ namespace TpsDungeon.Items
                     ItemInstance item = ShopRules.RollWeapon(table.StockWeights, drops, random);
                     if (item != null) items.Add(item);
                 }
+
+                // ランクの低い順。同じランクは名前の順（並べ直すたびに机の上がばらつかないように）。
+                items.Sort((a, b) =>
+                {
+                    int rank = ((int)a.Weapon.Rank).CompareTo((int)b.Weapon.Rank);
+                    return rank != 0 ? rank : string.CompareOrdinal(a.DisplayName, b.DisplayName);
+                });
             }
             else
             {
@@ -48,12 +56,12 @@ namespace TpsDungeon.Items
             return true;
         }
 
-        /// <summary>index 番目の品を抜いて返す（買ったとき）。無ければ null。</summary>
+        /// <summary>index 番目の品を取って返す（買ったとき）。その番号は空きになる。無ければ null。</summary>
         public static ItemInstance Take(int index)
         {
-            if (index < 0 || index >= items.Count) return null;
+            if (index < 0 || index >= items.Count || items[index] == null) return null;
             ItemInstance item = items[index];
-            items.RemoveAt(index);
+            items[index] = null;
             Changed?.Invoke();
             return item;
         }
@@ -72,11 +80,8 @@ namespace TpsDungeon.Items
             items.Clear();
             if (stocked && saved != null)
             {
-                foreach (ItemSaveData entry in saved)
-                {
-                    ItemInstance item = entry != null && !entry.IsEmpty ? entry.ToInstance(catalog) : null;
-                    if (item != null) items.Add(item);
-                }
+                // 空きの番号も並びのまま戻す（机の置き場所がずれないように）。
+                foreach (ItemSaveData entry in saved) items.Add(entry != null && !entry.IsEmpty ? entry.ToInstance(catalog) : null);
             }
 
             Stocked = stocked;

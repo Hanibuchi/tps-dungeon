@@ -30,6 +30,7 @@ namespace TpsDungeon.Party.Editor
         private const string Weapons = "Assets/ThirdParty/3D Model/Blink/Weapons/LowPoly/FreeRPGWeapons/_PREFABS/";
 
         private const float WallHeight = 4f;
+        private const float DoorHeight = 3f;
         private static readonly Color TorchColor = new Color(1f, 0.62f, 0.32f);
 
         private sealed class Shop
@@ -162,9 +163,18 @@ namespace TpsDungeon.Party.Editor
                 // 手前と奥（x に沿う）。壁の部品は自分の z の 0〜2 m に伸びるので、90° 回して x に沿わせる。
                 for (float x = -half; x < half; x += 2f)
                 {
-                    bool doorway = y == 0f && Mathf.Approximately(x, -1f);
-                    if (doorway) Place(Dungeon + "SM_Wall_Stone_Doorway_Trim_WithDoor", walls, new Vector3(0f, 0f, 0f), 90f);
-                    else Place(Dungeon + "SM_Wall_Stone_2x2_TrimDouble_2S", walls, new Vector3(x, y, 0f), 90f);
+                    bool doorColumn = Mathf.Approximately(x, -1f);
+                    if (doorColumn && y == 0f)
+                    {
+                        // 扉は部品のままだと 2 m で、キャラに対して低すぎるので縦に伸ばす。上の残りは壁を縮めて埋める。
+                        Place(Dungeon + "SM_Wall_Stone_Doorway_Trim_WithDoor", walls, Vector3.zero, 90f).transform.localScale = new Vector3(1f, DoorHeight / 2f, 1f);
+                        GameObject above = Place(Dungeon + "SM_Wall_Stone_2x2_TrimDouble_2S", walls, new Vector3(x, DoorHeight, 0f), 90f);
+                        above.transform.localScale = new Vector3(1f, (WallHeight - DoorHeight) / 2f, 1f);
+                    }
+                    else if (!doorColumn)
+                    {
+                        Place(Dungeon + "SM_Wall_Stone_2x2_TrimDouble_2S", walls, new Vector3(x, y, 0f), 90f);
+                    }
                     Place(Dungeon + "SM_Wall_Stone_2x2_TrimDouble_2S", walls, new Vector3(x, y, depth), 90f);
                 }
 
@@ -203,36 +213,52 @@ namespace TpsDungeon.Party.Editor
             float half = shop.Width * 0.5f;
             float depth = shop.Depth;
 
-            // 売り台。奥の壁の前に横長の机。
-            GameObject counter = Solid(Rpg + "Tables/rpgpp_lt_table_01", props, new Vector3(0f, 0f, depth - 2.6f), 0f);
-            MakeCounter(counter, ShopKind.WeaponShop, 1, "weapon_shop_counter");
-            Place(Weapons + "Axe1H_Medium", counter.transform, new Vector3(-0.7f, 0.98f, 0.1f), 0f).transform.localRotation = Quaternion.Euler(0f, 70f, 90f);
-            Place(Weapons + "Mace1H_Basic", counter.transform, new Vector3(0.6f, 0.98f, -0.1f), 0f).transform.localRotation = Quaternion.Euler(0f, 110f, 90f);
+            // 品を並べる机を 4 つ（手前の左右・奥の左右）。机 1 つに 6 本、ランクの低い順に手前の左から置く。
+            var display = Group(root, "Display").gameObject.AddComponent<WeaponShopDisplay>();
+            Vector3[] tables = { new Vector3(-2.4f, 0f, 3.4f), new Vector3(2.4f, 0f, 3.4f), new Vector3(-2.4f, 0f, 5.7f), new Vector3(2.4f, 0f, 5.7f) };
+            for (int t = 0; t < tables.Length; t++)
+            {
+                GameObject table = Solid(Rpg + "Tables/rpgpp_lt_table_01", display.transform, tables[t], 0f);
+                table.name = $"Table_{t + 1}";
+                for (int k = 0; k < 6; k++)
+                {
+                    var spot = new GameObject($"Spot_{t * 6 + k + 1}").transform;
+                    spot.SetParent(table.transform, false);
+                    spot.localPosition = new Vector3(-1.05f + k * 0.42f, 0.97f, -0.04f);
+                    display.Spots.Add(spot);
+                }
+            }
+
+            // 奥に売り台と店主。店主を調べると、持っている武器を売る画面が開く。
+            GameObject counter = Solid(Rpg + "Tables/rpgpp_lt_table_01", props, new Vector3(0f, 0f, depth - 2.3f), 0f);
+            counter.name = "Counter";
             Place(Dungeon + "SM_Candle_Group_Small_Lit", counter.transform, new Vector3(1.1f, 0.95f, 0.4f), 0f);
+            Place(Weapons + "Axe1H_Medium", counter.transform, new Vector3(-0.8f, 0.98f, 0.1f), 0f).transform.localRotation = Quaternion.Euler(0f, 70f, 90f);
+            PlaceShopkeeper(props, new Vector3(0f, 0f, depth - 1.1f), 180f);
 
             // 奥の壁に盾と旗。
             Place(Rpg + "Shields/rpgpp_lt_shield_wall_01a", props, new Vector3(-2.6f, 2.4f, depth - 0.12f), 180f);
             Place(Rpg + "Shields/rpgpp_lt_shield_wall_01b", props, new Vector3(2.6f, 2.4f, depth - 0.12f), 180f);
             Place(Rpg + "Banners/rpgpp_lt_banner_01a", props, new Vector3(0f, 3.5f, depth - 0.1f), 180f);
 
-            // 左の壁に武器掛けと、立てかけた長物。
-            Solid(Rpg + "Hangers/rpgpp_lt_hanger_wood_01", props, new Vector3(-half + 0.45f, 0f, 4.2f), 90f);
-            string[] leaning = { "Spear2H_Medium", "Axe2H_Basic", "Staff_Medium", "Mace2H_Basic" };
+            // 左奥の隅に武器掛けと立てかけた長物（売り物ではない飾り）。
+            Solid(Rpg + "Hangers/rpgpp_lt_hanger_wood_01", props, new Vector3(-half + 0.45f, 0f, depth - 1.9f), 90f);
+            string[] leaning = { "Spear2H_Medium", "Axe2H_Basic", "Staff_Medium" };
             for (int i = 0; i < leaning.Length; i++)
             {
-                GameObject weapon = Place(Weapons + leaning[i], props, new Vector3(-half + 0.35f, 0.05f, 3.1f + i * 0.7f), 0f);
+                GameObject weapon = Place(Weapons + leaning[i], props, new Vector3(-half + 0.35f, 0.05f, depth - 2.6f + i * 0.7f), 0f);
                 weapon.transform.localRotation = Quaternion.Euler(0f, 0f, -10f);
             }
 
             // 右の壁に盾、隅に樽と木箱。
-            Place(Dungeon + "SM_Shield_Heater_Blue", props, new Vector3(half - 0.06f, 2.2f, 3.2f), 0f);
-            Place(Dungeon + "SM_Shield_Heater_Blue", props, new Vector3(half - 0.06f, 2.2f, 5.0f), 0f);
-            Solid(Rpg + "Containers/rpgpp_lt_barrel_01", props, new Vector3(half - 0.7f, 0f, 1.2f), 0f);
-            Solid(Rpg + "Containers/rpgpp_lt_barrel_02", props, new Vector3(half - 0.7f, 0f, depth - 0.8f), 30f);
-            Solid(Rpg + "Containers/rpgpp_lt_crate_01", props, new Vector3(half - 0.6f, 0f, depth - 2.2f), 0f);
-            Solid(Rpg + "Containers/rpgpp_lt_crate_02", props, new Vector3(-half + 0.8f, 0f, depth - 0.9f), 15f);
+            Place(Dungeon + "SM_Shield_Heater_Blue", props, new Vector3(half - 0.06f, 2.2f, 3.4f), 0f);
+            Place(Dungeon + "SM_Shield_Heater_Blue", props, new Vector3(half - 0.06f, 2.2f, 5.6f), 0f);
+            Solid(Rpg + "Containers/rpgpp_lt_barrel_01", props, new Vector3(half - 0.6f, 0f, 1.0f), 0f);
+            Solid(Rpg + "Containers/rpgpp_lt_barrel_02", props, new Vector3(half - 0.6f, 0f, depth - 0.7f), 30f);
+            Solid(Rpg + "Containers/rpgpp_lt_crate_01", props, new Vector3(half - 0.55f, 0f, depth - 2.0f), 0f);
+            Solid(Rpg + "Containers/rpgpp_lt_crate_02", props, new Vector3(-half + 0.7f, 0f, 1.0f), 15f);
 
-            Torches(root, shop, new[] { 2.5f, 7.5f });
+            Torches(root, shop, new[] { 2.2f, 7.8f });
         }
 
         private static void FurnishBank(Transform root, Shop shop)
@@ -241,25 +267,37 @@ namespace TpsDungeon.Party.Editor
             float half = shop.Width * 0.5f;
             float depth = shop.Depth;
 
-            // 窓口。長い机を横に向けて部屋を仕切る。
-            GameObject counter = Solid(Dungeon + "SM_Table", props, new Vector3(0f, 0f, depth - 2.6f), 90f);
-            MakeCounter(counter, ShopKind.Bank, 1, "bank_counter");
-            Place(Dungeon + "SM_Candle_Group_Small_Lit", counter.transform, new Vector3(0.2f, 1f, -0.8f), 0f);
-            Place(Dungeon + "SM_Book_Pile_Small", counter.transform, new Vector3(-0.1f, 1f, 0.6f), 20f);
-
-            // 奥に鍵付きの宝箱を並べる。
-            for (int i = 0; i < 4; i++)
-            {
-                Solid(Dungeon + "SM_Chest_Wooden_Locked", props, new Vector3(-3f + i * 2f, 0f, depth - 0.7f), 90f);
-            }
+            // 金庫。奥の机の上の鍵付きの小箱。机を調べるとゴールドを預ける画面が開く。
+            GameObject vault = Solid(Dungeon + "SM_Table", props, new Vector3(0f, 0f, depth - 2.4f), 90f);
+            vault.name = "Vault";
+            MakeCounter(vault, ShopKind.Vault, "vault");
+            // 机は 90° 回してあるので、小箱は 180° 回すと錠が入口を向く。
+            GameObject strongbox = Place(Dungeon + "SM_Chest_Wooden_Locked", vault.transform, new Vector3(0f, 1f, 0.1f), 180f);
+            strongbox.transform.localScale = Vector3.one * 0.75f;
+            Place(Dungeon + "SM_Candle_Group_Small_Lit", vault.transform, new Vector3(0.25f, 1f, -0.85f), 0f);
+            Place(Dungeon + "SM_Book_Pile_Small", vault.transform, new Vector3(-0.2f, 1f, 0.85f), 20f);
             Place(Rpg + "Banners/rpgpp_lt_banner_01b", props, new Vector3(0f, 3.5f, depth - 0.1f), 180f);
 
-            // 隅に袋と木箱。
+            // 倉庫。右の壁ぎわに宝箱を並べ、まとめて 1 つの当たりで調べられるようにする（持ち物を預ける画面が開く）。
+            var storage = Group(props, "Storage");
+            storage.localPosition = new Vector3(half - 0.55f, 0f, 3.6f);
+            for (int i = 0; i < 3; i++)
+            {
+                GameObject chest = Place(Dungeon + "SM_Chest_Wooden_Locked", storage, new Vector3(0f, 0f, -1.3f + i * 1.3f), 0f);
+                chest.transform.localScale = Vector3.one * 1.15f;
+            }
+            Place(Rpg + "Containers/rpgpp_lt_crate_01", storage, new Vector3(0.05f, 0f, 2.3f), 90f);
+            Place(Rpg + "Containers/rpgpp_lt_crate_03", storage, new Vector3(0.05f, 0.39f, 2.3f), 80f);
+            var storageBox = storage.gameObject.AddComponent<BoxCollider>();
+            storageBox.center = new Vector3(0f, 0.45f, 0.35f);
+            storageBox.size = new Vector3(0.9f, 0.9f, 4.3f);
+            MakeCounter(storage.gameObject, ShopKind.Storage, "storage_box");
+
+            // 左に袋・長椅子・木箱。
             Solid(Rpg + "Containers/rpgpp_lt_sack_02_set", props, new Vector3(-half + 0.8f, 0f, 1.2f), 0f);
-            Solid(Rpg + "Containers/rpgpp_lt_crate_01", props, new Vector3(half - 0.7f, 0f, 1.3f), 90f);
-            Solid(Rpg + "Containers/rpgpp_lt_crate_03", props, new Vector3(half - 0.7f, 0f, 2.6f), 80f);
+            Solid(Rpg + "Benches/rpgpp_lt_bench_wood_01", props, new Vector3(-half + 0.5f, 0f, 3.4f), 90f);
             Solid(Dungeon + "SM_Crate_01", props, new Vector3(-half + 0.7f, 0f, depth - 1.0f), 10f);
-            Solid(Rpg + "Benches/rpgpp_lt_bench_wood_01", props, new Vector3(-half + 0.5f, 0f, 3.2f), 90f);
+            Solid(Dungeon + "SM_Chest_Wooden_Locked", props, new Vector3(-half + 2.2f, 0f, depth - 0.6f), 270f);
 
             Torches(root, shop, new[] { 2f, 6f });
         }
@@ -270,19 +308,37 @@ namespace TpsDungeon.Party.Editor
             float half = shop.Width * 0.5f;
             float depth = shop.Depth;
 
-            // 宝箱の台を 3 つ。台ごとに明かりの色を変える（銅・銀・金）。
+            // 宝箱の台を 3 つ。台ごとに明かりの色を変える（銅・銀・金）。ふたは開くように箱と分けたメッシュを使う。
+            (Mesh body, Mesh lid, Material material, Vector3 hinge) = ChestParts();
             Color[] glow = { new Color(0.95f, 0.55f, 0.3f), new Color(0.7f, 0.82f, 1f), new Color(1f, 0.82f, 0.35f) };
             for (int tier = 1; tier <= 3; tier++)
             {
                 float x = (tier - 2) * 4f;
                 var stand = Group(props, $"Machine_{tier}");
                 stand.localPosition = new Vector3(x, 0f, depth - 2.4f);
-                GameObject chest = Solid(Dungeon + "SM_Chest_Wooden_Locked", stand, Vector3.zero, 90f);
-                chest.transform.localScale = Vector3.one * (1.3f + 0.15f * tier);
-                MakeCounter(chest, ShopKind.Gacha, tier, $"gacha_{tier}");
-                Place(Dungeon + "SM_Candle_Group_Small_Lit", stand, new Vector3(-0.9f, 0f, 0.1f), 0f);
-                Place(Dungeon + "SM_Candle_Group_Small_Lit", stand, new Vector3(0.9f, 0f, -0.1f), 40f);
-                AddLight(stand, "Glow", new Vector3(0f, 2.2f, -0.4f), glow[tier - 1], 2.2f, 4.5f, flicker: false);
+
+                // 宝箱の模型は -X が正面（錠）なので、270° 回して入口（-Z）へ向ける。蝶番は奥側に来る。
+                var chest = Group(stand, "Chest");
+                chest.localRotation = Quaternion.Euler(0f, 270f, 0f);
+                chest.localScale = Vector3.one * (1.3f + 0.15f * tier);
+                MeshPart(chest, "Body", body, material, Vector3.zero);
+                var lidPivot = Group(chest, "Lid");
+                lidPivot.localPosition = hinge;
+                MeshPart(lidPivot, "LidMesh", lid, material, Vector3.zero);
+                var anchor = Group(chest, "PrizeAnchor");
+                anchor.localPosition = new Vector3(0f, 0.8f, 0f);
+
+                var box = chest.gameObject.AddComponent<BoxCollider>();
+                box.center = new Vector3(0f, 0.33f, 0f);
+                box.size = new Vector3(0.58f, 0.66f, 1f);
+                var gacha = chest.gameObject.AddComponent<GachaChest>();
+                gacha.Tier = tier;
+                gacha.Lid = lidPivot;
+                gacha.PrizeAnchor = anchor;
+
+                Place(Dungeon + "SM_Candle_Group_Small_Lit", stand, new Vector3(-1.1f, 0f, 0.1f), 0f);
+                Place(Dungeon + "SM_Candle_Group_Small_Lit", stand, new Vector3(1.1f, 0f, -0.1f), 40f);
+                AddLight(stand, "Glow", new Vector3(0f, 2.4f, -0.6f), glow[tier - 1], 2.2f, 4.5f, flicker: false);
                 Place(Rpg + (tier % 2 == 0 ? "Banners/rpgpp_lt_banner_01b" : "Banners/rpgpp_lt_banner_01a"), props, new Vector3(x, 3.4f, depth - 0.1f), 180f);
             }
 
@@ -294,11 +350,18 @@ namespace TpsDungeon.Party.Editor
             Torches(root, shop, new[] { 2.5f, 7.5f });
         }
 
-        /// <summary>左右の壁の zs の位置に松明（と点光源）。</summary>
+        /// <summary>左右の壁の zs の位置と、出口の扉の両わきに松明（と点光源）。</summary>
         private static void Torches(Transform root, Shop shop, float[] zs)
         {
             var torches = Group(root, "Torches");
             float half = shop.Width * 0.5f;
+
+            // 扉の両わき。手前の壁から部屋の中（+Z）へ突き出るよう 90° 回す。
+            foreach (float x in new[] { -1.7f, 1.7f })
+            {
+                GameObject door = Place(Dungeon + "SM_Torch_Mount_Large_Lit", torches, new Vector3(x, 2.2f, 0.08f), 90f);
+                AddLight(door.transform, "Light", new Vector3(-0.3f, 0.55f, 0f), TorchColor, 2.2f, 6f, flicker: true);
+            }
             foreach (float z in zs)
             {
                 // 松明の部品は自分の -x へ突き出るので、右の壁はそのまま、左の壁は 180° 回す。
@@ -309,12 +372,110 @@ namespace TpsDungeon.Party.Editor
             }
         }
 
-        private static void MakeCounter(GameObject target, ShopKind kind, int tier, string textId)
+        private static void MakeCounter(GameObject target, ShopKind kind, string textId)
         {
             var counter = target.AddComponent<ShopCounter>();
             counter.Kind = kind;
-            counter.Tier = tier;
             counter.TextId = textId;
+        }
+
+        // ---- 店主 ------------------------------------------------------------
+
+        private const string ShopkeeperPrefab = "Assets/ThirdParty/3D Model/Blink/Character/Characters/LowPoly/FREE_HumanLowPoly/Prefabs_Humans/HumanMale_Character_FREE";
+        private const string IdleClipPath = "Assets/ThirdParty/3D Model/Blink/Character/Animations/Animations_Starter_Pack/Movement/Idle.fbx";
+        private const string ShopkeeperControllerPath = "Assets/_Project/Animation/Shopkeeper.controller";
+
+        /// <summary>武器屋の店主。仲間とは別の人の模型に、鎧を外して待機の動きを付ける。調べると売る画面が開く。</summary>
+        private static void PlaceShopkeeper(Transform parent, Vector3 position, float yaw)
+        {
+            GameObject keeper = Place(ShopkeeperPrefab, parent, position, yaw);
+            keeper.name = "Shopkeeper";
+            foreach (Renderer renderer in keeper.GetComponentsInChildren<Renderer>(true))
+            {
+                // 板金の鎧は外し、普段着（Starter。模型では隠してある）を着せる。
+                if (renderer.name.StartsWith("PlateSet")) renderer.gameObject.SetActive(false);
+                if (renderer.name.StartsWith("Starter")) renderer.gameObject.SetActive(true);
+            }
+
+            var animator = keeper.GetComponentInChildren<Animator>();
+            if (animator != null)
+            {
+                animator.runtimeAnimatorController = ShopkeeperController();
+                animator.applyRootMotion = false;
+            }
+
+            var capsule = keeper.AddComponent<CapsuleCollider>();
+            capsule.center = new Vector3(0f, 0.9f, 0f);
+            capsule.height = 1.8f;
+            capsule.radius = 0.35f;
+            MakeCounter(keeper, ShopKind.Sell, "shopkeeper");
+        }
+
+        /// <summary>店主の待機だけの動きの設定。無いときだけ作る。</summary>
+        private static RuntimeAnimatorController ShopkeeperController()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(ShopkeeperControllerPath);
+            if (existing != null) return existing;
+
+            AnimationClip idle = AssetDatabase.LoadAllAssetsAtPath(IdleClipPath).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__"));
+            if (idle == null)
+            {
+                Debug.LogWarning($"待機の動きが無い: {IdleClipPath}");
+                return null;
+            }
+
+            string folder = Path.GetDirectoryName(ShopkeeperControllerPath);
+            if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder(Path.GetDirectoryName(folder), Path.GetFileName(folder));
+            return UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPathWithClip(ShopkeeperControllerPath, idle);
+        }
+
+        // ---- 開く宝箱 ---------------------------------------------------------
+
+        private const string ChestModel = Dungeon + "SM_Chest_Wooden_Locked";
+        private const string ChestMeshFolder = "Assets/_Project/Models/Shop";
+        private const string ChestBodyPath = ChestMeshFolder + "/GachaChest_Body.asset";
+        private const string ChestLidPath = ChestMeshFolder + "/GachaChest_Lid.asset";
+
+        /// <summary>ふたの付け根の高さ（模型の空間）。箱の上面とふたの下面がここで接している。</summary>
+        private const float ChestSeam = 0.443f;
+
+        /// <summary>蝶番（模型の空間）。奥（+X）の上の縁。ふたのメッシュはここを原点にしてある。</summary>
+        private static readonly Vector3 ChestHinge = new Vector3(0.25f, ChestSeam, 0f);
+
+        /// <summary>
+        /// 宝箱を箱とふたに分けたメッシュ（無いときだけ作る）と、模型の素材・蝶番の位置。
+        /// 模型は 1 つのメッシュで、ふたの付け根を縦に走る金具もあるので、付け根の高さの面で三角形を切って分ける。
+        /// </summary>
+        private static (Mesh body, Mesh lid, Material material, Vector3 hinge) ChestParts()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ChestModel + ".prefab");
+            Material material = prefab != null ? prefab.GetComponent<MeshRenderer>().sharedMaterial : null;
+            var body = AssetDatabase.LoadAssetAtPath<Mesh>(ChestBodyPath);
+            var lid = AssetDatabase.LoadAssetAtPath<Mesh>(ChestLidPath);
+            if ((body == null || lid == null) && prefab != null)
+            {
+                Mesh source = prefab.GetComponent<MeshFilter>().sharedMesh;
+                MeshSlicer.Split(source, ChestSeam, out Mesh below, out Mesh above);
+                MeshSlicer.Offset(above, -ChestHinge);
+                below.name = "GachaChest_Body";
+                above.name = "GachaChest_Lid";
+                if (!AssetDatabase.IsValidFolder("Assets/_Project/Models")) AssetDatabase.CreateFolder("Assets/_Project", "Models");
+                if (!AssetDatabase.IsValidFolder(ChestMeshFolder)) AssetDatabase.CreateFolder("Assets/_Project/Models", "Shop");
+                if (body == null) AssetDatabase.CreateAsset(below, ChestBodyPath);
+                if (lid == null) AssetDatabase.CreateAsset(above, ChestLidPath);
+                body = AssetDatabase.LoadAssetAtPath<Mesh>(ChestBodyPath);
+                lid = AssetDatabase.LoadAssetAtPath<Mesh>(ChestLidPath);
+            }
+            return (body, lid, material, ChestHinge);
+        }
+
+        private static void MeshPart(Transform parent, string name, Mesh mesh, Material material, Vector3 position)
+        {
+            var part = new GameObject(name);
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = position;
+            part.AddComponent<MeshFilter>().sharedMesh = mesh;
+            part.AddComponent<MeshRenderer>().sharedMaterial = material;
         }
 
         // ---- 出口・スポーン地点・見た目 ----------------------------------------
@@ -323,10 +484,10 @@ namespace TpsDungeon.Party.Editor
         {
             var exit = new GameObject("Exit");
             exit.transform.SetParent(root, false);
-            exit.transform.localPosition = new Vector3(0f, 1.3f, 0.3f);
+            exit.transform.localPosition = new Vector3(0f, DoorHeight * 0.5f, 0.3f);
             var box = exit.AddComponent<BoxCollider>();
             box.isTrigger = true;
-            box.size = new Vector3(2.2f, 2.6f, 0.4f);
+            box.size = new Vector3(2.2f, DoorHeight, 0.4f);
 
             var gate = exit.AddComponent<SceneGate>();
             var serialized = new SerializedObject(gate);

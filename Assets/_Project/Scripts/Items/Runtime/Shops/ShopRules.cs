@@ -63,6 +63,28 @@ namespace TpsDungeon.Items
             return null;
         }
 
+        /// <summary>
+        /// ガチャの台の説明。1 回の値段と、ランクごとの出やすさ（%）。ランクは表があればその色で塗る（リッチテキスト）。
+        /// </summary>
+        public static string MachineDetail(ShopTable.Machine machine)
+        {
+            if (machine == null) return string.Empty;
+            float total = 0f;
+            foreach (float w in machine.weights) total += System.Math.Max(0f, w);
+            var text = new System.Text.StringBuilder();
+            text.Append($"<color=#F8DC96>1 回 {machine.price:N0} G</color>");
+            WeaponRankTable ranks = WeaponRankTable.Default;
+            for (int i = 0; i < machine.weights.Length && i < ShopCsv.RankCount; i++)
+            {
+                if (machine.weights[i] <= 0f || total <= 0f) continue;
+                var rank = (WeaponRank)i;
+                string label = WeaponRanks.Label(rank);
+                if (ranks != null) label = $"<color=#{UnityEngine.ColorUtility.ToHtmlStringRGB(ranks.ColorOf(rank))}>{label}</color>";
+                text.Append($"\nランク {label}　{machine.weights[i] / total * 100f:0.#}%");
+            }
+            return text.ToString();
+        }
+
         /// <summary>出るランクの幅の文字（「E〜B」など）。重みが全部 0 なら空。</summary>
         public static string RankRange(IReadOnlyList<float> weights)
         {

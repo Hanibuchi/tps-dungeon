@@ -30,6 +30,79 @@
     flex-wrap: wrap;
 }
 
+/* 枠が増えてもパネルからはみ出さないよう、バッグと倉庫は巻き取る。 */
+.inventory__scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.inventory__bag-scroll {
+    width: 448px;
+}
+
+.inventory .unity-scroller--vertical {
+    width: 8px;
+}
+
+.inventory .unity-scroller--vertical .unity-base-slider__tracker {
+    background-color: var(--stone-2);
+    border-width: 0;
+}
+
+.inventory .unity-scroller--vertical .unity-base-slider__dragger {
+    background-color: var(--brass);
+    border-width: 0;
+}
+
+.inventory .unity-scroller__low-button,
+.inventory .unity-scroller__high-button,
+.inventory .unity-scroller--horizontal {
+    display: none;
+}
+
+/* 倉庫の列は倉庫の箱から開いたときだけ。4 列で折り返す。 */
+.inventory__storage {
+    display: none;
+    margin-left: 16px;
+}
+
+.inventory--storage .inventory__storage {
+    display: flex;
+}
+
+.inventory__storage-grid {
+    width: 288px;
+}
+
+.inventory__storage-scroll {
+    width: 304px;
+}
+
+.inventory__storage-count {
+    color: var(--ink-dim);
+}
+
+/* 倉庫の列のぶん、バッグを 5 列にし、情報欄を細くして 720p に収める。 */
+.inventory--storage .inventory__bag {
+    width: 360px;
+}
+
+.inventory--storage .inventory__bag-scroll {
+    width: 376px;
+}
+
+/* 倉庫の枠も inventory__bag なので、上の 5 列に巻き込まれないよう 4 列に戻す。 */
+.inventory--storage .inventory__bag.inventory__storage-grid {
+    width: 288px;
+}
+
+.inventory--storage .inventory__details {
+    margin-left: 16px;
+    width: 220px;
+    min-width: 220px;
+    max-width: 220px;
+}
+
 /* バッグの下の手持ちのゴールド。 */
 .inventory__gold {
     margin: 10px 0 0 4px;
