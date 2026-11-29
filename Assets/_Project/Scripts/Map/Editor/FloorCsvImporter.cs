@@ -13,7 +13,7 @@ namespace TpsDungeon.Map.Editor
     /// - 広さ（area。平均面積）は、ランダムな階の部屋数（minRoomCount・maxRoomCount）に直す。部屋 1 つあたりの平均面積は Rooms.csv の部屋の大きさと重みから出す。
     ///   階段・ショップの部屋は必ず出るので、カタログの大きさで別に数える。上限は下限の 2 倍。ボス階には触らない。
     /// - 高さ（elevation）は、その層のランダムな階とボス階の両方の FloorConfig.elevation に入れ、変わった層は土台のプレハブを作り直す。
-    ///   窓の外の景色と地上の塔は高さで置き方が変わるので、変わったら「階の外の景色を置く（全層）」と「地上のダンジョンの塔を建て直す」を回すよう知らせる。
+    ///   窓の外の景色・もやと地上の塔は高さで置き方が変わるので、変わった階のシーンを <see cref="ElevationChanged"/> で知らせる（Party の FloorElevationSync が合わせる）。
     /// - 木箱の数（crates_per_cell）と宝箱の確率（chest_chance）、ショップ・ショートカットの部屋を置く確率（shop_chance・shortcut_chance）は、
     ///   その層のランダムな階の FloorConfig に入れる。部屋数は、ショップ・ショートカットを確率の分だけ数えて見積もる。
     /// - 壁の高さ（wall_height）は、その層のランダムな階とボス階の両方の FloorConfig.wallHeight に入れ、変わった層のテーマの壁・窓・ドア・階段を作り直す。
@@ -21,6 +21,27 @@ namespace TpsDungeon.Map.Editor
     /// </summary>
     public sealed class FloorCsvImporter : AssetPostprocessor
     {
+        /// <summary>階のシーンの名前と、その階の高さ（elevation）の前と後。</summary>
+        public readonly struct ElevationChange
+        {
+            public readonly string SceneName;
+            public readonly float From;
+            public readonly float To;
+
+            public ElevationChange(string sceneName, float from, float to)
+            {
+                SceneName = sceneName;
+                From = from;
+                To = to;
+            }
+        }
+
+        /// <summary>
+        /// 取り込みで階の高さが変わったとき、変わった階のシーンを渡して呼ぶ。窓の外の景色・もや・地上の塔は Party 側の物なので、そちらで合わせる。
+        /// 誰も聞いていなければ、手で合わせるよう警告を出す。
+        /// </summary>
+        public static event Action<IReadOnlyList<ElevationChange>> ElevationChanged;
+
         public const string CsvPath = "Assets/_Project/Settings/Tables/Floors.csv";
 
         [MenuItem("Tools/TPS Dungeon/CSV の取り込み/階の広さ", false, 102)]
@@ -67,6 +88,7 @@ namespace TpsDungeon.Map.Editor
 
             var summary = new List<string>();
             var elevationChanged = new List<int>();
+            var elevationChanges = new List<ElevationChange>();
             var wallChanged = new List<FloorConfig>();
             var wallChangedLayers = new List<int>();
             int changed = 0;
@@ -115,7 +137,7 @@ namespace TpsDungeon.Map.Editor
                             + (row.HasWallHeight ? $"、壁 {row.WallHeight} m" : "")
                             + $"、ショップ {config.shopChance:0.##}・ショートカット {config.shortcutChance:0.##}");
                 bool propsChanged = ApplyProps(route.Layers[i], row) | chancesChanged;
-                if (ApplyElevation(route.Layers[i], row)) elevationChanged.Add(layer);
+                if (ApplyElevation(route.Layers[i], row, elevationChanges)) elevationChanged.Add(layer);
                 if (ApplyWallHeight(route.Layers[i], row, wallChanged)) wallChangedLayers.Add(layer);
 
                 if (config.minRoomCount == min && config.maxRoomCount == max)
@@ -134,7 +156,11 @@ namespace TpsDungeon.Map.Editor
             AssetDatabase.SaveAssets();
             if (wallChangedLayers.Count > 0) Debug.Log($"階の広さの CSV: 層 {string.Join("・", wallChangedLayers)} の壁の高さを変えて、壁・窓・ドア・階段の部品を作り直した");
             if (elevationChanged.Count > 0)
-                warnings.Add($"層 {string.Join("・", elevationChanged)} の高さを変えて土台を作り直した。窓の外の景色と地上の塔に入れるには「階の外の景色を置く（全層）」と「地上のダンジョンの塔を建て直す」を回すこと");
+            {
+                Debug.Log($"階の広さの CSV: 層 {string.Join("・", elevationChanged)} の高さを変えて、土台を作り直した");
+                if (ElevationChanged != null) ElevationChanged(elevationChanges);
+                else warnings.Add("窓の外の景色・もやと地上の塔を高さに合わせる処理が無いので、手で合わせること");
+            }
             foreach (string warning in warnings) Debug.LogWarning($"階の広さの CSV: {warning}");
             foreach (string error in errors) Debug.LogError($"階の広さの CSV の {error}");
             Debug.Log($"階の広さの CSV を取り込んだ: {rows.Count} 行、層 {route.Layers.Count} つのうち {changed} つの設定を書き換えた\n{string.Join("\n", summary)}");
@@ -150,15 +176,17 @@ namespace TpsDungeon.Map.Editor
             EditorApplication.delayCall += Import;
         }
 
-        /// <summary>row に高さがあれば、層のランダムな階とボス階の高さに入れて土台を作り直す。どれかが変わったら真。</summary>
-        private static bool ApplyElevation(DungeonRoute.Layer layer, FloorLayerCsv.Row row)
+        /// <summary>row に高さがあれば、層のランダムな階とボス階の高さに入れて土台を作り直す。変わった階のシーンは changes に足し、どれかが変わったら真。</summary>
+        private static bool ApplyElevation(DungeonRoute.Layer layer, FloorLayerCsv.Row row, List<ElevationChange> changes)
         {
             if (!row.HasElevation) return false;
             bool changed = false;
-            foreach (FloorConfig config in new[] { layer.randomConfig, layer.bossConfig })
+            foreach (var (config, scene) in new[] { (layer.randomConfig, layer.randomScene), (layer.bossConfig, layer.bossScene) })
             {
                 if (config == null || Mathf.Approximately(config.elevation, row.Elevation)) continue;
+                if (!string.IsNullOrEmpty(scene)) changes.Add(new ElevationChange(scene, config.elevation, row.Elevation));
                 config.elevation = row.Elevation;
+                EditorUtility.SetDirty(config);
                 PlaceholderMapAssetGenerator.RebuildFoundation(config);
                 changed = true;
             }

@@ -102,7 +102,7 @@ namespace TpsDungeon.Map.Editor
         {
             var bootstrap = Bootstrap();
             if (bootstrap != null && bootstrap.Route != null) return bootstrap.Route;
-            return AssetDatabase.LoadAssetAtPath<DungeonRoute>(FloorSceneBuilder.RoutePath);
+            return AssetDatabase.LoadAssetAtPath<DungeonRoute>(PlaceholderMapAssetGenerator.RoutePath);
         }
 
         private string FloorText(DungeonFloor floor)

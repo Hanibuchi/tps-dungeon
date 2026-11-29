@@ -236,7 +236,7 @@ namespace TpsDungeon.Enemies.Editor
                 else prefabs[identity.Id] = prefab;
             }
 
-            if (prefabs.Count == 0) warnings.Add("id（EnemyIdentity）の付いた敵のプレハブが無い。メニュー「Tools/TPS Dungeon/敵/敵に id を付ける」を先に実行すること。");
+            if (prefabs.Count == 0) warnings.Add("id（EnemyIdentity）の付いた敵のプレハブが無い。敵のプレハブの EnemyIdentity に id を書くこと。");
             return prefabs;
         }
 

@@ -11,7 +11,7 @@ namespace TpsDungeon.Party.Editor
     /// - 四角の中の森の木と岩に当たりを付ける（森は歩ける範囲の外の飾りとして当たり無しで置いてあるので、すり抜けないように）。
     /// - NavMesh はその四角の中の当たりから焼く（森の地面・木も入る。仲間がショートカットまで付いてこられるように）。
     /// - 地上の地図の絵をその四角で撮り直す（<see cref="SurfaceMapCapture"/>）。
-    /// NavMesh を焼く前に毎回呼ぶ（<see cref="SurfaceScenery.BakeNavMesh"/>）。景色・塔・ショートカットのどれを置き直しても揃う。
+    /// NavMesh を焼く前に毎回呼ぶ（<see cref="SurfaceScenery.BakeNavMesh"/>）。村の物やショートカットを手で動かしても、当たりを付け直せば揃う。
     /// </summary>
     public static class SurfaceWalkArea
     {

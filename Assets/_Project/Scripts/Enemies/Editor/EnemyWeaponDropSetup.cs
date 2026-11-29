@@ -31,7 +31,9 @@ namespace TpsDungeon.Enemies.Editor
 
                     var identity = root.GetComponent<EnemyIdentity>();
                     if (identity == null) identity = root.AddComponent<EnemyIdentity>();
-                    EnemyIdentitySetup.Assign(identity, EnemyIdentitySetup.IdFromPrefabName(System.IO.Path.GetFileNameWithoutExtension(path)));
+                    // 書いてある id（ボスの boss_l1 など）は残し、空のときだけ名前から付ける。
+                    if (string.IsNullOrEmpty(identity.Id))
+                        EnemyIdentitySetup.Assign(identity, EnemyIdentitySetup.IdFromPrefabName(System.IO.Path.GetFileNameWithoutExtension(path)));
                     if (root.GetComponent<EnemyWeaponDrop>() == null) root.AddComponent<EnemyWeaponDrop>();
                     PrefabUtility.SaveAsPrefabAsset(root, path);
                     count++;

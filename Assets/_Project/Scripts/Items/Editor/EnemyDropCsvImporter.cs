@@ -44,7 +44,7 @@ namespace TpsDungeon.Items.Editor
             if (knownEnemies.Count == 0)
             {
                 Debug.LogWarning("id（EnemyIdentity）の付いた敵のプレハブが無いので、敵の id を確かめられない。" +
-                                 "メニュー「Tools/TPS Dungeon/敵/敵に id を付ける」を先に実行すること。");
+                                 "敵のプレハブの EnemyIdentity に id を書くこと。");
             }
 
             var entries = new List<EnemyDropTable.EnemyEntry>();

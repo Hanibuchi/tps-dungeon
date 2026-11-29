@@ -10,7 +10,7 @@ namespace TpsDungeon.Party.Editor
     /// <summary>
     /// 地上の地図の絵を撮る。歩ける範囲（<see cref="SurfaceWalkArea"/>）を真上から正射影で撮り、PNG にして [Surface] の SurfaceMapSource に差す。
     /// 城（上へ行くほど張り出して村を覆う）・ショートカット（解放したものだけ印で出す）・パーティー・もやは、撮る間だけ隠す。城は地図に土台の四角で描く。
-    /// NavMesh を焼くたびに（歩ける範囲を揃えたあとに）撮り直すので、景色・塔・ショートカットのどれを置き直しても地図が揃う。
+    /// NavMesh を焼くたびに（歩ける範囲を揃えたあとに）撮り直すので、村の物を動かして当たりを付け直せば地図も揃う。
     /// </summary>
     public static class SurfaceMapCapture
     {
@@ -25,9 +25,9 @@ namespace TpsDungeon.Party.Editor
         public static void CaptureFromMenu()
         {
             Scene scene = SceneManager.GetActiveScene();
-            if (scene.path != SurfaceSceneBuilder.ScenePath)
+            if (scene.path != SurfaceScene.ScenePath)
             {
-                Debug.LogError($"{SurfaceSceneBuilder.ScenePath} を開いてから回すこと。");
+                Debug.LogError($"{SurfaceScene.ScenePath} を開いてから回すこと。");
                 return;
             }
             GameObject surface = null;
