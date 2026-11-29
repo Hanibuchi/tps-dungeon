@@ -4,24 +4,18 @@ using TpsDungeon.Map.Authoring;
 using TpsDungeon.Map.Data;
 using TpsDungeon.Map.Generation;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.SceneManagement;
-using Object = UnityEngine.Object;
 using Random = System.Random;
 
 namespace TpsDungeon.Party.Editor
 {
     /// <summary>
-    /// 地上のダンジョン（[Surface]/Castle）を、上へ行くほど太くそびえる塔として建てる。何度実行しても同じ形になる（乱数のシードは固定）。
-    /// - 土台（幅 62 m・高さ 14 m）と大門は今までどおり ProBuilder の箱で、当たりもここだけに付ける。
-    /// - 土台の上に、ダンジョンの道順（DungeonRoute）の層を下から積む。1 つの層は、その層の階（ランダムな階 × randomFloorCount＋ボス階）を 1 階ずつ重ねた段で、
-    ///   各階は中と同じ生成器（FloorLayoutGenerator・BossFloorLayout）で部屋の並びを作り、部屋の四角をその階の足元へ縮めて押し出す。中の部屋の並びがそのまま外から見える。
-    ///   段の高さは各層の FloorConfig.elevation から決め、素材はその層のテーマの壁。
-    /// - 足元は上の階ほど広げる（横と奥へ大きく、広場の側へは少しだけ）。層の境目には段々の持ち送りを付けて張り出しを支える。
-    /// - 部屋の外向きの面に窓（中の階の窓と同じ形の暗い窓）、てっぺんに小塔と尖り屋根。
-    /// - 部屋・窓などは数が多いので、層ごとに 1 つのメッシュにまとめて <see cref="MeshFolder"/> に書き出す（UV は中の壁と同じく 1 m = 1）。上の段には当たりを付けない。
+    /// 地上のダンジョン（[Surface]/Castle）の、上へ行くほど太くそびえる塔。塔のオブジェクト（土台・大門・門構え・旗・段の Tower_L{n}）はシーンに置いてあるものが正で、ここでは置き直さない。
+    /// - 段のメッシュ（<see cref="MeshFolder"/>/Tower_L{n}.asset）は、ダンジョンの道順（DungeonRoute）の層の階を 1 階ずつ重ねた形で、各階の高さは FloorConfig.elevation から決まる。
+    ///   階の高さを変えたら、メッシュの中身だけを差し替える（<see cref="UpdateStoreyMeshes"/>。Floors.csv の取り込みから呼ぶ）。シーンのオブジェクトと素材には触らない。
+    ///   各階は中と同じ生成器（FloorLayoutGenerator・BossFloorLayout）で部屋の並びを作り、部屋の四角をその階の足元へ縮めて押し出す。部屋の外向きの面に窓、てっぺんに小塔と尖り屋根。
+    /// - 塔のまわりのもや（<see cref="MistBuilder"/>）と地上の地図（<see cref="SurfaceMapCapture"/>）が、塔の足元の大きさ（<see cref="FootAtHeight"/>）を使う。
     /// </summary>
     public static class SurfaceTower
     {
@@ -30,11 +24,9 @@ namespace TpsDungeon.Party.Editor
         private const string RoutePath = "Assets/_Project/Settings/Map/DungeonRoute.asset";
         private const string RoofMaterialPath = "Assets/ThirdParty/Material/YughuesFreePavementsMaterials/Materials/M_YFPM_OrientalFan.mat";
         private const string StoneMaterialPath = "Assets/ThirdParty/Material/YughuesFreePavementsMaterials/Materials/M_YFPM_JaggedSquare.mat";
-        private const string BannerPath = "Assets/ThirdParty/3D Model/RPGPP_LT/Prefabs/Props/Banners/rpgpp_lt_banner_01";
-        private const string FirstFloorScene = "L1_Random";
         private const int Seed = 20261018;
 
-        // 土台（広場の北の端に正面が来る）。村の配置（SurfaceScenery.CastleFoot）と合わせてある。
+        // 土台（広場の北の端に正面が来る）。シーンの [Surface]/Castle/Base の寸法と同じ。
         private const float Front = 30f;
         private const float BaseWidth = 62f;
         private const float BaseDepth = 30f;
@@ -55,74 +47,32 @@ namespace TpsDungeon.Party.Editor
         private const float FrameWidth = 0.14f;
         private const float FrameDepth = 0.1f;
 
-        // 大門の開口（扉の板）と、門構えの半分の幅（小塔の外の端）。小塔は広場の板敷きの道の外に置く。
-        private const float GateWidth = 5f;
-        private const float GateHeight = 6f;
-        private const float GatehouseHalfWidth = 12f;
-
         // 一番上の層の上にどれだけ積むか（elevation の差が取れないので）。
         private const float TopLayerHeight = 30f;
 
-        [MenuItem("Tools/TPS Dungeon/シーン/地上のダンジョンの塔を建て直す", false, 217)]
-        public static void RebuildFromMenu() => Debug.Log(Rebuild());
-
-        /// <summary>開いている地上のシーンの [Surface]/Castle だけを建て直し、NavMesh を焼き直して保存する。村や手で直した所には触らない。</summary>
-        public static string Rebuild()
+        /// <summary>
+        /// 段のメッシュ（Tower_L{n}.asset）の中身を、今の道順と各層の高さで作り直す（GUID は保つので、シーンと死後の場所の逆さの塔にそのまま効く）。
+        /// まだ無い層のメッシュは作らず、素材の数が変わる層は書かない（シーンの段の素材とずれるので）。何をしたかを返す。
+        /// </summary>
+        internal static string UpdateStoreyMeshes()
         {
-            Scene scene = SceneManager.GetActiveScene();
-            if (scene.path != SurfaceSceneBuilder.ScenePath)
-            {
-                if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return "シーンを開き直せなかった。";
-                scene = EditorSceneManager.OpenScene(SurfaceSceneBuilder.ScenePath, OpenSceneMode.Single);
-            }
-
-            GameObject surface = null;
-            foreach (GameObject root in scene.GetRootGameObjects())
-            {
-                if (root.name == "[Surface]") surface = root;
-            }
-            if (surface == null) return $"{scene.path} に [Surface] が無い。先に「地上シーンを作る」を実行すること。";
-
-            Transform old = surface.transform.Find("Castle");
-            int index = old != null ? old.GetSiblingIndex() : -1;
-            if (old != null) Object.DestroyImmediate(old.gameObject);
-
-            string result = Build(surface.transform, out Transform castle);
-            if (index >= 0) castle.SetSiblingIndex(index);
-            castle.localPosition = new Vector3(0f, SurfaceScenery.CastleSink, 0f);
-
-            SurfaceScenery.BakeNavMesh(surface);
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene);
-            return result;
-        }
-
-        /// <summary>world の下に Castle を作る（保存も NavMesh もしない）。</summary>
-        internal static string Build(Transform world, out Transform castle)
-        {
-            castle = new GameObject("Castle").transform;
-            castle.SetParent(world, false);
+            var route = AssetDatabase.LoadAssetAtPath<DungeonRoute>(RoutePath);
+            if (route == null || route.Layers.Count == 0) return $"{RoutePath} が無いので、塔のメッシュは差し替えなかった。";
 
             var materials = new Materials();
-            BuildBase(castle, materials);
-
-            var route = AssetDatabase.LoadAssetAtPath<DungeonRoute>(RoutePath);
-            if (route == null || route.Layers.Count == 0)
-            {
-                Debug.LogWarning($"{RoutePath} が無いので、塔は土台だけにした。");
-                return "地上のダンジョンは土台だけを建てた（道順が無い）。";
-            }
-
             var random = new Random(Seed);
             List<Storey> storeys = PlanStoreys(route, materials);
             int total = storeys.Count;
+            if (total == 0) return "塔の階が 1 つも作れなかったので、塔のメッシュは差し替えなかった。";
+
             int done = 0;
-            int boxes = 0;
+            var updated = new List<string>();
+            var skipped = new List<string>();
             for (int layer = 0; layer < route.Layers.Count; layer++)
             {
                 var builder = new MeshBuilder();
                 Rect previous = done == 0 ? BaseFoot() : Foot(done - 1, total);
-                Corbel(builder, materials.Foundation, previous, Foot(done, total), storeys[done].Bottom);
+                if (done < total) Corbel(builder, materials.Foundation, previous, Foot(done, total), storeys[done].Bottom);
                 foreach (Storey storey in storeys)
                 {
                     if (storey.Layer != layer) continue;
@@ -134,134 +84,20 @@ namespace TpsDungeon.Party.Editor
                     Storey last = storeys[total - 1];
                     BuildCrown(builder, materials, Foot(total - 1, total), last.Bottom + last.Height, random);
                 }
-                boxes += builder.Boxes;
-                builder.Save(castle, $"Tower_L{layer + 1}", $"{MeshFolder}/Tower_L{layer + 1}.asset");
+
+                string name = $"Tower_L{layer + 1}";
+                string problem = builder.WriteInto($"{MeshFolder}/{name}.asset", name);
+                if (problem == null) updated.Add(name);
+                else skipped.Add($"{name}（{problem}）");
             }
+            AssetDatabase.SaveAssets();
 
             Storey top = storeys[total - 1];
-            return $"地上のダンジョンを建てた（{route.Layers.Count} 層・{total} 階分、高さ {top.Bottom + top.Height:0} m、箱 {boxes} 個）。";
-        }
-
-        // --- 土台と大門 ---
-
-        private static void BuildBase(Transform castle, Materials m)
-        {
-            SurfaceSceneBuilder.Box(castle, "Base", m.Foundation, new Vector3(0f, BaseHeight * 0.5f, Front + BaseDepth * 0.5f), new Vector3(BaseWidth, BaseHeight, BaseDepth));
-
-            // 1F の大門。扉の板そのものが門で、照準を合わせて入る。まわりの門構えは BuildGatehouse。
-            GameObject gate = SurfaceSceneBuilder.Box(castle, "Gate_1F", m.DoorLeaf, new Vector3(0f, GateHeight * 0.5f, Front - 0.2f), new Vector3(GateWidth, GateHeight, 0.4f));
-            SurfaceSceneBuilder.AddGate(gate, FirstFloorScene, true, "城へ入る", "まだ開いていない", "城の大門", "第 1 層「玄関」へ入る。",
-                TpsDungeon.Map.Runtime.MapIcon.DungeonEntrance, "ダンジョン", "castle_gate");
-
-            // 土台の飾り（当たり無し）。正面の窓 2 列と、上の縁の帯。
-            var detail = new MeshBuilder();
-            for (int row = 0; row < 2; row++)
-            {
-                float y = row * WindowCell + (WindowSill + WindowTop) * 0.5f - 0.5f; // 上の段は持ち送りに隠れないよう少し下げる
-                for (float x = -BaseWidth * 0.5f + WindowCell * 0.5f; x <= BaseWidth * 0.5f - WindowCell * 0.5f; x += WindowCell)
-                {
-                    if (Mathf.Abs(x) < GatehouseHalfWidth + 1f) continue; // 門構えのまわり
-                    Window(detail, m, new Vector3(x, y, Front), Vector3.back, Vector3.right);
-                }
-            }
-            detail.Box(m.Trim, new Vector3(0f, BaseHeight - 0.4f, Front + BaseDepth * 0.5f), new Vector3(BaseWidth + 1f, 0.8f, BaseDepth + 1f));
-            BuildGatehouse(castle, detail, m);
-            detail.Save(castle, "Base_Detail", $"{MeshFolder}/Tower_Base.asset");
-        }
-
-        /// <summary>
-        /// 大門のまわりの門構え。土台の正面から広場へ張り出し、左右に胸壁の小塔、真ん中に石のアーチ（扉の上は半円）と胸壁。上の階の張り出しが入口のすぐ上まで来るので、屋根は載せない。
-        /// 人の届く高さの柱と小塔は ProBuilder の箱で当たりを付け、アーチから上と飾りは detail のメッシュ（当たり無し）。
-        /// 扉はアーチの奥（Gate_1F）で、上の半円の板と鉄の帯で両開きのアーチ形の扉に見せる。
-        /// 張り出しは板敷きの道（x が ±5 m ほどまで）に掛からないよう、小塔を道の外に置く。
-        /// </summary>
-        private static void BuildGatehouse(Transform castle, MeshBuilder b, Materials m)
-        {
-            const float porchFront = Front - 5f;       // アーチの前の面
-            const float porchTop = 12f;
-            const float archRadius = GateWidth * 0.5f;  // 扉の幅いっぱいの半円
-            const float archRing = 0.8f;                // アーチの石の厚み
-            float half = GatehouseHalfWidth;
-            float pier = half - 5.5f;                   // 柱の外の端（その外が小塔）
-
-            // アーチの両脇の柱（当たりあり）。
-            float pierWidth = pier - archRadius;
-            foreach (float side in new[] { -1f, 1f })
-            {
-                SurfaceSceneBuilder.Box(castle, side < 0f ? "Gate_Pier_L" : "Gate_Pier_R", m.Foundation,
-                    new Vector3(side * (archRadius + pierWidth * 0.5f), porchTop * 0.5f, (porchFront + Front) * 0.5f), new Vector3(pierWidth, porchTop, Front - porchFront));
-            }
-
-            // アーチの石（半円に 9 個、真ん中は要石で大きく）と、その上を柱の高さまで埋める壁。
-            const int stones = 9;
-            Vector2 center = new Vector2(0f, GateHeight);
-            for (int i = 0; i < stones; i++)
-            {
-                float a0 = Mathf.PI * i / stones;
-                float a1 = Mathf.PI * (i + 1) / stones;
-                bool key = i == stones / 2;
-                float outer = archRadius + (key ? archRing + 0.5f : archRing);
-                b.Extrude(m.Trim, ArcSegment(center, archRadius, outer, a0, a1), porchFront - (key ? 0.35f : 0.2f), Front);
-
-                // 石の外側から上の壁（柱と柱のあいだ）。
-                Vector2 p0 = center + Polar(archRadius + archRing, a0);
-                Vector2 p1 = center + Polar(archRadius + archRing, a1);
-                b.Extrude(m.Foundation, new[] { p0, p1, new Vector2(p1.x, porchTop), new Vector2(p0.x, porchTop) }, porchFront, Front);
-            }
-
-            // 門構えの上の縁と胸壁。
-            var porch = Rect.MinMaxRect(-pier, porchFront, pier, Front);
-            b.Box(m.Trim, Center(porch, porchTop + 0.3f), new Vector3(porch.width + 0.6f, 0.6f, porch.height + 0.6f));
-            Battlements(b, m, porch, porchTop + 0.6f);
-
-            // 扉の上の半円の板と、扉の鉄の帯・合わせ目（両開きに見せる）。
-            var tympanum = new List<Vector2>();
-            for (int i = 0; i <= 12; i++) tympanum.Add(center + Polar(archRadius, Mathf.PI * i / 12));
-            b.Extrude(m.DoorLeaf, tympanum, Front - 0.35f, Front - 0.05f);
-            foreach (float y in new[] { 1.1f, 3.2f, 5.3f })
-                b.Box(m.Dark, new Vector3(0f, y, Front - 0.44f), new Vector3(GateWidth, 0.22f, 0.08f));
-            b.Box(m.Dark, new Vector3(0f, GateHeight * 0.5f + 0.6f, Front - 0.44f), new Vector3(0.08f, GateHeight + 1.2f, 0.09f));
-
-            // 左右の小塔（当たりあり）。根元の台座・上の縁・胸壁・窓。
-            const float towerHeight = 13f;
-            float towerDepth = Front - (porchFront - 1.5f);
-            foreach (float side in new[] { -1f, 1f })
-            {
-                var foot = Rect.MinMaxRect(Mathf.Min(side * pier, side * half), porchFront - 1.5f, Mathf.Max(side * pier, side * half), Front);
-                SurfaceSceneBuilder.Box(castle, side < 0f ? "Gate_Tower_L" : "Gate_Tower_R", m.Foundation,
-                    Center(foot, towerHeight * 0.5f), new Vector3(foot.width, towerHeight, towerDepth));
-                b.Box(m.Trim, Center(foot, 0.5f), new Vector3(foot.width + 0.5f, 1f, towerDepth + 0.5f));
-                b.Box(m.Trim, Center(foot, towerHeight + 0.3f), new Vector3(foot.width + 0.8f, 0.6f, towerDepth + 0.8f));
-                var top = Rect.MinMaxRect(foot.xMin - 0.4f, foot.yMin - 0.4f, foot.xMax + 0.4f, foot.yMax + 0.4f);
-                Battlements(b, m, top, towerHeight + 0.6f);
-
-                // 正面は旗の上に 1 つ、外側の面に 2 つ。
-                Window(b, m, new Vector3(foot.center.x, 9.5f, foot.yMin), Vector3.back, Vector3.right);
-                foreach (float y in new[] { 4.5f, 9.5f })
-                    Window(b, m, new Vector3(side < 0f ? foot.xMin : foot.xMax, y, foot.center.y), side < 0f ? Vector3.left : Vector3.right, side < 0f ? Vector3.forward : Vector3.back);
-
-                // 小塔の正面に旗。
-                Banner(castle, side < 0f ? "a" : "b", new Vector3(foot.center.x, 6.6f, foot.yMin - 0.1f));
-            }
-        }
-
-        private static Vector2 Polar(float radius, float angle) => new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
-
-        /// <summary>中心 center・半径 inner〜outer・角度 a0〜a1 の扇形の帯（反時計回り）。</summary>
-        private static Vector2[] ArcSegment(Vector2 center, float inner, float outer, float a0, float a1) => new[]
-        {
-            center + Polar(inner, a0), center + Polar(outer, a0), center + Polar(outer, a1), center + Polar(inner, a1),
-        };
-
-        /// <summary>旗を掛ける。素材の旗は原点が上の端なので、at は吊るす所。</summary>
-        private static void Banner(Transform castle, string variant, Vector3 at)
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{BannerPath}{variant}.prefab");
-            if (prefab == null) return;
-            var banner = (GameObject)PrefabUtility.InstantiatePrefab(prefab, castle);
-            banner.name = "Banner_" + variant;
-            banner.transform.SetLocalPositionAndRotation(at, Quaternion.Euler(0f, 180f, 0f));
-            banner.transform.localScale = Vector3.one * 4f;
+            string result = updated.Count > 0
+                ? $"塔の段のメッシュを差し替えた（{string.Join("・", updated)}、高さ {top.Bottom + top.Height:0} m）。"
+                : "塔の段のメッシュは 1 つも差し替えなかった。";
+            if (skipped.Count > 0) result += $" 差し替えなかった: {string.Join("・", skipped)}。";
+            return result;
         }
 
         // --- 段の割り付け ---
@@ -748,15 +584,17 @@ namespace TpsDungeon.Party.Editor
                 return triangles[triangles.Count - 1];
             }
 
-            /// <summary>メッシュを path に書き出し（あれば中身を差し替える）、parent の下に name で置く。</summary>
-            public GameObject Save(Transform parent, string name, string path)
+            /// <summary>
+            /// path のメッシュの中身を差し替える（GUID は保つ）。差し替えたら null、できなければわけを返す。
+            /// サブメッシュの並びは素材の並びで、シーンの段のレンダラの素材と 1 つずつ対応している。数が変わるとシーンの素材とずれるので書かない
+            /// （素材が読めない環境（ThirdParty の無いワークツリーなど）で同じ素材に落ちたときや、層のテーマの素材を変えたとき）。
+            /// </summary>
+            public string WriteInto(string path, string name)
             {
                 var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-                if (mesh == null)
-                {
-                    mesh = new Mesh();
-                    AssetDatabase.CreateAsset(mesh, path);
-                }
+                if (mesh == null) return "メッシュもシーンの段も無い。層を足したら塔に段を手で足すこと";
+                if (mesh.subMeshCount != triangles.Count)
+                    return $"素材の数が {mesh.subMeshCount} から {triangles.Count} に変わり、シーンの段の素材とずれるので書かなかった。素材が読めるか確かめること";
                 mesh.Clear();
                 mesh.name = name;
                 mesh.indexFormat = IndexFormat.UInt32;
@@ -770,13 +608,7 @@ namespace TpsDungeon.Party.Editor
                 // 圧縮しないとテキストのアセットが層ごとに数 MB になる。
                 MeshUtility.SetMeshCompression(mesh, ModelImporterMeshCompression.Medium);
                 EditorUtility.SetDirty(mesh);
-
-                var go = new GameObject(name);
-                go.transform.SetParent(parent, false);
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                go.AddComponent<MeshRenderer>().sharedMaterials = materials.ToArray();
-                GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
-                return go;
+                return null;
             }
         }
     }

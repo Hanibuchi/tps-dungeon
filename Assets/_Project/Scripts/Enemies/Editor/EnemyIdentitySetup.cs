@@ -5,44 +5,12 @@ using UnityEngine;
 namespace TpsDungeon.Enemies.Editor
 {
     /// <summary>
-    /// 敵のプレハブに id（EnemyIdentity）を付ける。id はプレハブ名の snake_case（LavaSlime → lava_slime）。
-    /// 何度実行しても同じ結果になる。敵のプレハブを足したときに使う。
+    /// 敵の id（EnemyIdentity）まわりの部品。id はプレハブ名の snake_case（LavaSlime → lava_slime）。
+    /// 全プレハブの id を名前から付け直すメニューは、ボスの id（boss_l1 など）を壊すので外した。新しい敵は id を直に書く。
     /// </summary>
     public static class EnemyIdentitySetup
     {
         public const string PrefabFolder = "Assets/_Project/Prefabs/Enemies";
-
-        [MenuItem("Tools/TPS Dungeon/敵/敵に id を付ける", false, 403)]
-        public static void SetupFromMenu()
-        {
-            Debug.Log(Setup());
-        }
-
-        public static string Setup()
-        {
-            int count = 0;
-            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { PrefabFolder }))
-            {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                GameObject root = PrefabUtility.LoadPrefabContents(path);
-                try
-                {
-                    if (root.GetComponent<EnemyHealth>() == null) continue;
-
-                    var identity = root.GetComponent<EnemyIdentity>();
-                    if (identity == null) identity = root.AddComponent<EnemyIdentity>();
-                    Assign(identity, IdFromPrefabName(System.IO.Path.GetFileNameWithoutExtension(path)));
-                    PrefabUtility.SaveAsPrefabAsset(root, path);
-                    count++;
-                }
-                finally
-                {
-                    PrefabUtility.UnloadPrefabContents(root);
-                }
-            }
-
-            return $"敵 {count} 体に id を付けた";
-        }
 
         public static void Assign(EnemyIdentity identity, string id)
         {

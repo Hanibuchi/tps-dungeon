@@ -368,22 +368,6 @@ namespace TpsDungeon.Items.Editor
             ItemCatalogBuilder.Build();
         }
 
-        /// <summary>生成器が作った武器を全部読む。確認用シーンに置くときに使う。</summary>
-        public static List<WeaponDefinition> LoadAll()
-        {
-            var result = new List<WeaponDefinition>();
-            foreach (WeaponSpec spec in Weapons())
-            {
-                var type = AssetDatabase.LoadAssetAtPath<WeaponTypeDefinition>(spec.TypePath);
-                if (type == null) continue;
-
-                var weapon = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(WeaponAssetPath(spec, type.Id));
-                if (weapon != null) result.Add(weapon);
-            }
-
-            return result;
-        }
-
         private static IEnumerable<WeaponSpec> Weapons()
         {
             Dictionary<string, WeaponCsv.Row> table = ReadWeaponCsv();
@@ -1609,7 +1593,7 @@ namespace TpsDungeon.Items.Editor
 
         // ---- 召喚の置物 ----------------------------------------------
 
-        // Generate が作って Weapons() に渡す。LoadAll では作らない（読むだけなので空のまま）。
+        // Generate が作って Weapons() に渡す。
         private static SummonModels summonModels;
 
         private struct SummonModels

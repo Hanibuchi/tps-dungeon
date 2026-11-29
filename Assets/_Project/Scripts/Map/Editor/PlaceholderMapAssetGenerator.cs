@@ -12,23 +12,17 @@ using TpsDungeon.Map.Runtime;
 namespace TpsDungeon.Map.Editor
 {
     /// <summary>
-    /// 手作りの部屋テンプレートが揃うまでの間、生成器を動かして確認できるようにするための
-    /// プレースホルダ一式（部屋 Prefab・共通パーツ・カタログ・FloorConfig）をコードから作る。
-    /// 本物のテンプレートができたらカタログの中身を差し替えればよく、このスクリプトは不要になる。
-    /// 何度実行しても同じ結果になる（既存アセットは上書きされる）。
+    /// 階の部品（部屋 Prefab・壁・床・天井・ドア・階段などの共通パーツ）と、ボス階・道順・部屋の敵の表をコードから作る。
+    /// 部屋は Rooms.csv、寸法は Floors.csv の取り込みからも作り直される（そちらが正）。
+    /// 階の一式（部屋・カタログ・FloorConfig）を上書きで作り直すメニューは、手で調整した設定を戻してしまうので外した。
+    /// ボス階・道順・部屋の敵の表は、既にあるものには触らない。
     /// </summary>
     public static class PlaceholderMapAssetGenerator
     {
-        // 第1層のプレハブ。部屋と共通パーツを層ごとのフォルダ（Prefabs/Map/層）にまとめる。
-        private const string RoomsFolder = "Assets/_Project/Prefabs/Map/L1/Rooms";
-        private const string PartsFolder = "Assets/_Project/Prefabs/Map/L1/Parts";
         private const string MaterialsFolder = "Assets/_Project/Materials/Placeholder";
         private const string SettingsFolder = "Assets/_Project/Settings/Map";
-        // 一式の生成で作る第1層のテーマ。
-        private const string DefaultThemePath = SettingsFolder + "/L1_Theme.asset";
 
         private const float CellSize = 5f;
-        private const float WallHeight = 5f;
         private const float WallThickness = 0.15f;
         private const float CeilingThickness = 0.2f;
 
@@ -42,7 +36,6 @@ namespace TpsDungeon.Map.Editor
         private const float WindowFrameDepth = 0.1f;
         // 枠を開口の内側へ寄せる量。枠の内側の面が開口の面（柱・腰壁・上の壁）と重なるとチラつくので、開口の面を枠の中に隠す。
         private const float WindowFrameInset = 0.02f;
-        private const float Elevation = 40f;
         private const float FloorThickness = 0.1f;
 
         // ドアの開口。セル幅と壁高に対する比で持つので、CellSize を変えても通れる幅のまま追従する。
@@ -170,42 +163,6 @@ namespace TpsDungeon.Map.Editor
             new RoomSpec("Room_Stair", 1, 1, RoomTag.Stair, true, 0.2f, "Stair", Direction.South),
         };
 
-        [MenuItem("Tools/TPS Dungeon/素材・プレハブ/プレースホルダのマップ一式を生成", false, 500)]
-        public static void Generate()
-        {
-            EnsureFolder(RoomsFolder);
-            EnsureFolder(PartsFolder);
-            EnsureFolder(MaterialsFolder);
-            EnsureFolder(SettingsFolder);
-
-            var materials = new Dictionary<string, Material>
-            {
-                ["Floor"] = Material("Placeholder_Floor", new Color(0.55f, 0.53f, 0.50f)),
-                ["Shop"] = Material("Placeholder_Shop", new Color(0.85f, 0.72f, 0.18f)),
-                ["Stair"] = Material("Placeholder_Stair", new Color(0.35f, 0.55f, 0.75f)),
-            };
-
-            var theme = LoadOrCreateTheme(DefaultThemePath);
-            var parts = BuildParts(theme, CellSize, WallHeight, Elevation, reuseAnimator: false);
-            parts["ShopMarker"] = BuildMarkerPrefab($"{PartsFolder}/Shop_Marker.prefab", materials["Shop"], PrimitiveType.Cylinder);
-            var roomPrefabs = new List<GameObject>();
-            foreach (var spec in Rooms) roomPrefabs.Add(BuildRoomPrefab(spec, materials[spec.MaterialKey]));
-
-            var catalog = BuildCatalog(roomPrefabs);
-            BuildFloorConfig(catalog, parts, theme);
-
-            AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-            Debug.Log($"プレースホルダのマップ一式を生成した: 部屋 {roomPrefabs.Count} 種類 + 共通パーツ {parts.Count} 種類");
-
-            // 普通の部屋の大きさと重みは Rooms.csv、階の部屋数は Floors.csv が正。道順があれば取り込み直して揃える。
-            if (AssetDatabase.LoadAssetAtPath<DungeonRoute>(RoutePath) != null)
-            {
-                RoomCsvImporter.Import();
-                FloorCsvImporter.Import();
-            }
-        }
-
         /// <summary>
         /// テーマの素材で、壁・窓付きの壁・ドア・天井・土台・階段を作る。置き場所はテーマの partsFolder。
         /// どれも ProBuilder で実寸に作り、FloorBuilder はスケールしない（素材の模様の密度を揃えるため）。
@@ -234,7 +191,7 @@ namespace TpsDungeon.Map.Editor
         /// テーマ（FloorTheme）を差してある FloorConfig ごとに、壁・窓付きの壁・ドア・天井・土台・階段をそのテーマの素材と
         /// FloorConfig の寸法（cellSize・wallHeight・elevation）で作り直して差し、部屋の床・ドア候補も揃える。
         /// 寸法やテーマの素材を変えたらこれを回す。同じテーマの階が複数あれば、パーツは最初の階の寸法で 1 組だけ作って共有する。
-        /// 一式の生成と違い、部屋の並びやカタログ・FloorConfig の他の値には触らない。
+        /// 部屋の並びやカタログ・FloorConfig の他の値には触らない。
         /// </summary>
         [MenuItem("Tools/TPS Dungeon/素材・プレハブ/壁・床・天井のパーツを生成", false, 501)]
         public static void GenerateStructureParts()
@@ -589,22 +546,6 @@ namespace TpsDungeon.Map.Editor
                 if (floor != null && floor.TryGetComponent(out MeshRenderer renderer) && renderer.sharedMaterial != null) return renderer.sharedMaterial;
             }
             return ExistingMaterial("Placeholder_Floor", new Color(0.55f, 0.53f, 0.50f));
-        }
-
-        /// <summary>テーマを読む。無ければ作る。空いている素材は仮の素材で埋める。</summary>
-        private static FloorTheme LoadOrCreateTheme(string path)
-        {
-            var theme = AssetDatabase.LoadAssetAtPath<FloorTheme>(path);
-            if (theme == null)
-            {
-                theme = ScriptableObject.CreateInstance<FloorTheme>();
-                AssetDatabase.CreateAsset(theme, path);
-            }
-
-            if (string.IsNullOrEmpty(theme.partsFolder)) theme.partsFolder = PartsFolder;
-
-            FillMissingMaterials(theme);
-            return theme;
         }
 
         /// <summary>テーマの空いている素材だけ仮の素材で埋める。差してある素材（手で選んだもの）は変えない。</summary>
@@ -1450,26 +1391,6 @@ namespace TpsDungeon.Map.Editor
             return material;
         }
 
-        private static GameObject BuildMarkerPrefab(string path, Material material, PrimitiveType primitive)
-        {
-            var root = new GameObject(System.IO.Path.GetFileNameWithoutExtension(path));
-            var mesh = GameObject.CreatePrimitive(primitive);
-            mesh.name = "Mesh";
-            mesh.transform.SetParent(root.transform, false);
-            mesh.transform.localPosition = new Vector3(0f, 0.75f, 0f);
-            mesh.transform.localScale = new Vector3(1.4f, primitive == PrimitiveType.Cylinder ? 0.75f : 1.5f, 1.4f);
-            Paint(mesh, material);
-
-            return SavePrefab(root, path);
-        }
-
-        /// <summary>
-        /// 部屋 Prefab。床とドア候補だけを持ち、外周壁は持たない（FloorBuilder が建てる）。
-        /// ローカル原点はセル (0,0) の角。
-        /// </summary>
-        private static GameObject BuildRoomPrefab(RoomSpec spec, Material material) =>
-            BuildRoomPrefab(spec, material, RoomsFolder, CellSize);
-
         /// <summary>普通の部屋の Prefab（回転してよい、ドア候補は外周全部）を folder/name.prefab に作る。Rooms.csv の取り込みで使う。</summary>
         internal static GameObject BuildNormalRoomPrefab(string name, int width, int height, float weight, int maxDoors, Material material, string folder, float cellSize) =>
             BuildRoomPrefab(new RoomSpec(name, width, height, RoomTag.Normal, true, weight, "Floor"), material, folder, cellSize, maxDoors);
@@ -1537,61 +1458,6 @@ namespace TpsDungeon.Map.Editor
             {
                 PrefabUtility.UnloadPrefabContents(root);
             }
-        }
-
-        private static RoomTemplateCatalog BuildCatalog(List<GameObject> roomPrefabs)
-        {
-            string path = $"{SettingsFolder}/L1_RoomCatalog.asset";
-            var catalog = AssetDatabase.LoadAssetAtPath<RoomTemplateCatalog>(path);
-            if (catalog == null)
-            {
-                catalog = ScriptableObject.CreateInstance<RoomTemplateCatalog>();
-                AssetDatabase.CreateAsset(catalog, path);
-            }
-
-            var entries = new List<RoomTemplateCatalog.Entry>();
-            foreach (var prefab in roomPrefabs) entries.Add(new RoomTemplateCatalog.Entry { prefab = prefab });
-            catalog.SetEntries(entries);
-
-            EditorUtility.SetDirty(catalog);
-            return catalog;
-        }
-
-        private static FloorConfig BuildFloorConfig(RoomTemplateCatalog catalog, Dictionary<string, GameObject> parts, FloorTheme theme)
-        {
-            string path = $"{SettingsFolder}/Floor_L1_Config.asset";
-            var config = AssetDatabase.LoadAssetAtPath<FloorConfig>(path);
-            if (config == null)
-            {
-                config = ScriptableObject.CreateInstance<FloorConfig>();
-                AssetDatabase.CreateAsset(config, path);
-            }
-
-            config.widthInCells = 64;
-            config.heightInCells = 64;
-            config.cellSize = CellSize;
-            config.wallHeight = WallHeight;
-            config.minRoomCount = 10;
-            config.maxRoomCount = 20;
-            config.maxPackAttempts = 6;
-            config.startJitter = 4;
-            config.extraDoorCount = 2;
-            config.shopChance = 0.5f;
-            config.roomCatalog = catalog;
-            config.wallPrefab = parts["Wall"];
-            config.doorPrefab = parts["Door"];
-            config.stairUpPrefab = parts["StairUp"];
-            config.stairDownPrefab = parts["StairDown"];
-            config.shopMarkerPrefab = parts["ShopMarker"];
-            config.windowWallPrefab = parts["Window"];
-            config.ceilingPrefab = parts["Ceiling"];
-            config.elevation = Elevation;
-            config.foundationPrefab = parts["Foundation"];
-            config.theme = theme;
-            if (config.volumeProfile == null) config.volumeProfile = LoadOrCreateVolumeProfile();
-
-            EditorUtility.SetDirty(config);
-            return config;
         }
 
         /// <summary>

@@ -172,9 +172,9 @@ namespace TpsDungeon.Party.Editor
         }
 
         /// <summary>scene が地上か階なら、もやを置き直して何をしたかを返す。どちらでもなければ null。scene はアクティブにしておくこと。</summary>
-        private static string BuildMist(Scene scene, FogSettings settings)
+        internal static string BuildMist(Scene scene, FogSettings settings)
         {
-            if (scene.path == SurfaceSceneBuilder.ScenePath) return MistBuilder.BuildSurface(scene, settings);
+            if (scene.path == SurfaceScene.ScenePath) return MistBuilder.BuildSurface(scene, settings);
 
             FloorConfig config = SurfaceScenery.FindFloorConfig(scene);
             if (config == null) return null;
@@ -185,7 +185,7 @@ namespace TpsDungeon.Party.Editor
         /// <summary>地上と道順の階のシーン全部のもやと遠くの霧を settings で置き直して保存し、何をしたかを返す。</summary>
         private static string WriteToAllScenes(FogSettings settings)
         {
-            var paths = new List<string> { SurfaceSceneBuilder.ScenePath };
+            var paths = new List<string> { SurfaceScene.ScenePath };
             var route = AssetDatabase.LoadAssetAtPath<DungeonRoute>(RoutePath);
             if (route != null)
             {
