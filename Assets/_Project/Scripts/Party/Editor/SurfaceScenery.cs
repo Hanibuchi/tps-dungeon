@@ -363,6 +363,12 @@ namespace TpsDungeon.Party.Editor
         /// </summary>
         public static float DoorYaw(string prefabName) => prefabName.EndsWith("building_04") ? -90f : 0f;
 
+        /// <summary>
+        /// 扉が面の真ん中からどれだけ横にずれているか（m、扉の面を外から見て右が +）。building_05 だけは扉が妻側の真ん中より右（ローカル -X）に寄っている
+        /// （メッシュの扉の上の梁が x -2.45〜-0.74、見た目の面の真ん中は x -0.18）。
+        /// </summary>
+        public static float DoorShift(string prefabName) => prefabName.EndsWith("building_05") ? 1.42f : 0f;
+
         /// <summary>扉が doorYaw の方角（ワールド）を向くように建物を置く。</summary>
         private static GameObject PlaceBuilding(Placer p, string prefabName, Transform parent, Vector3 at, float doorYaw)
         {
@@ -400,14 +406,21 @@ namespace TpsDungeon.Party.Editor
         /// <summary>扉のトリガーの厚み（m）。扉の面から外へこれだけ出る。</summary>
         internal const float DoorTriggerDepth = 0.1f;
 
-        /// <summary>扉のトリガーを、建物の扉の面の真ん中に貼り付けるように置き（面から外へ厚みの半分）、その面に向ける。</summary>
+        /// <summary>
+        /// 扉のトリガーを、建物の扉の面に貼り付けるように置き（面から外へ厚みの半分）、その面に向ける。
+        /// 横の位置は面の真ん中から <see cref="DoorShift"/> だけずらす。
+        /// </summary>
         public static void PlaceDoor(GameObject building, Transform door)
         {
             Bounds local = LocalBounds(building);
-            float yaw = DoorYaw(SourceName(building));
-            Vector3 dir = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+            string source = SourceName(building);
+            float yaw = DoorYaw(source);
+            Quaternion facing = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 dir = facing * Vector3.forward;
             float reach = Mathf.Abs(dir.x) * local.extents.x + Mathf.Abs(dir.z) * local.extents.z + DoorTriggerDepth * 0.5f;
-            Vector3 at = local.center + dir * reach;
+            // 外から扉を見たときの右は、扉の向き（外向き）から見て左。
+            Vector3 right = facing * Vector3.left;
+            Vector3 at = local.center + dir * reach + right * DoorShift(source);
             door.localPosition = new Vector3(at.x, 1.3f, at.z);
             door.localRotation = Quaternion.Euler(0f, yaw, 0f);
         }
