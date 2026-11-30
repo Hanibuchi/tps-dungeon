@@ -556,19 +556,27 @@ namespace TpsDungeon.Hud
         {
             StairUp,
             StairDown,
-            Shop,
+            WeaponShop,
+            Bank,
+            Gacha,
             Boss,
         }
 
-        private static Color FloorMarkFill(FloorMark mark) => mark switch
+        private Color FloorMarkFill(FloorMark mark) => mark switch
         {
             FloorMark.StairUp => new Color32(104, 74, 24, 255),
             FloorMark.StairDown => new Color32(58, 54, 50, 255),
-            FloorMark.Shop => new Color32(66, 40, 76, 255),
+            // 店は地上の地図の同じ店と同じ色。
+            FloorMark.WeaponShop => BadgeFill(SurfaceMapSource.MarkerKind.WeaponShop),
+            FloorMark.Bank => BadgeFill(SurfaceMapSource.MarkerKind.Bank),
+            FloorMark.Gacha => BadgeFill(SurfaceMapSource.MarkerKind.Gacha),
             _ => new Color32(92, 34, 28, 255),
         };
 
-        /// <summary>階段・ショップ・ボス部屋の印。地上の印と同じ丸い札に記号。</summary>
+        /// <summary>
+        /// 階段・店・ボス部屋の印。地上の印と同じ丸い札に記号。
+        /// 店は種類ごとに地上の地図の同じ店と同じ記号（武器屋は剣、倉庫兼銀行は硬貨、ガチャはカプセル）で、部屋（2x2）の真ん中に出す。
+        /// </summary>
         private void DrawFeature(Painter2D painter, Vector2 center, RoomInstance room)
         {
             FloorMark mark;
@@ -577,16 +585,43 @@ namespace TpsDungeon.Hud
                 // 出口は上の階への上り階段、入口は下の階への下り階段。
                 case RoomRole.Exit: mark = FloorMark.StairUp; break;
                 case RoomRole.Entrance: mark = FloorMark.StairDown; break;
-                case RoomRole.Shop: mark = FloorMark.Shop; break;
+                case RoomRole.Shop:
+                    if (!TryShopMark(room.Index, out mark)) return;
+                    DrawFloorMark(painter, ToScreen(center, RoomCenter(room)), mark);
+                    return;
                 default:
                     // ボス階の大部屋。部屋の真ん中に出す。
                     if (room.Template == null || room.Template.Id != BossFloorLayout.ArenaId) return;
-                    var b = room.Bounds;
-                    DrawFloorMark(painter, ToScreen(center, new Vector2(b.X + b.Width * 0.5f, b.Y + b.Height * 0.5f)), FloorMark.Boss);
+                    DrawFloorMark(painter, ToScreen(center, RoomCenter(room)), FloorMark.Boss);
                     return;
             }
             var cell = new Vector2(room.FeatureCell.X + 0.5f, room.FeatureCell.Y + 0.5f);
             DrawFloorMark(painter, ToScreen(center, cell), mark);
+        }
+
+        /// <summary>部屋の真ん中（セル座標）。</summary>
+        private static Vector2 RoomCenter(RoomInstance room)
+        {
+            var b = room.Bounds;
+            return new Vector2(b.X + b.Width * 0.5f, b.Y + b.Height * 0.5f);
+        }
+
+        /// <summary>その部屋に置いた店の種類の印。</summary>
+        private bool TryShopMark(int roomIndex, out FloorMark mark)
+        {
+            foreach (var shop in exploration.Layout.Shops)
+            {
+                if (shop.Room != roomIndex) continue;
+                mark = shop.Kind switch
+                {
+                    DungeonShopKind.WeaponShop => FloorMark.WeaponShop,
+                    DungeonShopKind.Bank => FloorMark.Bank,
+                    _ => FloorMark.Gacha,
+                };
+                return true;
+            }
+            mark = default;
+            return false;
         }
 
         private void DrawFloorMark(Painter2D painter, Vector2 p, FloorMark mark)
@@ -598,7 +633,9 @@ namespace TpsDungeon.Hud
             {
                 case FloorMark.StairUp: DrawStairs(painter, p, r, fill, up: true); break;
                 case FloorMark.StairDown: DrawStairs(painter, p, r, fill, up: false); break;
-                case FloorMark.Shop: DrawPouch(painter, p, r, fill); break;
+                case FloorMark.WeaponShop: DrawSwords(painter, p, r); break;
+                case FloorMark.Bank: DrawCoin(painter, p, r); break;
+                case FloorMark.Gacha: DrawCapsule(painter, p, r); break;
                 case FloorMark.Boss: DrawSkull(painter, p, r, fill); break;
             }
         }
@@ -654,31 +691,6 @@ namespace TpsDungeon.Hud
             painter.BeginPath();
             painter.MoveTo(At(-0.41f, baseY));
             painter.LineTo(At(-0.41f, tailY));
-            painter.Stroke();
-        }
-
-        /// <summary>ショップ。口を縛った金袋。</summary>
-        private void DrawPouch(Painter2D painter, Vector2 p, float r, Color fill)
-        {
-            painter.fillColor = markerGlyphColor;
-            Circle(painter, p + new Vector2(0f, r * 0.2f), r * 0.44f);
-            painter.Fill();
-            // 首と、広がった口。
-            painter.BeginPath();
-            painter.MoveTo(p + new Vector2(-r * 0.2f, -r * 0.12f));
-            painter.LineTo(p + new Vector2(-r * 0.12f, -r * 0.34f));
-            painter.LineTo(p + new Vector2(-r * 0.34f, -r * 0.6f));
-            painter.LineTo(p + new Vector2(r * 0.34f, -r * 0.6f));
-            painter.LineTo(p + new Vector2(r * 0.12f, -r * 0.34f));
-            painter.LineTo(p + new Vector2(r * 0.2f, -r * 0.12f));
-            painter.ClosePath();
-            painter.Fill();
-            // 縛った紐。
-            painter.strokeColor = fill;
-            painter.lineWidth = Mathf.Max(1f, r * 0.1f);
-            painter.BeginPath();
-            painter.MoveTo(p + new Vector2(-r * 0.2f, -r * 0.3f));
-            painter.LineTo(p + new Vector2(r * 0.2f, -r * 0.3f));
             painter.Stroke();
         }
 
