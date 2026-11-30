@@ -26,7 +26,7 @@ namespace TpsDungeon.Party
     /// - 死後の場所から地上へ戻る（転生する）ときは、暗転の代わりに転生の演出（<see cref="RebirthSequence"/>。渦に吸い込まれて白く飛び、白い光の中で目覚める）を回す。
     /// - 倒れた人を残して別のシーンへ移るときは、その人をそこに置いていく（次のシーンには出さない。転生で全快にするとき戻る）。
     /// - 地上へ戻ったとき、シーンに置いてある 2 つ目は、子が起きる前に自分ごと消える（実行順を一番先にしてある）。
-    /// - オートセーブ（<see cref="GameSave"/>）を付け、シーンに着くたびと全滅の演出の始まりに書かせる。地上で起動したら、セーブの並び・持ち物を戻して居場所へ移る（階ならその階の入口から）。
+    /// - オートセーブ（<see cref="GameSave"/>）を付け、シーンに着くたびと全滅の演出の始まりに書かせる。地上で起動したら（タイトル画面が出ていれば閉じるのを <see cref="BootGate"/> で待って）、セーブの並び・持ち物を戻して居場所へ移る（階ならその階の入口から）。
     /// </summary>
     [DefaultExecutionOrder(-10000)]
     [DisallowMultipleComponent]
@@ -71,6 +71,7 @@ namespace TpsDungeon.Party
         private SoulUpgradeWorld soulUpgrades;
         private GameSave save;
         private RunSaveData bootSave;
+        private bool bootedOnSurface;
         private bool restoring;
         private bool quietLeave;
 
@@ -134,14 +135,11 @@ namespace TpsDungeon.Party
             // セーブは地上で始めたときだけ（確認用のシーンから始めた状態で上書きしないように）。
             save = gameObject.AddComponent<GameSave>();
             save.Initialize(this, party, soulUpgrades);
-            bool bootedOnSurface = SceneManager.GetActiveScene().name == SceneTravel.SurfaceScene;
+            // 自分の置いてあるシーンで見る（読み込みの途中ではアクティブシーンがまだ前のシーンのことがあるので）。
+            bootedOnSurface = gameObject.scene.name == SceneTravel.SurfaceScene;
             save.enabled = bootedOnSurface;
-            if (bootedOnSurface && RunSaveStore.TryLoad(out bootSave))
-            {
-                restoring = true;
-                // 地上以外から再開するなら、地上がちらっと見えないよう暗いまま始める。
-                if (bootSave.wipePending || ResumeScene(bootSave) != null) StartCoroutine(fade.FadeTo(1f, 0f));
-            }
+            // タイトル画面が出ている間（BootGate）は、セーブを戻すのを Start で待つ。
+            restoring = bootedOnSurface;
 
             DontDestroyOnLoad(gameObject);
         }
@@ -154,8 +152,17 @@ namespace TpsDungeon.Party
         private IEnumerator Start()
         {
             yield return null;
+            while (BootGate.Held) yield return null;
+
+            if (bootedOnSurface && RunSaveStore.TryLoad(out bootSave))
+            {
+                // 地上以外から再開するなら、地上がちらっと見えないよう暗転してから移る。
+                if (bootSave.wipePending || ResumeScene(bootSave) != null) yield return fade.FadeTo(1f, BootGate.TitleShown ? fadeOutSeconds : 0f);
+            }
+
             if (bootSave == null)
             {
+                restoring = false;
                 save.Ready = true;
                 yield break;
             }
@@ -273,7 +280,7 @@ namespace TpsDungeon.Party
             {
                 // 起動してセーブの居場所へ移るときは鳴らさない。
                 if (travelSound != null && !quietLeave) GameAudio.Instance?.PlaySe(travelSound, travelSoundVolume);
-                if (fade != null) yield return fade.FadeTo(1f, fadeOutSeconds);
+                if (fade != null) yield return fade.FadeTo(1f, BootGate.TitleShown ? fadeOutSeconds : 0f);
             }
             quietLeave = false;
             if (wipe != null) wipe.Restore();

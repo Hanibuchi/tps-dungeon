@@ -1,0 +1,77 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:kit="TpsDungeon.UiKit" editor-extension-mode="False">
+    <ui:Template name="SettingsPanel" src="project://database/Assets/_Project/UI/Menu/SettingsPanel.uxml" />
+    <Style src="project://database/Assets/_Project/UI/Theme/Theme.uss" />
+    <Style src="project://database/Assets/_Project/UI/Menu/PauseMenu.uss" />
+    <Style src="project://database/Assets/_Project/UI/Menu/Title.uss" />
+    <ui:VisualElement name="title-root" class="title-root" picking-mode="Ignore">
+        <!-- 四辺を暗く沈める（背景の城を見せたまま、文字を読みやすく） -->
+        <ui:VisualElement class="title-shade" picking-mode="Ignore">
+            <kit:Vignette />
+        </ui:VisualElement>
+
+        <!-- 左寄りにゲーム名とメニュー -->
+        <ui:VisualElement name="title-stage" class="title-stage" picking-mode="Ignore">
+            <ui:VisualElement name="title-logo" class="title-logo" picking-mode="Ignore">
+                <ui:Label text="— A TALE OF THE TOWER —" class="title-logo__caption rpg-deco" />
+                <!-- ゲーム名（仮）。決まったらここを差し替える。 -->
+                <ui:Label name="game-title" text="tps-dungeon" class="title-logo__name rpg-bold" />
+                <ui:VisualElement class="rpg-rule title-logo__rule">
+                    <ui:VisualElement class="rpg-rule__line" />
+                    <ui:VisualElement class="rpg-rule__gem" />
+                    <ui:VisualElement class="rpg-rule__line" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement name="menu-panel" class="rpg-panel title-menu">
+                <kit:OrnateFrame />
+                <ui:VisualElement name="menu-items" class="menu-items">
+                    <ui:Button name="new-game-button" class="menu-item">
+                        <ui:VisualElement class="menu-item__cursor" />
+                        <ui:Label text="はじめる" class="menu-item__label rpg-bold" />
+                        <ui:VisualElement class="menu-item__underline" />
+                    </ui:Button>
+                    <ui:Button name="continue-button" class="menu-item">
+                        <ui:VisualElement class="menu-item__cursor" />
+                        <ui:Label text="続きから" class="menu-item__label rpg-bold" />
+                        <ui:VisualElement class="menu-item__underline" />
+                    </ui:Button>
+                    <ui:Button name="settings-button" class="menu-item">
+                        <ui:VisualElement class="menu-item__cursor" />
+                        <ui:Label text="設定" class="menu-item__label rpg-bold" />
+                        <ui:VisualElement class="menu-item__underline" />
+                    </ui:Button>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- 確かめや設定を出している間、後ろを沈める -->
+        <ui:VisualElement name="scrim" class="rpg-scrim">
+            <!-- 「はじめる」でセーブがあるときの確かめ -->
+            <ui:VisualElement class="rpg-stage" picking-mode="Ignore">
+                <ui:VisualElement name="confirm-panel" class="rpg-panel title-confirm">
+                    <kit:OrnateFrame crest="true" />
+                    <ui:VisualElement class="rpg-heading">
+                        <ui:Label text="— NEW GAME —" class="rpg-heading__caption rpg-deco" />
+                        <ui:Label text="はじめから" class="rpg-heading__title rpg-bold" />
+                        <ui:VisualElement class="rpg-rule">
+                            <ui:VisualElement class="rpg-rule__line" />
+                            <ui:VisualElement class="rpg-rule__gem" />
+                            <ui:VisualElement class="rpg-rule__line" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:Label text="今のセーブ（レベル・持ち物・魂の強化・倉庫）を&#10;すべて消して、最初から始めます。" class="title-confirm__text" />
+                    <ui:VisualElement class="rpg-actions title-confirm__actions">
+                        <ui:Button name="confirm-cancel" text="やめる" class="rpg-button" />
+                        <ui:Button name="confirm-ok" text="消して始める" class="rpg-button rpg-button--primary" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- 設定（一時停止の設定と同じもの） -->
+            <ui:Instance template="SettingsPanel" class="rpg-stage" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- はじめからやり直すときの暗転 -->
+        <ui:VisualElement name="blackout" class="title-blackout" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>
