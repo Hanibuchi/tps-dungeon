@@ -7,8 +7,8 @@ using UnityEngine.Rendering.Universal;
 namespace TpsDungeon.Party
 {
     /// <summary>
-    /// タイトル画面の背景のカメラ。差した物（地上の城）を正面の上空から見下ろす。動かない。
-    /// - マウスの画面上の位置に合わせて、向きが少しだけずれる（中央からのずれ −1〜1 × 角度）。
+    /// タイトル画面の背景のカメラ。シーンに置いたこの物の位置・向きから映す（Scene ビューで動かして調節する。画角は CinemachineCamera の Lens）。
+    /// - マウスの画面上の位置に合わせて、置いた向きから少しだけずれる（中央からのずれ −1〜1 × 角度）。
     /// - 城より奥を少しぼかす（自前の Global Volume の Depth of Field、Gaussian）。地上ではカメラの post-processing が切れているので、出している間だけ入れる。
     /// - <see cref="Show"/> で優先度の高い CinemachineCamera に切り替え、<see cref="Hide"/> でブレンドせずにパーティーのカメラへ切り替える（暗転の裏で呼ぶ）。
     /// 時間は unscaled で進める。CinemachineCamera と同じ物に付ける。
@@ -18,27 +18,8 @@ namespace TpsDungeon.Party
     [AddComponentMenu("TPS Dungeon/Title Camera")]
     public sealed class TitleCamera : MonoBehaviour
     {
-        [SerializeField, Tooltip("映す物（城）。子の Renderer をまとめた箱の中心を見る。")]
+        [SerializeField, Tooltip("映す物（城）。子の Renderer をまとめた箱の中心までの距離で、ぼかし始める所を決める。")]
         private Transform target;
-
-        [Header("置き場所")]
-        [SerializeField, Tooltip("中心から見てどの向きに置くか（度。0 は +Z 側、180 は -Z 側＝城の門の側）。")]
-        private float viewAngle = 180f;
-
-        [SerializeField, Min(1f), Tooltip("中心からの水平の距離（m）。")]
-        private float radius = 300f;
-
-        [SerializeField, Tooltip("中心からの高さ（m）。見る点より上に置いて見下ろす。")]
-        private float height = 10f;
-
-        [SerializeField, Tooltip("見る点を中心から上下にずらす（m）。城は上半分が雲に包まれているので、根元寄りを見る。")]
-        private float lookHeightOffset = -80f;
-
-        [SerializeField, Range(-30f, 30f), Tooltip("見る向きを横へずらす角度（度）。負なら城が画面の右へ寄る（左のメニューと重ならないように）。")]
-        private float framingYaw = -10f;
-
-        [SerializeField, Range(10f, 90f), Tooltip("縦の画角（度）。")]
-        private float fieldOfView = 40f;
 
         [Header("マウス")]
         [SerializeField, Range(0f, 20f), Tooltip("マウスが画面の左右の端にあるときに向きがずれる角度（度）。")]
@@ -72,6 +53,8 @@ namespace TpsDungeon.Party
         private VolumeProfile profile;
         private DepthOfField dof;
         private Vector3 center;
+        private Vector3 basePosition;
+        private Quaternion baseRotation;
         private Vector2 mouse;
         private bool shown;
         private UniversalAdditionalCameraData postTarget;
@@ -81,6 +64,9 @@ namespace TpsDungeon.Party
         {
             vcam = GetComponent<CinemachineCamera>();
             vcam.enabled = false;
+            // 置いた位置・向き。マウスのずれはここから足す（transform は毎フレーム書き換えるので先に覚えておく）。
+            basePosition = transform.position;
+            baseRotation = transform.rotation;
 
             profile = ScriptableObject.CreateInstance<VolumeProfile>();
             profile.name = "Title Blur (generated)";
@@ -112,7 +98,6 @@ namespace TpsDungeon.Party
             center = TargetCenter();
             mouse = MouseOffset();
 
-            vcam.Lens.FieldOfView = fieldOfView;
             vcam.Priority = priority;
             vcam.enabled = true;
             Place();
@@ -141,17 +126,13 @@ namespace TpsDungeon.Party
             Place();
         }
 
-        /// <summary>中心の正面の上空に置き、中心（とマウスのずれ）の方を向かせる。ぼかしの距離も合わせる。</summary>
+        /// <summary>置いた向きにマウスのずれを足して向かせる。ぼかしの距離も合わせる。</summary>
         private void Place()
         {
-            float rad = viewAngle * Mathf.Deg2Rad;
-            Vector3 position = center + new Vector3(Mathf.Sin(rad) * radius, height, Mathf.Cos(rad) * radius);
-            Vector3 lookAt = center + Vector3.up * lookHeightOffset;
-            Quaternion look = Quaternion.LookRotation(lookAt - position, Vector3.up);
-            Quaternion sway = Quaternion.Euler(-mouse.y * mousePitch, framingYaw + mouse.x * mouseYaw, 0f);
-            transform.SetPositionAndRotation(position, look * sway);
+            Quaternion sway = Quaternion.Euler(-mouse.y * mousePitch, mouse.x * mouseYaw, 0f);
+            transform.SetPositionAndRotation(basePosition, baseRotation * sway);
 
-            float distance = Vector3.Distance(position, lookAt);
+            float distance = Vector3.Distance(basePosition, center);
             dof.gaussianStart.Override(distance + blurStartBeyond);
             dof.gaussianEnd.Override(distance + blurStartBeyond + blurFalloff);
             dof.gaussianMaxRadius.Override(blurRadius);
@@ -175,7 +156,7 @@ namespace TpsDungeon.Party
 
         private Vector3 TargetCenter()
         {
-            if (target == null) return transform.position;
+            if (target == null) return basePosition + baseRotation * Vector3.forward * 300f;
             Renderer[] renderers = target.GetComponentsInChildren<Renderer>();
             if (renderers.Length == 0) return target.position;
             Bounds bounds = renderers[0].bounds;
