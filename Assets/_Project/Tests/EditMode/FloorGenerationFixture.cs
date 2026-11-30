@@ -21,8 +21,8 @@ namespace TpsDungeon.Map.Tests
             MaxPackAttempts = 6,
             StartJitter = 4,
             ExtraDoorCount = 2,
-            // ショップは必ず置く（確率の確かめは個別のテストで変える）。
-            ShopChance = 1f,
+            // 店は武器屋を 1 つだけ必ず置く（ほかの店と確率の確かめは個別のテストで変える）。
+            WeaponShopChance = 1f,
             // Settings/Map/L1_RoomCatalog の登録内容と揃えてある。実際に出荷している構成を検証したいので、
             // ここを変えるときはプレースホルダ Prefab 側（PlaceholderMapAssetGenerator.Rooms）も合わせること。
             Templates = new List<RoomTemplateData>
@@ -30,7 +30,7 @@ namespace TpsDungeon.Map.Tests
                 Template("Room_1x1", 1, 1, RoomTag.Normal, true, 1.0f),
                 Template("Room_1x2", 1, 2, RoomTag.Normal, true, 0.8f),
                 Template("Room_2x2", 2, 2, RoomTag.Normal, true, 0.5f),
-                Template("Room_Shop", 1, 1, RoomTag.Shop, true, 0.2f),
+                Template("Room_Shop", 2, 2, RoomTag.Shop, true, 0.2f),
                 // 入口・出口の部屋はドアを南の 1 面だけにしてある。
                 new RoomTemplateData("Room_Stair", 1, 1, RoomTag.Stair, true, 0.2f,
                     RoomTemplateFactory.CreateSocketsOnSide(1, 1, Direction.South)),

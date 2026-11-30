@@ -20,7 +20,7 @@ namespace TpsDungeon.Menu.UI
     /// - 金庫（<see cref="ShopKind.Vault"/>）: 手持ちのゴールドを金庫（<see cref="BankStore"/>）へ預ける・引き出す。金庫の分は転生しても残る。
     /// 倉庫の箱（<see cref="ShopKind.Storage"/>）はインベントリ画面が倉庫の列を足して開く（<see cref="InventoryScreen.OpenStorage"/>）。
     /// 武器屋の品とガチャの宝箱は画面を開かず、その場で買う・引く（Party の ShopWeaponOffer・GachaChest）。
-    /// ゴールドが動いたら、その場でオートセーブを書く。開いている間はゲームを止める（<see cref="GamePauser"/>）。Esc（UI/Cancel）か閉じるボタンで閉じる。
+    /// ゴールドが動いたら、その場でオートセーブを書く。開いている間はゲームを止める（<see cref="GamePauser"/>）。開いたのと同じインタラクトのキーか Esc（UI/Cancel）で閉じる。
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(UIDocument))]
@@ -83,6 +83,7 @@ namespace TpsDungeon.Menu.UI
         private Button actionButton;
         private Label hint;
         private InputAction cancelAction;
+        private InputAction interactAction;
         private GamePauser pauser;
         private int openedFrame = -1;
 
@@ -140,8 +141,6 @@ namespace TpsDungeon.Menu.UI
             hint = root.Q<Label>("hint");
 
             if (actionButton != null) actionButton.clicked += Sell;
-            var closeButton = root.Q<Button>("close-button");
-            if (closeButton != null) closeButton.clicked += Close;
             Bind(root, "deposit-100", () => MoveGold(toVault: true, 100));
             Bind(root, "deposit-1000", () => MoveGold(toVault: true, 1000));
             Bind(root, "deposit-all", () => MoveGold(toVault: true, long.MaxValue));
@@ -151,7 +150,6 @@ namespace TpsDungeon.Menu.UI
 
             // 自分で音を鳴らすボタンは、押したときのクリック音を重ねない。
             UiSoundHooks.Silence(actionButton);
-            UiSoundHooks.Silence(closeButton);
             UiSoundHooks.Attach(root);
 
             UiTransitions.HideImmediately(scrim);
@@ -162,6 +160,8 @@ namespace TpsDungeon.Menu.UI
         {
             var button = root.Q<Button>(name);
             if (button == null) return;
+            // 押したあとにフォーカスが残ると、選んだままの見た目（:focus）になるので、フォーカスを取らせない。
+            button.focusable = false;
             button.clicked += action;
             UiSoundHooks.Silence(button);
         }
@@ -178,12 +178,13 @@ namespace TpsDungeon.Menu.UI
             InputActionAsset actions = playerInput != null ? playerInput.actions : null;
             cancelAction = actions != null ? actions.FindAction(cancelActionName) : null;
             if (cancelAction == null) Debug.LogWarning($"アクション '{cancelActionName}' が無いので、Esc で店の画面を閉じられない", this);
+            interactAction = InteractCloseKey.Find(playerInput);
         }
 
         private void Update()
         {
             if (!IsOpen || Time.frameCount == openedFrame) return;
-            if (cancelAction != null && cancelAction.WasPressedThisFrame()) Close();
+            if ((cancelAction != null && cancelAction.WasPressedThisFrame()) || InteractCloseKey.WasPressedThisFrame(interactAction)) Close();
         }
 
         private void LateUpdate() => Pauser.KeepCursorFree();
@@ -251,7 +252,14 @@ namespace TpsDungeon.Menu.UI
         {
             if (caption != null) caption.text = captionText;
             if (title != null) title.text = titleText;
-            if (hint != null) hint.text = hintText;
+            if (hint != null) hint.text = $"{hintText}\n{CloseHint()}";
+        }
+
+        /// <summary>閉じ方の案内（キー設定で変えたキーを出す）。</summary>
+        private string CloseHint()
+        {
+            string scheme = playerInput != null ? playerInput.currentControlScheme : null;
+            return $"{InteractCloseKey.KeyText(interactAction, scheme)} か {InteractCloseKey.KeyText(cancelAction, scheme)} で閉じる";
         }
 
         private static void Show(VisualElement element, bool visible)

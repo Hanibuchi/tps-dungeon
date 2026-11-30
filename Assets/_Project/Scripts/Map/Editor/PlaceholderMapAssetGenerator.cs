@@ -158,7 +158,8 @@ namespace TpsDungeon.Map.Editor
             new RoomSpec("Room_1x1", 1, 1, RoomTag.Normal, true, 1.0f, "Floor"),
             new RoomSpec("Room_1x2", 1, 2, RoomTag.Normal, true, 0.8f, "Floor"),
             new RoomSpec("Room_2x2", 2, 2, RoomTag.Normal, true, 0.5f, "Floor"),
-            new RoomSpec("Room_Shop", 1, 1, RoomTag.Shop, true, 0.2f, "Shop"),
+            // 店の部屋。店（DungeonShopPrefabs）は部屋の真ん中（4 セルの角）に置く。
+            new RoomSpec("Room_Shop", 2, 2, RoomTag.Shop, true, 0.2f, "Shop"),
             // 入口・出口になる部屋。ドアは南の 1 面だけにして入りやすくする（階段は北の壁沿いに置かれる）。
             new RoomSpec("Room_Stair", 1, 1, RoomTag.Stair, true, 0.2f, "Stair", Direction.South),
         };
@@ -383,7 +384,9 @@ namespace TpsDungeon.Map.Editor
                     config.layoutShape = FloorLayoutShape.Boss;
                     config.widthInCells = BossFloorGridSize;
                     config.heightInCells = BossFloorGridSize;
-                    config.shopChance = 0f;
+                    config.weaponShopChance = 0f;
+                    config.bankChance = 0f;
+                    config.gachaChance = 0f;
                     config.shortcutChance = 0f;
                     config.roomCatalog = catalog;
                     config.name = System.IO.Path.GetFileNameWithoutExtension(configPath);

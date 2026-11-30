@@ -118,13 +118,14 @@ namespace TpsDungeon.Map.Editor
                 // 部屋数の見積もりに確率を使うので、先に入れる。
                 bool chancesChanged = ApplyChances(config, row);
                 List<RoomTemplateData> templates = config.roomCatalog.BuildTemplateData();
-                // 入口・出口は必ず、ショップとショートカットは確率の分だけ出る（ショートカットは解放した層だけだが、解放してある前提で見積もる）。
-                double specialCount = 2d + config.shopChance + config.shortcutChance;
-                float specialArea = 2f * MeanArea(templates, RoomTag.Stair) + config.shopChance * MeanArea(templates, RoomTag.Shop)
+                // 入口・出口は必ず、店とショートカットは確率の分だけ出る（倉庫とショートカットは解放したときだけだが、解放してある前提で見積もる）。
+                float shopChances = config.weaponShopChance + config.bankChance + config.gachaChance;
+                double specialCount = 2d + shopChances + config.shortcutChance;
+                float specialArea = 2f * MeanArea(templates, RoomTag.Stair) + shopChances * MeanArea(templates, RoomTag.Shop)
                                     + config.shortcutChance * MeanArea(templates, RoomTag.Shortcut);
 
-                // FloorGenerationParams.Validate と同じ下限（入口・出口・ショップ・ショートカットを別々の部屋に置く分）。
-                int minimum = Generation.FloorGenerationParams.MinimumRoomCount(config.shopChance, config.shortcutChance);
+                // FloorGenerationParams.Validate と同じ下限（入口・出口・店・ショートカットを別々の部屋に置く分）。
+                int minimum = Generation.FloorGenerationParams.MinimumRoomCount(config.shortcutChance, config.weaponShopChance, config.bankChance, config.gachaChance);
                 (int min, int max) = FloorLayerCsv.RoomCountRange(row.Area, meanRoomArea, specialCount, specialArea, minimum);
                 if (min == minimum && specialCount + (row.Area - specialArea) / meanRoomArea < minimum * 1.5d)
                     warnings.Add($"{row.Line} 行目: 層 {layer} の面積 {row.Area} は狭すぎるので、部屋数を下限の {min}〜{max} にした");
@@ -135,7 +136,7 @@ namespace TpsDungeon.Map.Editor
 
                 summary.Add($"層 {layer}: 面積 {row.Area}、部屋 1 つあたり {meanRoomArea:0.##} → 部屋数 {min}〜{max}" + (row.HasElevation ? $"、高さ {row.Elevation} m" : "")
                             + (row.HasWallHeight ? $"、壁 {row.WallHeight} m" : "")
-                            + $"、ショップ {config.shopChance:0.##}・ショートカット {config.shortcutChance:0.##}");
+                            + $"、武器屋 {config.weaponShopChance:0.##}・倉庫 {config.bankChance:0.##}・ガチャ {config.gachaChance:0.##}・ショートカット {config.shortcutChance:0.##}");
                 bool propsChanged = ApplyProps(route.Layers[i], row) | chancesChanged;
                 if (ApplyElevation(route.Layers[i], row, elevationChanges)) elevationChanged.Add(layer);
                 if (ApplyWallHeight(route.Layers[i], row, wallChanged)) wallChangedLayers.Add(layer);
@@ -229,13 +230,23 @@ namespace TpsDungeon.Map.Editor
             return changed;
         }
 
-        /// <summary>row にショップ・ショートカットの部屋を置く確率があれば、ランダムな階の設定に入れる（ボス階には置かない）。変わったら真。</summary>
+        /// <summary>row に店・ショートカットの部屋を置く確率があれば、ランダムな階の設定に入れる（ボス階には置かない）。変わったら真。</summary>
         private static bool ApplyChances(FloorConfig config, FloorLayerCsv.Row row)
         {
             bool changed = false;
-            if (row.HasShopChance && !Mathf.Approximately(config.shopChance, row.ShopChance))
+            if (row.HasWeaponShopChance && !Mathf.Approximately(config.weaponShopChance, row.WeaponShopChance))
             {
-                config.shopChance = row.ShopChance;
+                config.weaponShopChance = row.WeaponShopChance;
+                changed = true;
+            }
+            if (row.HasBankChance && !Mathf.Approximately(config.bankChance, row.BankChance))
+            {
+                config.bankChance = row.BankChance;
+                changed = true;
+            }
+            if (row.HasGachaChance && !Mathf.Approximately(config.gachaChance, row.GachaChance))
+            {
+                config.gachaChance = row.GachaChance;
                 changed = true;
             }
             if (row.HasShortcutChance && !Mathf.Approximately(config.shortcutChance, row.ShortcutChance))

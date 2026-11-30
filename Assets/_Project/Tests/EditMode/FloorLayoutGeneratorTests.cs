@@ -268,11 +268,12 @@ namespace TpsDungeon.Map.Tests
 
                 Assert.GreaterOrEqual(layout.EntranceRoom, 0, $"seed {seed}: 入口が無い");
                 Assert.GreaterOrEqual(layout.ExitRoom, 0, $"seed {seed}: 出口が無い");
-                Assert.GreaterOrEqual(layout.ShopRoom, 0, $"seed {seed}: ショップが無い");
+                Assert.AreEqual(1, layout.Shops.Count, $"seed {seed}: 店が無い");
+                Assert.AreEqual(DungeonShopKind.WeaponShop, layout.Shops[0].Kind);
 
                 Assert.AreNotEqual(layout.EntranceRoom, layout.ExitRoom, $"seed {seed}: 階段が同じ部屋にある");
-                Assert.AreNotEqual(layout.EntranceRoom, layout.ShopRoom);
-                Assert.AreNotEqual(layout.ExitRoom, layout.ShopRoom);
+                Assert.AreNotEqual(layout.EntranceRoom, layout.Shops[0].Room);
+                Assert.AreNotEqual(layout.ExitRoom, layout.Shops[0].Room);
 
                 Assert.AreEqual(1, layout.Rooms.Count(r => r.Role == RoomRole.Entrance));
                 Assert.AreEqual(1, layout.Rooms.Count(r => r.Role == RoomRole.Exit));
@@ -298,7 +299,7 @@ namespace TpsDungeon.Map.Tests
                     $"seed {seed}: 入口が Stair タグでない部屋に載っている");
                 Assert.AreNotEqual(RoomTag.None, layout.RoomAt(layout.ExitRoom).Template.Tags & RoomTag.Stair,
                     $"seed {seed}: 出口が Stair タグでない部屋に載っている");
-                Assert.AreNotEqual(RoomTag.None, layout.RoomAt(layout.ShopRoom).Template.Tags & RoomTag.Shop,
+                Assert.AreNotEqual(RoomTag.None, layout.RoomAt(layout.Shops[0].Room).Template.Tags & RoomTag.Shop,
                     $"seed {seed}: ショップが Shop タグでない部屋に載っている");
             }
         }
@@ -314,14 +315,14 @@ namespace TpsDungeon.Map.Tests
             var parameters = FloorGenerationFixture.Params();
             parameters.MinRoomCount = 7;
             parameters.MaxRoomCount = 14;
-            parameters.ShopChance = 0.5f;
+            parameters.WeaponShopChance = 0.5f;
             parameters.ShortcutChance = 0.5f;
             parameters.Templates = new List<RoomTemplateData>
             {
                 FloorGenerationFixture.Template("Room_1x2", 1, 2, RoomTag.Normal, true, 8f, 2),
                 FloorGenerationFixture.Template("Room_2x4", 2, 4, RoomTag.Normal, true, 2f, 6),
                 FloorGenerationFixture.Template("Room_4x8", 4, 8, RoomTag.Normal, true, 0.25f, 8),
-                FloorGenerationFixture.Template("Room_Shop", 1, 1, RoomTag.Shop, true, 0.2f),
+                FloorGenerationFixture.Template("Room_Shop", 2, 2, RoomTag.Shop, true, 0.2f),
                 new RoomTemplateData("Room_Stair", 1, 1, RoomTag.Stair, true, 0.2f,
                     RoomTemplateFactory.CreateSocketsOnSide(1, 1, Direction.South)),
                 new RoomTemplateData("Room_Shortcut", 1, 1, RoomTag.Shortcut, true, 0.2f,
@@ -382,11 +383,11 @@ namespace TpsDungeon.Map.Tests
 
                 Assert.GreaterOrEqual(layout.EntranceRoom, 0, $"seed {seed}: 入口が無い");
                 Assert.GreaterOrEqual(layout.ExitRoom, 0, $"seed {seed}: 出口が無い");
-                Assert.GreaterOrEqual(layout.ShopRoom, 0, $"seed {seed}: ショップが無い");
+                Assert.AreEqual(1, layout.Shops.Count, $"seed {seed}: 店が無い");
 
                 Assert.AreNotEqual(layout.EntranceRoom, layout.ExitRoom, $"seed {seed}: 階段が同じ部屋にある");
-                Assert.AreNotEqual(layout.EntranceRoom, layout.ShopRoom);
-                Assert.AreNotEqual(layout.ExitRoom, layout.ShopRoom);
+                Assert.AreNotEqual(layout.EntranceRoom, layout.Shops[0].Room);
+                Assert.AreNotEqual(layout.ExitRoom, layout.Shops[0].Room);
             }
         }
 
@@ -394,13 +395,13 @@ namespace TpsDungeon.Map.Tests
         public void ShopChanceZero_LeavesNoShop()
         {
             var parameters = FloorGenerationFixture.Params();
-            parameters.ShopChance = 0f;
+            parameters.WeaponShopChance = 0f;
 
             foreach (int seed in FloorGenerationFixture.Seeds(20))
             {
                 var layout = FloorLayoutGenerator.Generate(parameters, seed);
 
-                Assert.AreEqual(-1, layout.ShopRoom, $"seed {seed}: ショップを作らない設定なのに割り当てられている");
+                Assert.IsEmpty(layout.Shops, $"seed {seed}: 店を作らない設定なのに割り当てられている");
                 Assert.IsEmpty(layout.Rooms.Where(r => r.Role == RoomRole.Shop));
             }
         }
@@ -409,14 +410,72 @@ namespace TpsDungeon.Map.Tests
         public void ShopChanceHalf_PlacesAShopOnAboutHalfOfTheFloors()
         {
             var parameters = FloorGenerationFixture.Params();
-            parameters.ShopChance = 0.5f;
+            parameters.WeaponShopChance = 0.5f;
 
             int shops = 0;
             foreach (int seed in FloorGenerationFixture.Seeds(200))
             {
-                if (FloorLayoutGenerator.Generate(parameters, seed).ShopRoom >= 0) shops++;
+                if (FloorLayoutGenerator.Generate(parameters, seed).Shops.Count > 0) shops++;
             }
             Assert.That(shops, Is.InRange(70, 130), "確率 0.5 なら半分くらいの階にショップ");
+        }
+
+        [Test]
+        public void AllShopChancesOne_PlacesThreeShopsInSeparateRooms()
+        {
+            var parameters = FloorGenerationFixture.Params();
+            parameters.BankChance = 1f;
+            parameters.GachaChance = 1f;
+
+            foreach (int seed in FloorGenerationFixture.Seeds(SeedSweepCount))
+            {
+                var layout = FloorLayoutGenerator.Generate(parameters, seed);
+
+                CollectionAssert.AreEqual(
+                    new[] { DungeonShopKind.WeaponShop, DungeonShopKind.Bank, DungeonShopKind.Gacha },
+                    layout.Shops.Select(s => s.Kind).ToArray(), $"seed {seed}: 3 種とも 1 つずつ");
+                var shopRooms = layout.Shops.Select(s => s.Room).ToList();
+                Assert.AreEqual(3, shopRooms.Distinct().Count(), $"seed {seed}: 店は別々の部屋");
+                CollectionAssert.DoesNotContain(shopRooms, layout.EntranceRoom);
+                CollectionAssert.DoesNotContain(shopRooms, layout.ExitRoom);
+                Assert.AreEqual(3, layout.Rooms.Count(r => r.Role == RoomRole.Shop));
+                foreach (int room in shopRooms) Assert.IsFalse(RoomEnemyRoller.CanHostEnemies(layout.RoomAt(room)), "店の部屋に敵は出ない");
+            }
+        }
+
+        [Test]
+        public void ShopKinds_AreRolledIndependently()
+        {
+            var parameters = FloorGenerationFixture.Params();
+            parameters.WeaponShopChance = 0.5f;
+            parameters.BankChance = 0.5f;
+            parameters.GachaChance = 0.5f;
+
+            int both = 0, banks = 0;
+            foreach (int seed in FloorGenerationFixture.Seeds(200))
+            {
+                var kinds = FloorLayoutGenerator.Generate(parameters, seed).Shops.Select(s => s.Kind).ToList();
+                if (kinds.Contains(DungeonShopKind.Bank)) banks++;
+                if (kinds.Contains(DungeonShopKind.WeaponShop) && kinds.Contains(DungeonShopKind.Gacha)) both++;
+            }
+            Assert.That(banks, Is.InRange(70, 130), "倉庫は半分くらいの階に");
+            Assert.That(both, Is.InRange(25, 80), "武器屋とガチャが両方出るのは 4 分の 1 くらい");
+        }
+
+        [Test]
+        public void ShopsAndShortcut_DoNotShareRooms()
+        {
+            var parameters = WithShortcutRoom(1f);
+            parameters.BankChance = 1f;
+            parameters.GachaChance = 1f;
+
+            foreach (int seed in FloorGenerationFixture.Seeds(50))
+            {
+                var layout = FloorLayoutGenerator.Generate(parameters, seed);
+                var shortcut = layout.Rooms.FirstOrDefault(r => r.Role == RoomRole.Shortcut);
+                if (shortcut == null) continue;
+                CollectionAssert.DoesNotContain(layout.Shops.Select(s => s.Room).ToList(), shortcut.Index, $"seed {seed}");
+            }
         }
 
         private static FloorGenerationParams WithShortcutRoom(float chance)
@@ -450,7 +509,7 @@ namespace TpsDungeon.Map.Tests
                 Assert.AreEqual(1, room.UsedSockets().Count(), $"seed {seed}: 扉は 1 枚");
                 Assert.AreNotEqual(layout.EntranceRoom, room.Index);
                 Assert.AreNotEqual(layout.ExitRoom, room.Index);
-                Assert.AreNotEqual(layout.ShopRoom, room.Index);
+                CollectionAssert.DoesNotContain(layout.Shops.Select(s => s.Room).ToList(), room.Index);
                 Assert.AreEqual(room.FeatureCell, layout.ShortcutCell, $"seed {seed}: 井戸は部屋の真ん中");
                 Assert.IsFalse(RoomEnemyRoller.CanHostEnemies(room), "ショートカットの部屋に敵は出ない");
             }
@@ -473,7 +532,9 @@ namespace TpsDungeon.Map.Tests
         public void Chances_AreDeterministicForASeed()
         {
             var parameters = WithShortcutRoom(0.5f);
-            parameters.ShopChance = 0.5f;
+            parameters.WeaponShopChance = 0.5f;
+            parameters.BankChance = 0.5f;
+            parameters.GachaChance = 0.5f;
             foreach (int seed in FloorGenerationFixture.Seeds(20))
             {
                 Assert.AreEqual(FloorLayoutGenerator.Generate(parameters, seed).ComputeSignature(),

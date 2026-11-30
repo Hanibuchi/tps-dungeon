@@ -174,7 +174,9 @@ namespace TpsDungeon.Map.Generation
 
             ReserveDoors(plan, sides, settings);
             // 階段・ショップの目印や、ショートカットの部屋（1x1 のボス階の部屋）の井戸の所は空けておく。
-            if (room.Role != RoomRole.Normal || (bossRoom && bounds.Area == 1)) plan.Reserved.Add(CellBox(room.FeatureCell, cell, 0f));
+            // 店の部屋は店の家具が部屋いっぱいに並ぶので、床には何も置かない（壁の松明だけ）。
+            if (room.Role == RoomRole.Shop) plan.Reserved.Add(plan.Room);
+            else if (room.Role != RoomRole.Normal || (bossRoom && bounds.Area == 1)) plan.Reserved.Add(CellBox(room.FeatureCell, cell, 0f));
             if (arena && bounds.Width >= 3 && bounds.Height >= 3)
             {
                 var center = bounds.Center;

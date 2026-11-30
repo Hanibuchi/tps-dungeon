@@ -92,6 +92,23 @@ namespace TpsDungeon.Party
         /// <summary>全滅の演出。</summary>
         public WipeSequence Wipe => wipe;
 
+        /// <summary>
+        /// 階を作る側（Map）は魂の強化もパーティーも知らないので、倉庫を開放してあるか（倉庫兼銀行の部屋を出すか）と、
+        /// 先頭を跳ばす処理（階のデバッグで店の前へ行く）をここから渡す。
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void ConnectDungeonShops()
+        {
+            DungeonShops.BankUnlocked = () => MetaUpgrades.BankSlots > 0;
+            DungeonShops.MoveLeader = at =>
+            {
+                Party party = Party.Current;
+                if (party == null || at == null) return;
+                party.PlaceLeaderAt(at);
+                party.Regroup();
+            };
+        }
+
         private void Awake()
         {
             if (Instance != null && Instance != this)

@@ -14,6 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: TpsDungeon.Map::TpsDungeon.Map.Authoring.FloorConfig
   layoutShape: 0
   bossBlueprint: 
+  boss: {fileID: 0}
+  bossBgm: {fileID: 0}
+  bossBgmVolume: 1
   widthInCells: 64
   heightInCells: 64
   cellSize: 5
@@ -22,7 +25,9 @@ MonoBehaviour:
   maxRoomCount: 16
   maxPackAttempts: 6
   startJitter: 4
-  shopChance: 0.5
+  weaponShopChance: 0.35
+  bankChance: 0.2
+  gachaChance: 0.25
   shortcutChance: 0.5
   extraDoorCount: 2
   wallHeight: 6.5
@@ -35,7 +40,9 @@ MonoBehaviour:
   doorPrefab: {fileID: 6452640347518923819, guid: 13ba7b1eb12b0480e8364360b641628f, type: 3}
   stairUpPrefab: {fileID: 5740826521268045928, guid: 31848f6ee8a444b6caf7d7f461027450, type: 3}
   stairDownPrefab: {fileID: 1685922421115627825, guid: 9b23e8a7ad70647fca6960e6b1246040, type: 3}
-  shopMarkerPrefab: {fileID: 6782609638599713701, guid: b237fcf06190241e5b597e9659ea164b, type: 3}
+  weaponShopPrefab: {fileID: 5081425306290226869, guid: a258c454efb4e4582ac39780c11d3939, type: 3}
+  bankPrefab: {fileID: 8823799074413275852, guid: 23cb888a8c90b406284a46106bd97c30, type: 3}
+  gachaPrefab: {fileID: 8288377232502471649, guid: 4da7b8b63ff584f88a6fe9788f58e91c, type: 3}
   grandDoorPrefab: {fileID: 2668304974302471386, guid: c68de80406d7040fdb4e4efeb89bdae4, type: 3}
   shortcutMarkerPrefab: {fileID: 6415877255353403708, guid: c29fe5293d64a45a4a73a4a0360f4293, type: 3}
   propSet: {fileID: 11400000, guid: b5bdf5714cab14ba3a6daef56774706e, type: 2}

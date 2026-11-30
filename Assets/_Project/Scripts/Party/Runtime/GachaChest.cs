@@ -14,6 +14,8 @@ namespace TpsDungeon.Party
     /// 拾われるとふたが閉まってまた引ける。持ちきれないときは払う前に断る。
     /// 引いたまままだ拾っていない武器は <see cref="GachaPending"/> に持つので、店を出て戻っても宝箱は開いたまま同じ武器が入っている。
     /// 台は魂の強化「ガチャ」でその番号（tier）を解放するまで引けない。値段と重みは店の表（GachaMachines.csv）の台 tier の行。
+    /// ダンジョンの台（dungeon）も地上と同じく tier を開放するまで引けない。階は出ると作り直しなので、引いたままの武器は保存しない
+    /// （<see cref="GachaPending"/> は地上の台のもので、同じ tier を触らない）。
     /// </summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("TPS Dungeon/Gacha Chest")]
@@ -29,6 +31,9 @@ namespace TpsDungeon.Party
 
         [SerializeField, Min(1), Tooltip("台の番号（魂の強化「ガチャ」の値。1=E〜B、2=D〜A、3=B〜S）。")]
         private int tier = 1;
+
+        [SerializeField, Tooltip("ダンジョンの台。引いたままの武器は保存しない（拾わずに階を出ると失う）。")]
+        private bool dungeon;
 
         [SerializeField, Tooltip("ふた。原点が蝶番で、openAxis まわりに開く。")]
         private Transform lid;
@@ -65,6 +70,12 @@ namespace TpsDungeon.Party
             set => tier = Mathf.Max(1, value);
         }
 
+        public bool Dungeon
+        {
+            get => dungeon;
+            set => dungeon = value;
+        }
+
         public Transform Lid
         {
             get => lid;
@@ -91,6 +102,8 @@ namespace TpsDungeon.Party
 
         private void Start()
         {
+            if (dungeon) return;
+
             // 前に引いたまま拾わずに出ていった武器があれば、開いたまま置いておく。
             if (GachaPending.TryGet(tier, out ItemInstance pending))
             {
@@ -107,7 +120,7 @@ namespace TpsDungeon.Party
             if (prize == null)
             {
                 // 拾われた。ふたを閉めて、また引けるようにする。
-                GachaPending.Clear(tier);
+                if (!dungeon) GachaPending.Clear(tier);
                 SaveRun();
                 StartCoroutine(Close());
                 return;
@@ -167,7 +180,7 @@ namespace TpsDungeon.Party
             }
 
             Party.Current.TrySpendGold(machine.price);
-            GachaPending.Set(tier, item);
+            if (!dungeon) GachaPending.Set(tier, item);
             SaveRun();
             GameAudio.Instance?.PlayUi(UiSound.Coin);
             StartCoroutine(Open(item));
@@ -189,7 +202,8 @@ namespace TpsDungeon.Party
             {
                 if (state == State.Open && prize != null) return prize.DetailBody;
                 string body = ShopRules.MachineDetail(Machine);
-                return IsUnlocked ? body : body + "\n\n魂の燭台で解放すると引ける。";
+                if (!IsUnlocked) return body + "\n\n魂の燭台で解放すると引ける。";
+                return dungeon ? body + "\n\n引いた武器を拾わずに階を出ると失う。" : body;
             }
         }
 

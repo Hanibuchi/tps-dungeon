@@ -11,6 +11,7 @@ namespace TpsDungeon.Party
     /// 机 1 つに置く数が perRow 以下なら 1 列、多ければ 2 列にし、2 列のときは前後で重ならないよう長い物を縮める。
     /// 並べる数は (基本 + 品揃えの強化の分) × 地上の倍率。買われた番号は空けたまま（ほかの品は動かない）。
     /// 武器の見た目は落ちている物のプレハブ（WeaponDefinition.WorldPrefab）を借り、拾う役（ItemPickup）を外して <see cref="ShopWeaponOffer"/> を付ける。
+    /// ダンジョンの武器屋（dungeon）は地上の並びを使わず、その場で (基本 + 品揃えの強化の分) 本を引いた自前の並びを置く（倍率は掛けない。保存しない。階を出れば消える）。
     /// </summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("TPS Dungeon/Weapon Shop Display")]
@@ -37,22 +38,25 @@ namespace TpsDungeon.Party
         [SerializeField, Min(1), Tooltip("並べる数の上限（机の数 × 1 机に置ける数）。")]
         private int capacity = 48;
 
+        [SerializeField, Tooltip("ダンジョンの武器屋。地上の並びを使わず、その場で (基本 + 品揃えの強化の分) 本を引いて置く。")]
+        private bool dungeon;
+
         private readonly System.Random random = new System.Random();
+
+        // ダンジョンの武器屋の並び。買われた番号は null。
+        private readonly List<ItemInstance> localItems = new List<ItemInstance>();
+
+        public bool Dungeon
+        {
+            get => dungeon;
+            set => dungeon = value;
+        }
 
         public List<Transform> Tables => tables;
 
         private void Start()
         {
-            ShopTable table = ShopTable.Default;
-            // 地上の武器屋は (基本 + 品揃えの強化の分) × 地上の倍率（ShopStock.csv の surface_multiplier）。
-            int count = table != null ? table.SurfaceStockCount(MetaUpgrades.ShopStockBonus) : 0;
-            if (WeaponShopStock.EnsureStocked(Mathf.Min(count, capacity), table, EnemyDropTable.Default, random))
-            {
-                GameSave save = GameFlow.Instance != null ? GameFlow.Instance.Save : null;
-                if (save != null) save.SaveNow();
-            }
-
-            IReadOnlyList<ItemInstance> items = WeaponShopStock.Items;
+            IReadOnlyList<ItemInstance> items = dungeon ? StockDungeon() : StockSurface();
             if (tables.Count == 0 || items.Count == 0) return;
 
             // 机ごとに同じ数ずつ。端数は手前の机から 1 つずつ多くする。
@@ -66,6 +70,46 @@ namespace TpsDungeon.Party
                 Layout(tables[t], index, onTable, items);
                 index += onTable;
             }
+        }
+
+        /// <summary>地上の武器屋は (基本 + 品揃えの強化の分) × 地上の倍率（ShopStock.csv の surface_multiplier）。並びは保存して持ち越す。</summary>
+        private IReadOnlyList<ItemInstance> StockSurface()
+        {
+            ShopTable table = ShopTable.Default;
+            int count = table != null ? table.SurfaceStockCount(MetaUpgrades.ShopStockBonus) : 0;
+            if (WeaponShopStock.EnsureStocked(Mathf.Min(count, capacity), table, EnemyDropTable.Default, random))
+            {
+                GameSave save = GameFlow.Instance != null ? GameFlow.Instance.Save : null;
+                if (save != null) save.SaveNow();
+            }
+            return WeaponShopStock.Items;
+        }
+
+        /// <summary>ダンジョンの武器屋は (基本 + 品揃えの強化の分)。その場で引いてランクの低い順に並べる。</summary>
+        private IReadOnlyList<ItemInstance> StockDungeon()
+        {
+            localItems.Clear();
+            ShopTable table = ShopTable.Default;
+            EnemyDropTable drops = EnemyDropTable.Default;
+            if (table == null || drops == null) return localItems;
+
+            int count = Mathf.Min(table.BaseStock + MetaUpgrades.ShopStockBonus, capacity);
+            for (int i = 0; i < count; i++)
+            {
+                ItemInstance item = ShopRules.RollWeapon(table.StockWeights, drops, random);
+                if (item != null) localItems.Add(item);
+            }
+            localItems.Sort((a, b) =>
+            {
+                int rank = ((int)a.Weapon.Rank).CompareTo((int)b.Weapon.Rank);
+                return rank != 0 ? rank : string.CompareOrdinal(a.DisplayName, b.DisplayName);
+            });
+            return localItems;
+        }
+
+        private void TakeLocal(int index)
+        {
+            if (index >= 0 && index < localItems.Count) localItems[index] = null;
         }
 
         /// <summary>机 table の上に、並びの first 番目から count 個を並べる。</summary>
@@ -90,7 +134,7 @@ namespace TpsDungeon.Party
             }
         }
 
-        private static void Place(int index, ItemInstance item, Transform table, Vector3 position, float maxLength)
+        private void Place(int index, ItemInstance item, Transform table, Vector3 position, float maxLength)
         {
             ItemPickup prefab = item.WorldPrefab;
             GameObject shown;
@@ -110,7 +154,7 @@ namespace TpsDungeon.Party
             }
 
             shown.name = $"Offer_{index}_{item.Definition.Id}";
-            shown.AddComponent<ShopWeaponOffer>().Setup(index, item);
+            shown.AddComponent<ShopWeaponOffer>().Setup(index, item, dungeon ? TakeLocal : (System.Action<int>)null);
             if (item.Weapon != null) WeaponAura.Attach(shown, item.Weapon.Rank, held: false);
         }
 

@@ -13,7 +13,10 @@ namespace TpsDungeon.Map.Data
     ///   crates_per_cell … 普通の部屋のセル 1 つあたりの木箱の数の平均（0 以上。FloorConfig.cratesPerCell）。列が無いか空なら設定を変えない
     ///   chest_chance    … 普通の部屋 1 つに宝箱を置く確率（0〜1。FloorConfig.chestChance）。列が無いか空なら設定を変えない
     ///   wall_height     … 部屋の壁の高さ（メートル、2 以上。FloorConfig.wallHeight。天井はこの高さ）。列が無いか空なら設定を変えない
-    ///   shop_chance     … ランダムな階にショップの部屋を置く確率（0〜1。FloorConfig.shopChance）。列が無いか空なら設定を変えない
+    ///   weapon_shop_chance … ランダムな階に武器屋の部屋を置く確率（0〜1。FloorConfig.weaponShopChance）。列が無いか空なら設定を変えない
+    ///   bank_chance     … 倉庫を開放してあるとき、ランダムな階に倉庫兼銀行の部屋を置く確率（0〜1。FloorConfig.bankChance）。同上
+    ///   gacha_chance    … ランダムな階にガチャの部屋を置く確率（0〜1。FloorConfig.gachaChance）。同上
+    ///   （店は種類ごとに独立に引くので、1 つの階に複数出ることもある）
     ///   shortcut_chance … その層のショートカットを解放してあるとき、ランダムな階にショートカットの部屋を置く確率（0〜1。FloorConfig.shortcutChance）。同上
     /// 例: <c>1,27,20,0.5,0.2,5</c>
     /// 空行・# で始まる行は飛ばす。読めない行は飛ばして、行番号付きでエラーに積む。
@@ -26,7 +29,9 @@ namespace TpsDungeon.Map.Data
         public const string CratesPerCellColumn = "crates_per_cell";
         public const string ChestChanceColumn = "chest_chance";
         public const string WallHeightColumn = "wall_height";
-        public const string ShopChanceColumn = "shop_chance";
+        public const string WeaponShopChanceColumn = "weapon_shop_chance";
+        public const string BankChanceColumn = "bank_chance";
+        public const string GachaChanceColumn = "gacha_chance";
         public const string ShortcutChanceColumn = "shortcut_chance";
 
         /// <summary>壁の高さの下限（FloorConfig.wallHeight の Min と同じ）。</summary>
@@ -47,14 +52,19 @@ namespace TpsDungeon.Map.Data
             public readonly float ChestChance;
             /// <summary>部屋の壁の高さ（メートル）。書いていなければ NaN。</summary>
             public readonly float WallHeight;
-            /// <summary>ショップ・ショートカットの部屋を置く確率。書いていなければ NaN。</summary>
-            public readonly float ShopChance;
+            /// <summary>店（武器屋・倉庫兼銀行・ガチャ）・ショートカットの部屋を置く確率。書いていなければ NaN。</summary>
+            public readonly float WeaponShopChance;
+            public readonly float BankChance;
+            public readonly float GachaChance;
             public readonly float ShortcutChance;
 
             public Row(int line, int layer, float area, float elevation = float.NaN, float cratesPerCell = float.NaN, float chestChance = float.NaN,
-                float wallHeight = float.NaN, float shopChance = float.NaN, float shortcutChance = float.NaN)
+                float wallHeight = float.NaN, float shortcutChance = float.NaN,
+                float weaponShopChance = float.NaN, float bankChance = float.NaN, float gachaChance = float.NaN)
             {
-                ShopChance = shopChance;
+                WeaponShopChance = weaponShopChance;
+                BankChance = bankChance;
+                GachaChance = gachaChance;
                 ShortcutChance = shortcutChance;
                 Line = line;
                 Layer = layer;
@@ -69,7 +79,9 @@ namespace TpsDungeon.Map.Data
             public bool HasCratesPerCell => !float.IsNaN(CratesPerCell);
             public bool HasChestChance => !float.IsNaN(ChestChance);
             public bool HasWallHeight => !float.IsNaN(WallHeight);
-            public bool HasShopChance => !float.IsNaN(ShopChance);
+            public bool HasWeaponShopChance => !float.IsNaN(WeaponShopChance);
+            public bool HasBankChance => !float.IsNaN(BankChance);
+            public bool HasGachaChance => !float.IsNaN(GachaChance);
             public bool HasShortcutChance => !float.IsNaN(ShortcutChance);
         }
 
@@ -126,7 +138,9 @@ namespace TpsDungeon.Map.Data
                 if (!TryOptional(CratesPerCellColumn, 0f, float.PositiveInfinity, out float cratesPerCell)) continue;
                 if (!TryOptional(ChestChanceColumn, 0f, 1f, out float chestChance)) continue;
                 if (!TryOptional(WallHeightColumn, MinWallHeight, float.PositiveInfinity, out float wallHeight)) continue;
-                if (!TryOptional(ShopChanceColumn, 0f, 1f, out float shopChance)) continue;
+                if (!TryOptional(WeaponShopChanceColumn, 0f, 1f, out float weaponShopChance)) continue;
+                if (!TryOptional(BankChanceColumn, 0f, 1f, out float bankChance)) continue;
+                if (!TryOptional(GachaChanceColumn, 0f, 1f, out float gachaChance)) continue;
                 if (!TryOptional(ShortcutChanceColumn, 0f, 1f, out float shortcutChance)) continue;
 
                 if (!seen.Add(layer))
@@ -135,7 +149,7 @@ namespace TpsDungeon.Map.Data
                     continue;
                 }
 
-                rows.Add(new Row(line, layer, area, elevation, cratesPerCell, chestChance, wallHeight, shopChance, shortcutChance));
+                rows.Add(new Row(line, layer, area, elevation, cratesPerCell, chestChance, wallHeight, shortcutChance, weaponShopChance, bankChance, gachaChance));
 
                 // 空なら NaN（設定を変えない）。書いてあれば min〜max の数。
                 bool TryOptional(string column, float min, float max, out float value)

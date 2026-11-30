@@ -29,6 +29,14 @@ namespace TpsDungeon.Map.Runtime
         public Transform CeilingRoot { get; private set; }
         /// <summary>入口の部屋に置いた下り階段。行き先は FloorBootstrap が入れる。</summary>
         public GameObject EntranceStair { get; private set; }
+
+        /// <summary>置いた店と、その正面の客の立つ所（CustomerSpot。店を向いている）。デバッグで店の前へ跳ぶのに使う。</summary>
+        public IReadOnlyList<(DungeonShopKind Kind, GameObject Shop, Transform CustomerSpot)> Shops => shops;
+
+        private readonly List<(DungeonShopKind Kind, GameObject Shop, Transform CustomerSpot)> shops = new List<(DungeonShopKind, GameObject, Transform)>();
+
+        /// <summary>店の正面から客の立つ所までの距離（m）。部屋は 5 m 四方なので、ドアの手前に収まる。</summary>
+        private const float CustomerDistance = 1.9f;
         /// <summary>出口の部屋に置いた上り階段。</summary>
         public GameObject ExitStair { get; private set; }
 
@@ -115,7 +123,8 @@ namespace TpsDungeon.Map.Runtime
         public FloorLayout Build(FloorConfig config, int seed) => Build(config, seed, false);
 
         /// <param name="shortcutUnlocked">この層のショートカットを解放してあるか。解放してあれば、ランダムな階にも確率でショートカットの部屋（井戸）を置く。</param>
-        public FloorLayout Build(FloorConfig config, int seed, bool shortcutUnlocked)
+        /// <param name="bankUnlocked">倉庫を開放してあるか。開放してあれば、ランダムな階にも確率で倉庫兼銀行の部屋を置く。</param>
+        public FloorLayout Build(FloorConfig config, int seed, bool shortcutUnlocked, bool bankUnlocked = false)
         {
             if (config == null) throw new ArgumentNullException(nameof(config));
 
@@ -125,7 +134,7 @@ namespace TpsDungeon.Map.Runtime
             wallHeight = config.wallHeight;
             var layout = config.layoutShape == FloorLayoutShape.Boss
                 ? config.GenerateBossLayout(seed)
-                : FloorLayoutGenerator.Generate(config.BuildParams(shortcutUnlocked), seed);
+                : FloorLayoutGenerator.Generate(DungeonShops.ApplyDebug(config.BuildParams(shortcutUnlocked, bankUnlocked)), seed);
             var occupancy = new FloorOccupancy(layout);
 
             var root = new GameObject(GeneratedRootName).transform;
@@ -164,6 +173,7 @@ namespace TpsDungeon.Map.Runtime
             CeilingRoot = null;
             EntranceStair = null;
             ExitStair = null;
+            shops.Clear();
             ShortcutMarker = null;
             ShortcutWell = null;
             ShortcutDoor = null;
@@ -486,7 +496,8 @@ namespace TpsDungeon.Map.Runtime
         }
 
         /// <summary>
-        /// 入口には下の階への下り階段、出口には上の階への上り階段、ショップには目印を、それぞれの部屋の FeatureCell に置く。
+        /// 入口には下の階への下り階段、出口には上の階への上り階段を部屋の FeatureCell に、店の部屋にはその種類の店（武器屋・倉庫兼銀行・ガチャ）を部屋の真ん中に置く。
+        /// 店は階段と同じく、正面（ローカル -Z）を開いているドアの方へ向ける。
         /// ショートカットの部屋があれば、そのセルに井戸を置き、地上から登ってきたパーティーのスポーン地点（PlayerSpawnPoint.Shortcut）も置く。
         /// 置いた物が FloorFeature を持っていれば、そのセルの床・天井・土台をそれに合わせる。
         /// </summary>
@@ -494,7 +505,15 @@ namespace TpsDungeon.Map.Runtime
         {
             EntranceStair = Spawn(layout.EntranceRoom, config.stairDownPrefab, "StairDown", true);
             ExitStair = Spawn(layout.ExitRoom, config.stairUpPrefab, "StairUp", true);
-            Spawn(layout.ShopRoom, config.shopMarkerPrefab, "Shop", false);
+            foreach (var shop in layout.Shops)
+            {
+                var placed = Spawn(shop.Room, ShopPrefab(config, shop.Kind), $"Shop{shop.Kind}", false, faceDoor: true);
+                if (placed == null) continue;
+                var spot = new GameObject("CustomerSpot").transform;
+                spot.SetParent(placed.transform, false);
+                spot.SetLocalPositionAndRotation(new Vector3(0f, 0.05f, -CustomerDistance), Quaternion.identity);
+                shops.Add((shop.Kind, placed, spot));
+            }
             if (layout.ShortcutCell.HasValue && config.shortcutMarkerPrefab != null)
             {
                 var cell = layout.ShortcutCell.Value;
@@ -521,7 +540,8 @@ namespace TpsDungeon.Map.Runtime
             }
             PlaceSpawnPoint(layout, parent);
 
-            GameObject Spawn(int roomIndex, GameObject prefab, string label, bool isStair)
+            // faceDoor: 正面（回転 0 で -Z、南）を開いているドアの方へ向ける（店。ドアの多い部屋なので食い違っても知らせない）。
+            GameObject Spawn(int roomIndex, GameObject prefab, string label, bool isStair, bool faceDoor = false)
             {
                 if (roomIndex < 0 || prefab == null) return null;
 
@@ -532,7 +552,7 @@ namespace TpsDungeon.Map.Runtime
                 marker.name = $"{label}_Room{roomIndex}";
                 // 階段は回転 0 で南のドアから登る（下りる）形に作ってあるので、実際に開いているドアの方へ登り口を向ける。
                 // 階段の部屋（南にドア 1 枚）なら部屋の回転と同じ。食い違うのは普通の部屋で代用したときで、そのときは後で追えるよう知らせる。
-                int rotation = room.Rotation;
+                int rotation = faceDoor ? room.StairRotation() : room.Rotation;
                 if (isStair)
                 {
                     rotation = room.StairRotation();
@@ -541,7 +561,9 @@ namespace TpsDungeon.Map.Runtime
                         Debug.LogWarning($"{label}: {room} の階段を部屋の回転 {room.Rotation} でなくドアの向き {rotation} に合わせた（seed {layout.Seed}）", this);
                     }
                 }
-                marker.transform.SetLocalPositionAndRotation(CellCenter(room.FeatureCell), Quaternion.Euler(0f, 90f * rotation, 0f));
+                // 店は部屋（2x2 など）の真ん中に置く。階段・目印は FeatureCell の真ん中。
+                Vector3 at = faceDoor ? RoomCenter(room) : CellCenter(room.FeatureCell);
+                marker.transform.SetLocalPositionAndRotation(at, Quaternion.Euler(0f, 90f * rotation, 0f));
 
                 if (marker.TryGetComponent(out FloorFeature feature))
                 {
@@ -549,6 +571,16 @@ namespace TpsDungeon.Map.Runtime
                     if (feature.replacesRoomFloor) RemoveRoomFloor(room, roomObjects);
                 }
                 return marker;
+            }
+        }
+
+        private static GameObject ShopPrefab(FloorConfig config, DungeonShopKind kind)
+        {
+            switch (kind)
+            {
+                case DungeonShopKind.WeaponShop: return config.weaponShopPrefab;
+                case DungeonShopKind.Bank: return config.bankPrefab;
+                default: return config.gachaPrefab;
             }
         }
 
@@ -664,6 +696,10 @@ namespace TpsDungeon.Map.Runtime
 
         public Vector3 CellCenter(GridPos cell) =>
             new Vector3((cell.X + 0.5f) * cellSize, 0f, (cell.Y + 0.5f) * cellSize);
+
+        /// <summary>部屋の床の真ん中（幅・奥行きが偶数のセル数ならセルの角）。</summary>
+        public Vector3 RoomCenter(RoomInstance room) =>
+            new Vector3((room.Bounds.X + room.Bounds.Width * 0.5f) * cellSize, 0f, (room.Bounds.Y + room.Bounds.Height * 0.5f) * cellSize);
 
         /// <summary>cell と dir 側の隣セルが接する境界の中点。</summary>
         public Vector3 BoundaryCenter(GridPos cell, Direction dir)

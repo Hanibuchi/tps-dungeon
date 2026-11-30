@@ -144,7 +144,10 @@ namespace TpsDungeon.Map.Generation
                 quota.Add(RoomTag.Stair);
                 quota.Add(RoomTag.Stair);
             }
-            if (p.IncludeShop && HasPlaceableTemplateWithTag(RoomTag.Shop)) quota.Add(RoomTag.Shop);
+            if (HasPlaceableTemplateWithTag(RoomTag.Shop))
+            {
+                for (int i = 0; i < p.IncludedShops.Count; i++) quota.Add(RoomTag.Shop);
+            }
             if (p.IncludeShortcut && HasPlaceableTemplateWithTag(RoomTag.Shortcut)) quota.Add(RoomTag.Shortcut);
         }
 
@@ -437,12 +440,18 @@ namespace TpsDungeon.Map.Generation
             }
         }
 
-        /// <summary>残り枠が必須タグの数と同じになったら、そのタグの部屋を優先して置く。</summary>
+        /// <summary>
+        /// 残り枠が必須タグの数（＋ゆとり）まで減ったら、そのタグの部屋を優先して置く。
+        /// 店の部屋（2x2）のように大きい部屋は強制した所に収まらないことがあるので、少し早めに始めて置く機会を増やす
+        /// （収まらずに残ると、成長のあとで目標の部屋数を超えて足すことになる）。
+        /// </summary>
         private RoomTag? ForcedTag(int target)
         {
             if (quota.Count == 0) return null;
-            return target - rooms.Count <= quota.Count ? quota[0] : (RoomTag?)null;
+            return target - rooms.Count <= quota.Count + ForcedSlack ? quota[0] : (RoomTag?)null;
         }
+
+        private const int ForcedSlack = 2;
 
         private void ConsumeQuota(RoomTag tags)
         {

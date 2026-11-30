@@ -29,7 +29,7 @@ namespace TpsDungeon.Menu.UI
     /// - クイック移動キー（既定 Shift）＋クリックで、手持ちの物はバッグの空きへ、バッグの物は先頭の手持ちの空きへ移す。
     /// - 枠に合わせて捨てるキー（既定 O）を押すと、足元に捨てる。
     /// - 枠や札に合わせると右の情報欄に説明が出る。
-    /// 開閉キー（Player/Inventory）か Esc（UI/Cancel）で閉じる。
+    /// 開閉キー（Player/Inventory）か Esc（UI/Cancel）で閉じる。倉庫の箱から開いたときは、開いたのと同じインタラクトのキーでも閉じる。
     /// 下の操作案内は、クイック移動キーを押している間だけ「クリックで移動」に変わる（仲間の札の案内の行は残し、パネルの大きさが変わらないようにする）。
     /// パーティーが居ないシーンでは、親か先頭の持ち物を札 1 枚で出す（並べ替えはできない）。
     /// </summary>
@@ -145,6 +145,7 @@ namespace TpsDungeon.Menu.UI
         private GamePauser Pauser => pauser ??= new GamePauser(playerInput, controls, mapToggle, gameplayMapName, menuMapName);
         private InputAction toggleAction;
         private InputAction cancelAction;
+        private InputAction interactAction;
         private InputAction quickMoveAction;
         private InputAction dropAction;
 
@@ -271,6 +272,7 @@ namespace TpsDungeon.Menu.UI
             cancelAction = FindAction(actions, cancelActionName);
             quickMoveAction = FindAction(actions, quickMoveActionName);
             dropAction = FindAction(actions, dropActionName);
+            interactAction = InteractCloseKey.Find(playerInput);
         }
 
         private void Update()
@@ -285,7 +287,8 @@ namespace TpsDungeon.Menu.UI
             if (Time.frameCount == openedFrame) return;
 
             bool closePressed = (toggleAction != null && toggleAction.WasPressedThisFrame())
-                                || (cancelAction != null && cancelAction.WasPressedThisFrame());
+                                || (cancelAction != null && cancelAction.WasPressedThisFrame())
+                                || (storageMode && InteractCloseKey.WasPressedThisFrame(interactAction));
             if (closePressed)
             {
                 Close();
@@ -1282,7 +1285,7 @@ namespace TpsDungeon.Menu.UI
             string scheme = playerInput != null ? playerInput.currentControlScheme : null;
             if (storageMode)
             {
-                hint.text = $"ドラッグで移動　{Key(quickMoveAction, scheme)}＋クリックで倉庫へ預ける・倉庫から出す　{Key(cancelAction, scheme)} で閉じる\n" + PartyHintText;
+                hint.text = $"ドラッグで移動　{Key(quickMoveAction, scheme)}＋クリックで倉庫へ預ける・倉庫から出す　{InteractCloseKey.KeyText(interactAction, scheme)} か {Key(cancelAction, scheme)} で閉じる\n" + PartyHintText;
                 return;
             }
             string text = HintText(Key(quickMoveAction, scheme), Key(dropAction, scheme), Key(toggleAction, scheme));

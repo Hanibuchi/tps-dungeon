@@ -106,7 +106,7 @@ namespace TpsDungeon.Map.DebugTools
             {
                 GUILayout.Label($"seed: <b>{bootstrap.CurrentSeed}</b>", style);
                 GUILayout.Label($"部屋 {layout.Rooms.Count} / ドア {layout.Edges.Count} 枚", style);
-                GUILayout.Label($"入口 Room{layout.EntranceRoom} ・ 出口 Room{layout.ExitRoom} ・ ショップ Room{layout.ShopRoom}", style);
+                GUILayout.Label($"入口 Room{layout.EntranceRoom} ・ 出口 Room{layout.ExitRoom} ・ 店 {(layout.Shops.Count > 0 ? string.Join(", ", layout.Shops) : "なし")}", style);
                 GUILayout.Label($"[{regenerateKey}] 別のシードで作り直す", style);
             }
             GUILayout.EndArea();

@@ -4,19 +4,20 @@ using TpsDungeon.Map.Data;
 
 namespace TpsDungeon.Map.Generation
 {
-    /// <summary>入口・出口・ショップ・ショートカットをどの部屋に置くかを決める。</summary>
+    /// <summary>入口・出口・店・ショートカットをどの部屋に置くかを決める。</summary>
     public static class SpecialRoomAssigner
     {
         public sealed class Assignment
         {
             public int EntranceRoom = -1;
             public int ExitRoom = -1;
-            public int ShopRoom = -1;
+            /// <summary>店の部屋。FloorGenerationParams.IncludedShops と同じ順。置けなかった分は欠ける。</summary>
+            public readonly List<int> ShopRooms = new List<int>();
             public int ShortcutRoom = -1;
         }
 
         /// <param name="canHostStair">その部屋が階段を置けるテンプレートか。</param>
-        /// <param name="canHostShop">その部屋がショップを置けるテンプレートか。</param>
+        /// <param name="canHostShop">その部屋が店を置けるテンプレートか。</param>
         /// <param name="canHostShortcut">その部屋がショートカット（井戸）を置けるテンプレートか。</param>
         public static Assignment Assign(
             int roomCount,
@@ -73,13 +74,13 @@ namespace TpsDungeon.Map.Generation
                 result.ExitRoom = bestA;
             }
 
-            if (p.IncludeShop) result.ShopRoom = PickShop(roomCount, adjacency, distanceBuffer, canHostShop, canHostShortcut, bestDistance, result);
+            PickShops(p.IncludedShops.Count, roomCount, adjacency, distanceBuffer, canHostShop, canHostShortcut, bestDistance, result);
             if (p.IncludeShortcut) result.ShortcutRoom = PickShortcut(roomCount, canHostShortcut, result, rng);
             return result;
         }
 
         /// <summary>
-        /// ショートカットは、井戸を置ける専用の部屋（1x1・扉 1 枚）のうち、入口・出口・ショップでない所を乱数で 1 つ。
+        /// ショートカットは、井戸を置ける専用の部屋（1x1・扉 1 枚）のうち、入口・出口・店でない所を乱数で 1 つ。
         /// 専用の部屋が無ければ置かない（-1）。ほかの部屋では井戸の穴が床と合わないので代用しない。
         /// </summary>
         private static int PickShortcut(int roomCount, bool[] canHostShortcut, Assignment taken, Random rng)
@@ -87,46 +88,52 @@ namespace TpsDungeon.Map.Generation
             var candidates = new List<int>();
             for (int i = 0; i < roomCount; i++)
             {
-                if (!canHostShortcut[i] || i == taken.EntranceRoom || i == taken.ExitRoom || i == taken.ShopRoom) continue;
+                if (!canHostShortcut[i] || i == taken.EntranceRoom || i == taken.ExitRoom || taken.ShopRooms.Contains(i)) continue;
                 candidates.Add(i);
             }
             return candidates.Count > 0 ? candidates[rng.Next(candidates.Count)] : -1;
         }
 
-        /// <summary>ショップは入口と出口のちょうど中間あたりに置く。ショートカットの部屋（井戸の専用の部屋）には置かない。</summary>
-        private static int PickShop(int roomCount, List<int>[] adjacency, int[] distanceBuffer, bool[] canHostShop, bool[] canHostShortcut,
+        /// <summary>
+        /// 店を count 個、入口から出口までの道のりを (k+1)/(count+1) ずつに分けた辺りに 1 つずつ置く（1 つなら中間）。
+        /// ほかの店・階段・ショートカットの部屋（井戸の専用の部屋）には置かない。
+        /// </summary>
+        private static void PickShops(int count, int roomCount, List<int>[] adjacency, int[] distanceBuffer, bool[] canHostShop, bool[] canHostShortcut,
             int bestDistance, Assignment result)
         {
+            if (count <= 0) return;
             BreadthFirst(result.EntranceRoom, adjacency, distanceBuffer);
-            double target = bestDistance / 2.0;
-            int shop = -1;
-            double shopScore = double.MaxValue;
-            for (int i = 0; i < roomCount; i++)
+            bool Taken(int i) => i == result.EntranceRoom || i == result.ExitRoom || canHostShortcut[i] || result.ShopRooms.Contains(i);
+
+            for (int k = 0; k < count; k++)
             {
-                if (i == result.EntranceRoom || i == result.ExitRoom || canHostShortcut[i]) continue;
-                if (!canHostShop[i]) continue;
-                if (distanceBuffer[i] < 0) continue;
-                double score = Math.Abs(distanceBuffer[i] - target);
-                if (score < shopScore)
-                {
-                    shopScore = score;
-                    shop = i;
-                }
-            }
-            // ショップを置ける部屋が階段に取られてしまうことがある（Shop タグの部屋が 1 つしか
-            // 出ず、それが階段に選ばれた場合など）。そのまま -1 で返すとショップが消えるので、
-            // 階段以外のどこかで妥協する。
-            if (shop < 0)
-            {
+                double target = bestDistance * (k + 1) / (double)(count + 1);
+                int shop = -1;
+                double shopScore = double.MaxValue;
                 for (int i = 0; i < roomCount; i++)
                 {
-                    if (i == result.EntranceRoom || i == result.ExitRoom || canHostShortcut[i]) continue;
-                    shop = i;
-                    break;
+                    if (Taken(i) || !canHostShop[i] || distanceBuffer[i] < 0) continue;
+                    double score = Math.Abs(distanceBuffer[i] - target);
+                    if (score < shopScore)
+                    {
+                        shopScore = score;
+                        shop = i;
+                    }
                 }
+                // 店を置ける部屋が階段やほかの店に取られてしまうことがある（Shop タグの部屋が足りない場合など）。
+                // そのまま諦めると店が消えるので、空いているどこかで妥協する。
+                if (shop < 0)
+                {
+                    for (int i = 0; i < roomCount; i++)
+                    {
+                        if (Taken(i)) continue;
+                        shop = i;
+                        break;
+                    }
+                }
+                if (shop < 0) return;
+                result.ShopRooms.Add(shop);
             }
-
-            return shop;
         }
 
         private static List<int>[] BuildAdjacency(int roomCount, IReadOnlyList<RoomEdge> edges)

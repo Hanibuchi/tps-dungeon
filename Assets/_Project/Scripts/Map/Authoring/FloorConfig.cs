@@ -56,8 +56,12 @@ namespace TpsDungeon.Map.Authoring
         public int maxPackAttempts = 6;
         [Min(0), Tooltip("最初の部屋をフロア中心からずらす最大セル数。0 なら必ず中心から生える。")]
         public int startJitter = 4;
-        [Range(0f, 1f), Tooltip("この階にショップ部屋を 1 つ置く確率（階を作るたびに引く）。Settings/Tables/Floors.csv の shop_chance 列で層ごとに設定する。")]
-        public float shopChance = 0.5f;
+        [Range(0f, 1f), Tooltip("この階に武器屋の部屋を置く確率（階を作るたびに引く。店は種類ごとに独立に引く）。Settings/Tables/Floors.csv の weapon_shop_chance 列で層ごとに設定する。")]
+        public float weaponShopChance = 0.35f;
+        [Range(0f, 1f), Tooltip("倉庫を開放してあるとき、この階に倉庫兼銀行の部屋を置く確率。Floors.csv の bank_chance 列。")]
+        public float bankChance = 0.2f;
+        [Range(0f, 1f), Tooltip("この階にガチャの部屋を置く確率。Floors.csv の gacha_chance 列。")]
+        public float gachaChance = 0.25f;
         [Range(0f, 1f), Tooltip("この層のショートカットを解放してあるとき、この階にショートカット（井戸）の部屋を置く確率。Floors.csv の shortcut_chance 列。")]
         public float shortcutChance = 0.5f;
 
@@ -88,8 +92,12 @@ namespace TpsDungeon.Map.Authoring
         public GameObject stairUpPrefab;
         [Tooltip("下の階へ続く下り階段。入口の部屋（パーティーが着く部屋）の FeatureCell の中心に 1 つ置かれる。子の SceneGate に FloorBootstrap が行き先を入れる。")]
         public GameObject stairDownPrefab;
-        [Tooltip("ショップの目印。ショップ部屋の中央に 1 つ置かれる。")]
-        public GameObject shopMarkerPrefab;
+        [Tooltip("ダンジョンの武器屋（机に品・店主）。武器屋の部屋の中央に置かれ、正面（ローカル -Z）を部屋のドアへ向ける。")]
+        public GameObject weaponShopPrefab;
+        [Tooltip("ダンジョンの倉庫兼銀行（倉庫の箱・金庫）。置き方は武器屋と同じ。")]
+        public GameObject bankPrefab;
+        [Tooltip("ダンジョンのガチャ（宝箱の台 1 つ）。置き方は武器屋と同じ。")]
+        public GameObject gachaPrefab;
         [Tooltip("大扉（両開き）。ボス部屋の入口など、レイアウトが大扉にした辺に普通のドアの代わりに置く。向きと大きさは壁と同じ。未設定なら普通のドア。")]
         public GameObject grandDoorPrefab;
         [Tooltip("ショートカットの井戸。ボス階のショートカットの部屋の中央に置く（子に ShortcutPoint を持つ）。")]
@@ -116,7 +124,8 @@ namespace TpsDungeon.Map.Authoring
         public VolumeProfile volumeProfile;
 
         /// <param name="shortcutUnlocked">この層のショートカットを解放してあるか。解放していなければショートカットの部屋は出さない。</param>
-        public FloorGenerationParams BuildParams(bool shortcutUnlocked = false)
+        /// <param name="bankUnlocked">倉庫を開放してあるか。開放していなければ倉庫兼銀行の部屋は出さない。</param>
+        public FloorGenerationParams BuildParams(bool shortcutUnlocked = false, bool bankUnlocked = false)
         {
             var parameters = new FloorGenerationParams
             {
@@ -127,7 +136,9 @@ namespace TpsDungeon.Map.Authoring
                 MaxPackAttempts = maxPackAttempts,
                 StartJitter = startJitter,
                 ExtraDoorCount = extraDoorCount,
-                ShopChance = shopChance,
+                WeaponShopChance = weaponShopChance,
+                BankChance = bankUnlocked ? bankChance : 0f,
+                GachaChance = gachaChance,
                 ShortcutChance = shortcutUnlocked ? shortcutChance : 0f,
                 Templates = roomCatalog != null
                     ? roomCatalog.BuildTemplateData()
@@ -158,7 +169,7 @@ namespace TpsDungeon.Map.Authoring
         /// <summary>古いアセットを開いたときや手入力で範囲が逆転したときに、生成器が例外を投げないよう均す。</summary>
         private void OnValidate()
         {
-            minRoomCount = Mathf.Max(FloorGenerationParams.MinimumRoomCount(shopChance, shortcutChance), minRoomCount);
+            minRoomCount = Mathf.Max(FloorGenerationParams.MinimumRoomCount(shortcutChance, weaponShopChance, bankChance, gachaChance), minRoomCount);
             maxRoomCount = Mathf.Max(minRoomCount, maxRoomCount);
         }
 #endif

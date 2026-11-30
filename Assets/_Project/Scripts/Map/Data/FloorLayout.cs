@@ -56,7 +56,9 @@ namespace TpsDungeon.Map.Data
 
         public int EntranceRoom { get; internal set; } = -1;
         public int ExitRoom { get; internal set; } = -1;
-        public int ShopRoom { get; internal set; } = -1;
+
+        /// <summary>店を置いた部屋と種類（1 つの階に 0〜3 つ。種類は重ならない）。</summary>
+        public IReadOnlyList<ShopPlacement> Shops { get; internal set; } = System.Array.Empty<ShopPlacement>();
 
         /// <summary>ショートカットの部屋のセル（井戸を置くセル）。無ければ null。</summary>
         public GridPos? ShortcutCell { get; internal set; }
@@ -107,7 +109,7 @@ namespace TpsDungeon.Map.Data
                   .Append(edge.SocketA.Cell).Append('>').Append((int)edge.SocketA.Facing)
                   .Append(edge.IsGrandDoor ? "!" : "").Append(edge.IsLocked ? "#" : "").Append(edge.IsShortcutDoor ? "*" : "").Append(';');
             }
-            sb.Append("|up=").Append(EntranceRoom).Append(",down=").Append(ExitRoom).Append(",shop=").Append(ShopRoom);
+            sb.Append("|up=").Append(EntranceRoom).Append(",down=").Append(ExitRoom).Append(",shops=").Append(string.Join("/", Shops));
             if (ShortcutCell.HasValue) sb.Append(",shortcut=").Append(ShortcutCell.Value);
             if (MirrorColumn.HasValue) sb.Append(",mirror=").Append(MirrorColumn.Value);
             return sb.ToString();
