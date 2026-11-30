@@ -98,14 +98,19 @@
     padding: 8px 0 4px 0;
 }
 
-.vault__purses {
+/* 預ける向き（手持ち → 金庫）は金、引き出す向き（金庫 → 手持ち）は青みの緑で分ける。 */
+.vault__purses,
+.vault__actions {
     flex-direction: row;
-    align-items: center;
     justify-content: center;
 }
 
+.vault__purses {
+    align-items: center;
+}
+
 .vault__purse {
-    width: 210px;
+    width: 200px;
     padding: 16px 12px;
     align-items: center;
     background-color: var(--stone-2);
@@ -143,41 +148,87 @@
     transition-duration: 0.05s;
 }
 
-.vault__note {
-    margin-top: 4px;
-    font-size: 11px;
-    color: var(--ink-faint);
-}
-
-/* 手持ちと金庫の間の小さな菱形。 */
-.vault__arrow {
-    width: 10px;
-    height: 10px;
-    margin: 0 22px;
-    rotate: 45deg;
-    background-color: var(--brass);
-}
-
-.vault__rows {
-    margin-top: 22px;
+/* 手持ちと金庫の間。上の行が預ける（→）、下の行が引き出す（←）。 */
+.vault__flow {
+    width: 120px;
     align-items: center;
 }
 
-.vault__row {
+.vault__flow-row {
     flex-direction: row;
     align-items: center;
-    margin-bottom: 10px;
+    margin: 4px 0;
 }
 
-.vault__row-label {
-    width: 84px;
-    font-size: 14px;
-    letter-spacing: 2px;
-    color: var(--ink-dim);
+.vault__flow-label {
+    font-size: 12px;
+    letter-spacing: 1px;
 }
 
-.vault__row .rpg-button {
-    width: 110px;
+.vault__flow-arrow {
+    margin: 0 4px;
+    font-size: 22px;
+}
+
+.vault__flow-row--deposit .vault__flow-label,
+.vault__flow-row--deposit .vault__flow-arrow {
+    color: var(--gold);
+}
+
+.vault__flow-row--withdraw .vault__flow-label,
+.vault__flow-row--withdraw .vault__flow-arrow {
+    color: rgb(132, 186, 176);
+}
+
+.vault__actions {
+    margin-top: 14px;
+}
+
+.vault__column {
+    width: 200px;
+}
+
+.vault__gap {
+    width: 120px;
+}
+
+.vault__button {
+    margin: 0 0 8px 0;
+}
+
+/* 預けるボタンは金、引き出すボタンは青みの緑にして見分ける。 */
+.vault__column--deposit .rpg-button {
+    color: var(--gold);
+    border-color: var(--brass);
+}
+
+.vault__column--deposit .rpg-button--primary {
+    color: var(--gold-bright);
+    border-color: var(--gold);
+}
+
+/* 引き出すボタン。 */
+.vault__column--withdraw .rpg-button {
+    color: rgb(132, 186, 176);
+    border-color: rgba(132, 186, 176, 0.45);
+}
+
+.vault__column--withdraw .rpg-button:hover:enabled {
+    color: rgb(196, 236, 228);
+    border-color: rgb(132, 186, 176);
+    background-color: rgb(24, 40, 38);
+}
+
+.vault__column--withdraw .rpg-button--primary {
+    color: rgb(196, 236, 228);
+    background-color: rgb(30, 56, 52);
+    border-color: rgb(132, 186, 176);
+}
+
+.vault__column--withdraw .rpg-button--primary:hover:enabled {
+    color: var(--stone);
+    background-color: rgb(132, 186, 176);
+    border-color: rgb(196, 236, 228);
 }
 
 /* ---- 下の帯 ---- */

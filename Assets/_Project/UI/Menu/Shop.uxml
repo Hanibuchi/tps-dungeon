@@ -50,31 +50,39 @@
 
                 <!-- 金庫：ゴールドを預ける・引き出す -->
                 <ui:VisualElement name="vault-page" class="vault">
+                    <!-- 上の段：手持ちと金庫。間の矢印で、預ける（→ 金庫へ）・引き出す（← 手持ちへ）の向きを見せる。 -->
                     <ui:VisualElement class="vault__purses">
                         <ui:VisualElement class="vault__purse">
                             <ui:Label text="手持ち" class="vault__caption rpg-bold" />
                             <ui:Label name="vault-hand" text="0 G" class="vault__amount rpg-deco-bold" />
-                            <ui:Label text="転生すると失う" class="vault__note" />
                         </ui:VisualElement>
-                        <ui:VisualElement class="vault__arrow" />
+                        <ui:VisualElement class="vault__flow">
+                            <ui:VisualElement class="vault__flow-row vault__flow-row--deposit">
+                                <ui:Label text="預ける" class="vault__flow-label rpg-bold" />
+                                <ui:Label text="→" class="vault__flow-arrow rpg-bold" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="vault__flow-row vault__flow-row--withdraw">
+                                <ui:Label text="←" class="vault__flow-arrow rpg-bold" />
+                                <ui:Label text="引き出す" class="vault__flow-label rpg-bold" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
                         <ui:VisualElement class="vault__purse vault__purse--safe">
                             <ui:Label text="金庫" class="vault__caption rpg-bold" />
                             <ui:Label name="vault-safe" text="0 G" class="vault__amount rpg-deco-bold" />
-                            <ui:Label text="転生しても残る" class="vault__note" />
                         </ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:VisualElement class="vault__rows">
-                        <ui:VisualElement class="vault__row">
-                            <ui:Label text="預ける" class="vault__row-label rpg-bold" />
-                            <ui:Button name="deposit-100" text="100 G" class="rpg-button rpg-button--small" />
-                            <ui:Button name="deposit-1000" text="1,000 G" class="rpg-button rpg-button--small" />
-                            <ui:Button name="deposit-all" text="全部" class="rpg-button rpg-button--small rpg-button--primary" />
+                    <!-- 下の段：お金の出どころの下にボタン。手持ちの下は金庫へ預ける（→）、金庫の下は手持ちへ引き出す（←）。 -->
+                    <ui:VisualElement class="vault__actions">
+                        <ui:VisualElement class="vault__column vault__column--deposit">
+                            <ui:Button name="deposit-100" text="100 G　→" class="rpg-button rpg-button--small vault__button" />
+                            <ui:Button name="deposit-1000" text="1,000 G　→" class="rpg-button rpg-button--small vault__button" />
+                            <ui:Button name="deposit-all" text="全部　→" class="rpg-button rpg-button--small rpg-button--primary vault__button" />
                         </ui:VisualElement>
-                        <ui:VisualElement class="vault__row">
-                            <ui:Label text="引き出す" class="vault__row-label rpg-bold" />
-                            <ui:Button name="withdraw-100" text="100 G" class="rpg-button rpg-button--small" />
-                            <ui:Button name="withdraw-1000" text="1,000 G" class="rpg-button rpg-button--small" />
-                            <ui:Button name="withdraw-all" text="全部" class="rpg-button rpg-button--small rpg-button--primary" />
+                        <ui:VisualElement class="vault__gap" />
+                        <ui:VisualElement class="vault__column vault__column--withdraw">
+                            <ui:Button name="withdraw-100" text="←　100 G" class="rpg-button rpg-button--small vault__button" />
+                            <ui:Button name="withdraw-1000" text="←　1,000 G" class="rpg-button rpg-button--small vault__button" />
+                            <ui:Button name="withdraw-all" text="←　全部" class="rpg-button rpg-button--small rpg-button--primary vault__button" />
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>

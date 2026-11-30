@@ -162,6 +162,8 @@ namespace TpsDungeon.Menu.UI
         {
             var button = root.Q<Button>(name);
             if (button == null) return;
+            // 押したあとにフォーカスが残ると、選んだままの見た目（:focus）になるので、フォーカスを取らせない。
+            button.focusable = false;
             button.clicked += action;
             UiSoundHooks.Silence(button);
         }
