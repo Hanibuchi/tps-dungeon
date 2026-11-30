@@ -84,6 +84,9 @@ namespace TpsDungeon.Party
         /// <summary>シーンを移っている途中か（読み込みからスポーン地点へ並べ終えるまで）。</summary>
         public bool IsTraveling => traveling;
 
+        /// <summary>起動したときのセーブの戻しの途中か（タイトル画面を閉じるのを待っている間も含む）。戻し終えるか、階へ移り始めたら false。</summary>
+        public bool IsBooting => restoring;
+
         /// <summary>オートセーブ。店の画面が売り買いのあとに書かせる。</summary>
         public GameSave Save => save;
 
@@ -156,8 +159,8 @@ namespace TpsDungeon.Party
 
             if (bootedOnSurface && RunSaveStore.TryLoad(out bootSave))
             {
-                // 地上以外から再開するなら、地上がちらっと見えないよう暗転してから移る。
-                if (bootSave.wipePending || ResumeScene(bootSave) != null) yield return fade.FadeTo(1f, BootGate.TitleShown ? fadeOutSeconds : 0f);
+                // 地上以外から再開するなら、地上がちらっと見えないよう暗いまま移る（タイトル画面は暗転してから閉じる）。
+                if (bootSave.wipePending || ResumeScene(bootSave) != null) yield return fade.FadeTo(1f, 0f);
             }
 
             if (bootSave == null)
@@ -195,6 +198,45 @@ namespace TpsDungeon.Party
             }
             quietLeave = true;
             Travel(scene);
+        }
+
+        /// <summary>
+        /// タイトル画面へ戻る（一時停止の「タイトルに戻る」）。今の状態を書き、暗転してからパーティーごと消して地上を読み直す。
+        /// 読み直した地上ではタイトル画面がもう一度出る（<see cref="BootGate.TitleShown"/> を戻す）。
+        /// onBlack は暗くなりきってから、消す前に呼ぶ（止めていたゲームを戻すなど）。移っている途中・全滅の途中は何もせず false。
+        /// </summary>
+        /// <returns>始めたか（始めなかったら onBlack は呼ばない）。</returns>
+        public bool ReturnToTitle(Action onBlack = null)
+        {
+            if (traveling || restoring || IsWiping) return false;
+            StartCoroutine(ReturnToTitleRoutine(onBlack));
+            return true;
+        }
+
+        private IEnumerator ReturnToTitleRoutine(Action onBlack)
+        {
+            save.SaveNow();
+            PartyProgression.Current?.Save();
+            traveling = true;
+            SceneTravel.Traveling = true;
+            yield return fade.FadeTo(1f, fadeOutSeconds);
+            onBlack?.Invoke();
+
+            // 暗転の板だけ残し、読み直した地上が描かれるまで黒いままにする（パーティーと一緒にカメラも消えるので）。
+            GameObject blackout = fade.gameObject;
+            blackout.transform.SetParent(null, false);
+            DontDestroyOnLoad(blackout);
+            UnityEngine.Events.UnityAction<Scene, LoadSceneMode> onLoaded = null;
+            onLoaded = (_, _) =>
+            {
+                SceneManager.sceneLoaded -= onLoaded;
+                Destroy(blackout, 0.1f);
+            };
+            SceneManager.sceneLoaded += onLoaded;
+
+            BootGate.TitleShown = false;
+            Destroy(gameObject);
+            SceneManager.LoadScene(SceneTravel.SurfaceScene);
         }
 
         /// <summary>セーブの居場所が地上以外で、読み込めるシーンならその名前。地上か、読み込めなければ null。</summary>
@@ -280,7 +322,7 @@ namespace TpsDungeon.Party
             {
                 // 起動してセーブの居場所へ移るときは鳴らさない。
                 if (travelSound != null && !quietLeave) GameAudio.Instance?.PlaySe(travelSound, travelSoundVolume);
-                if (fade != null) yield return fade.FadeTo(1f, BootGate.TitleShown ? fadeOutSeconds : 0f);
+                if (fade != null) yield return fade.FadeTo(1f, fadeOutSeconds);
             }
             quietLeave = false;
             if (wipe != null) wipe.Restore();

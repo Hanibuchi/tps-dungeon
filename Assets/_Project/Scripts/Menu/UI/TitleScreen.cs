@@ -9,18 +9,20 @@ using TpsDungeon.UiKit;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.Serialization;
 using UnityEngine.UIElements;
 using Cursor = UnityEngine.Cursor;
 
 namespace TpsDungeon.Menu.UI
 {
     /// <summary>
-    /// 起動したときのタイトル画面。地上（Surface）に置き、1 起動に 1 回だけ出す（地上へ戻ってきたときや、はじめからやり直して読み直したときは出さない）。
-    /// - 出している間はセーブの読み込みを待たせ（<see cref="BootGate"/>）、入力を UI のマップにしてカーソルを出し、ほかの画面（HUD など）を隠す。
-    ///   背景は <see cref="TitleOrbitCamera"/>（地上の城を上空から回って撮る）。
+    /// 起動したときのタイトル画面。地上（Surface）に置き、起動時と一時停止の「タイトルに戻る」のあとに出す（ふつうに地上へ戻ってきたときは出さない）。
+    /// - 出している間はセーブの読み込みを待たせ（<see cref="BootGate"/>）、入力を UI のマップにしてカーソルを出し、ほかの画面（HUD など）とパーティーを隠す。
+    ///   背景は <see cref="TitleCamera"/>（地上の城を正面の上空から撮る）。
     /// - はじめる：セーブが無ければそのまま始める。あれば確かめてから全部消し、パーティーごと地上を読み直して最初から。
-    /// - 続きから：セーブがあるときだけ押せる。閉じて今までどおりセーブから戻す（階にいたなら暗転してそこへ）。
+    /// - 続きから：セーブがあるときだけ押せる。閉じて今までどおりセーブから戻す（階にいたなら暗いままそこへ）。
     /// - 設定：一時停止と同じ設定画面（<see cref="SettingsScreen"/>）。
+    /// 閉じるときは暗転し、その裏でカメラの切り替え（ブレンドなし）・HUD とパーティーの表示・セーブの戻しを済ませてから明ける。
     /// Title.uxml を差した UIDocument と同じ物に付ける。
     /// </summary>
     [DisallowMultipleComponent]
@@ -28,8 +30,8 @@ namespace TpsDungeon.Menu.UI
     [AddComponentMenu("TPS Dungeon/Title Screen")]
     public sealed class TitleScreen : MonoBehaviour
     {
-        [SerializeField, Tooltip("背景を撮るカメラ。")]
-        private TitleOrbitCamera orbit;
+        [SerializeField, FormerlySerializedAs("orbit"), Tooltip("背景を撮るカメラ。")]
+        private TitleCamera titleCamera;
 
         [SerializeField, Tooltip("入力を受け取る PlayerInput。未設定ならシーンから探す。")]
         private PlayerInput playerInput;
@@ -49,6 +51,9 @@ namespace TpsDungeon.Menu.UI
         [SerializeField, Tooltip("タイトルの間に使うアクションマップ。")]
         private string menuMapName = "UI";
 
+        [SerializeField, Min(0f), Tooltip("暗転が明けてから、閉じきるまでに待つ秒数の上限（セーブの戻しが終わるのを待つ）。")]
+        private float bootWaitTimeout = 5f;
+
         private enum Page
         {
             Menu,
@@ -57,8 +62,12 @@ namespace TpsDungeon.Menu.UI
             Leaving,
         }
 
+        // 「はじめる」で読み直した地上では、メニューは出さずに暗転から明けるだけにする。
+        private static bool revealOnNextLoad;
+
         private UIDocument document;
         private VisualElement root;
+        private VisualElement stage;
         private VisualElement logo;
         private VisualElement menuPanel;
         private VisualElement menuItems;
@@ -72,14 +81,23 @@ namespace TpsDungeon.Menu.UI
         private InputAction cancelAction;
         private Page page = Page.Menu;
         private bool showing;
+        private bool revealOnly;
         private readonly List<(UIDocument Document, StyleFloat Opacity)> hiddenDocuments = new List<(UIDocument, StyleFloat)>();
+        private readonly List<Renderer> hiddenRenderers = new List<Renderer>();
 
         private void Awake()
         {
             document = GetComponent<UIDocument>();
             if (BootGate.TitleShown)
             {
-                // 地上へ戻ってきた・読み直した。もう出さない。
+                if (revealOnNextLoad)
+                {
+                    revealOnNextLoad = false;
+                    revealOnly = true;
+                    return;
+                }
+
+                // ふつうに地上へ戻ってきた。もう出さない。
                 gameObject.SetActive(false);
                 return;
             }
@@ -92,10 +110,11 @@ namespace TpsDungeon.Menu.UI
 
         private void OnEnable()
         {
-            if (!showing) return;
+            if (!showing && !revealOnly) return;
             root = document.rootVisualElement;
             if (root == null) return;
 
+            stage = root.Q<VisualElement>("title-stage");
             logo = root.Q<VisualElement>("title-logo");
             menuPanel = root.Q<VisualElement>("menu-panel");
             menuItems = root.Q<VisualElement>("menu-items");
@@ -105,6 +124,19 @@ namespace TpsDungeon.Menu.UI
             blackout = root.Q<VisualElement>("blackout");
             newGameButton = root.Q<Button>("new-game-button");
             continueButton = root.Q<Button>("continue-button");
+
+            UiTransitions.HideImmediately(scrim);
+            UiTransitions.HideImmediately(confirmPanel);
+            UiTransitions.HideImmediately(settingsPanel);
+            // 黒から明けて始める（タイトルに戻ってきた暗転・はじめからの読み直しから続けて）。
+            blackout.style.display = DisplayStyle.Flex;
+            blackout.AddToClassList(UiTransitions.ShownClass);
+
+            if (revealOnly)
+            {
+                stage.style.display = DisplayStyle.None;
+                return;
+            }
 
             if (newGameButton != null) newGameButton.clicked += OnNewGame;
             if (continueButton != null) continueButton.clicked += OnContinue;
@@ -118,10 +150,11 @@ namespace TpsDungeon.Menu.UI
             UiSoundHooks.Silence(confirmCancel);
             UiSoundHooks.Attach(root);
 
-            UiTransitions.HideImmediately(scrim);
-            UiTransitions.HideImmediately(confirmPanel);
-            UiTransitions.HideImmediately(settingsPanel);
-            UiTransitions.HideImmediately(blackout);
+            // 選んでいる表示（フォーカス）をポインタに付いてこさせる。ホバーとフォーカスが別の項目に分かれて 2 つ光らないように。
+            root.Query<Button>().ForEach(button => button.RegisterCallback<PointerEnterEvent>(_ =>
+            {
+                if (button.enabledInHierarchy) button.Focus();
+            }));
         }
 
         private void OnDisable()
@@ -130,11 +163,16 @@ namespace TpsDungeon.Menu.UI
             if (showing) BootGate.Held = false;
             settings?.Dispose();
             settings = null;
-            if (root != null) UiSoundHooks.Detach(root);
+            if (root != null && !revealOnly) UiSoundHooks.Detach(root);
         }
 
         private void Start()
         {
+            if (revealOnly)
+            {
+                StartCoroutine(Reveal());
+                return;
+            }
             if (!showing) return;
 
             if (playerInput == null) playerInput = FindAnyObjectByType<PlayerInput>();
@@ -148,8 +186,10 @@ namespace TpsDungeon.Menu.UI
 
             HoldGameplayInput();
             HideOtherDocuments();
-            if (orbit != null) orbit.Show();
+            HideParty();
+            if (titleCamera != null) titleCamera.Show();
 
+            UiTransitions.Hide(blackout);
             UiTransitions.Show(logo);
             UiTransitions.Show(menuPanel);
             UiTransitions.Stagger(menuItems, 90, 500);
@@ -173,39 +213,42 @@ namespace TpsDungeon.Menu.UI
 
         private void LateUpdate()
         {
+            if (!showing || page == Page.Leaving) return;
             // Starter Assets はウィンドウにフォーカスが戻るとカーソルを固定し直すので、出している間は外し続ける。
-            if (showing && page != Page.Leaving && Cursor.lockState != CursorLockMode.None) UnlockCursor();
+            if (Cursor.lockState != CursorLockMode.None) UnlockCursor();
+            // 出したあとに持たせた武器なども消す。
+            HideParty();
         }
 
         private void OnNewGame()
         {
             if (page != Page.Menu) return;
             if (SaveSlot.Exists) ShowConfirm();
-            else Leave();
+            else StartCoroutine(Leave());
         }
 
         private void OnContinue()
         {
             if (page != Page.Menu || !SaveSlot.Exists) return;
-            Leave();
+            StartCoroutine(Leave());
         }
 
         private void OnConfirmNewGame()
         {
             if (page != Page.Confirm) return;
-            page = Page.Leaving;
-            GameAudio.Instance?.PlayUi(UiSound.Close);
             StartCoroutine(RestartFresh());
         }
 
         /// <summary>
         /// セーブを全部消して、パーティーごと地上を読み直す。読み込み済みのレベルや持ち物を捨てるため。
         /// パーティー（GameFlow の子）を先に消してから消す（消したあとにフォーカスを失った知らせで古い値を書き戻さないように）。
+        /// 読み直した地上ではメニューを出さず、暗転から明けるだけ。
         /// </summary>
         private IEnumerator RestartFresh()
         {
-            UiTransitions.Show(blackout);
-            yield return new WaitForSecondsRealtime(UiTransitions.LongestTransitionMs(blackout) / 1000f + 0.05f);
+            page = Page.Leaving;
+            GameAudio.Instance?.PlayUi(UiSound.Close);
+            yield return FadeToBlack();
 
             if (GameFlow.Instance != null) Destroy(GameFlow.Instance.gameObject);
             yield return null;
@@ -213,27 +256,68 @@ namespace TpsDungeon.Menu.UI
             SaveSlot.DeleteAll();
             showing = false;
             BootGate.Held = false;
+            revealOnNextLoad = true;
             SceneManager.LoadScene(gameObject.scene.name);
         }
 
-        /// <summary>閉じてゲームを始める（セーブがあれば戻す）。</summary>
-        private void Leave()
+        /// <summary>
+        /// 閉じてゲームを始める（セーブがあれば戻す）。暗転してから、その裏でカメラ・HUD・パーティー・入力を戻し、セーブの戻しを待つ。
+        /// 階へ移るなら GameFlow の暗転が黒いまま引き継ぐ。地上で始めるならここで明ける。
+        /// </summary>
+        private IEnumerator Leave()
         {
             page = Page.Leaving;
             GameAudio.Instance?.PlayUi(UiSound.Close);
             UiTransitions.ClearStagger(menuItems);
-            root.AddToClassList("is-leaving");
-            if (orbit != null) orbit.Hide();
-            ReleaseGameplayInput();
+            yield return FadeToBlack();
+
+            stage.style.display = DisplayStyle.None;
+            if (titleCamera != null) titleCamera.Hide();
+            ShowParty();
             RestoreOtherDocuments();
+            ReleaseGameplayInput();
             BootGate.Held = false;
 
-            root.schedule.Execute(() =>
+            // セーブを戻し終える（階へ移るなら移り始める）まで黒いまま待つ。
+            float until = Time.unscaledTime + bootWaitTimeout;
+            GameFlow flow = GameFlow.Instance;
+            while (flow != null && flow.IsBooting && Time.unscaledTime < until) yield return null;
+            // カメラの切り替えが描かれるまで 1 コマ待つ。
+            yield return null;
+            showing = false;
+
+            if (flow != null && flow.IsTraveling)
             {
-                root.style.display = DisplayStyle.None;
-                showing = false;
-                enabled = false;
-            }).StartingIn(UiTransitions.LongestTransitionMs(root) + 20);
+                // GameFlow の暗転が黒いので、こちらは黙って消える。
+                Close();
+                yield break;
+            }
+
+            UiTransitions.Hide(blackout, Close);
+        }
+
+        /// <summary>はじめからやり直して読み直した地上で、暗転から明ける。</summary>
+        private IEnumerator Reveal()
+        {
+            // GameFlow がパーティーを並べ終えるまで待つ。
+            yield return null;
+            GameFlow flow = GameFlow.Instance;
+            float until = Time.unscaledTime + bootWaitTimeout;
+            while (flow != null && flow.IsBooting && Time.unscaledTime < until) yield return null;
+            yield return null;
+            UiTransitions.Hide(blackout, Close);
+        }
+
+        private IEnumerator FadeToBlack()
+        {
+            UiTransitions.Show(blackout);
+            yield return new WaitForSecondsRealtime(UiTransitions.LongestTransitionMs(blackout) / 1000f + 0.05f);
+        }
+
+        private void Close()
+        {
+            if (root != null) root.style.display = DisplayStyle.None;
+            enabled = false;
         }
 
         private void ShowMenu()
@@ -324,10 +408,38 @@ namespace TpsDungeon.Menu.UI
             hiddenDocuments.Clear();
         }
 
+        /// <summary>
+        /// パーティー一行（GameFlow の子）の見える物を消す。城の正面に立っていて背景に写るので。閉じるときに戻す。
+        /// あとから持たせた武器なども消すよう、出している間は毎フレーム呼ぶ（消した物は覚えておき、足していく）。
+        /// </summary>
+        private void HideParty()
+        {
+            GameFlow flow = GameFlow.Instance;
+            if (flow == null) return;
+            foreach (Renderer renderer in flow.GetComponentsInChildren<Renderer>())
+            {
+                if (!renderer.enabled) continue;
+                renderer.enabled = false;
+                hiddenRenderers.Add(renderer);
+            }
+        }
+
+        private void ShowParty()
+        {
+            foreach (Renderer renderer in hiddenRenderers)
+            {
+                if (renderer != null) renderer.enabled = true;
+            }
+            hiddenRenderers.Clear();
+        }
+
         private static void UnlockCursor()
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => revealOnNextLoad = false;
     }
 }

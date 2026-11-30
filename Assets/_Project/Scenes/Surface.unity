@@ -201157,13 +201157,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 699f7ba9c016b4992b9321770653a357, type: 3}
   m_Name: 
   m_EditorClassIdentifier: TpsDungeon.Menu::TpsDungeon.Menu.UI.TitleScreen
-  orbit: {fileID: 1841166828}
+  titleCamera: {fileID: 1841166828}
   playerInput: {fileID: 0}
   controls: {fileID: 0}
   previewClip: {fileID: 8300000, guid: f73b4c70b81d3481a828dd1251e54e98, type: 3}
   cancelActionName: UI/Cancel
   gameplayMapName: Player
   menuMapName: UI
+  bootWaitTimeout: 5
 --- !u!114 &1707182576
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -222073,12 +222074,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.TitleOrbitCamera
   target: {fileID: 1119466555}
+  viewAngle: 180
   radius: 300
   height: 10
   lookHeightOffset: -80
   framingYaw: -10
-  secondsPerTurn: 150
-  startAngle: 200
   fieldOfView: 40
   mouseYaw: 4
   mousePitch: 2.5
@@ -222088,7 +222088,6 @@ MonoBehaviour:
   blurRadius: 1
   blurHighQuality: 1
   priority: 50
-  blurFadeSeconds: 0.6
 --- !u!114 &1841166829
 MonoBehaviour:
   m_ObjectHideFlags: 0

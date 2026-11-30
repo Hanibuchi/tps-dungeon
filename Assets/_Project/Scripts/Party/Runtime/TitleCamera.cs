@@ -7,21 +7,24 @@ using UnityEngine.Rendering.Universal;
 namespace TpsDungeon.Party
 {
     /// <summary>
-    /// タイトル画面の背景のカメラ。差した物（地上の城）を上空から見下ろし、そちらを向いたまま水平にゆっくり周りを回る。
+    /// タイトル画面の背景のカメラ。差した物（地上の城）を正面の上空から見下ろす。動かない。
     /// - マウスの画面上の位置に合わせて、向きが少しだけずれる（中央からのずれ −1〜1 × 角度）。
     /// - 城より奥を少しぼかす（自前の Global Volume の Depth of Field、Gaussian）。地上ではカメラの post-processing が切れているので、出している間だけ入れる。
-    /// - <see cref="Show"/> で優先度の高い CinemachineCamera に切り替え、<see cref="Hide"/> で外すとパーティーのカメラへブレンドで移る。
-    /// 時間は unscaled で進める（止めていても回る）。CinemachineCamera と同じ物に付ける。
+    /// - <see cref="Show"/> で優先度の高い CinemachineCamera に切り替え、<see cref="Hide"/> でブレンドせずにパーティーのカメラへ切り替える（暗転の裏で呼ぶ）。
+    /// 時間は unscaled で進める。CinemachineCamera と同じ物に付ける。
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(CinemachineCamera))]
-    [AddComponentMenu("TPS Dungeon/Title Orbit Camera")]
-    public sealed class TitleOrbitCamera : MonoBehaviour
+    [AddComponentMenu("TPS Dungeon/Title Camera")]
+    public sealed class TitleCamera : MonoBehaviour
     {
-        [SerializeField, Tooltip("回る中心にする物（城）。子の Renderer をまとめた箱の中心を見る。")]
+        [SerializeField, Tooltip("映す物（城）。子の Renderer をまとめた箱の中心を見る。")]
         private Transform target;
 
-        [Header("回り方")]
+        [Header("置き場所")]
+        [SerializeField, Tooltip("中心から見てどの向きに置くか（度。0 は +Z 側、180 は -Z 側＝城の門の側）。")]
+        private float viewAngle = 180f;
+
         [SerializeField, Min(1f), Tooltip("中心からの水平の距離（m）。")]
         private float radius = 300f;
 
@@ -33,12 +36,6 @@ namespace TpsDungeon.Party
 
         [SerializeField, Range(-30f, 30f), Tooltip("見る向きを横へずらす角度（度）。負なら城が画面の右へ寄る（左のメニューと重ならないように）。")]
         private float framingYaw = -10f;
-
-        [SerializeField, Tooltip("1 周にかける秒数。負なら逆回り。")]
-        private float secondsPerTurn = 150f;
-
-        [SerializeField, Tooltip("始める向き（度。0 は中心の +Z 側）。")]
-        private float startAngle = 200f;
 
         [SerializeField, Range(10f, 90f), Tooltip("縦の画角（度）。")]
         private float fieldOfView = 40f;
@@ -70,25 +67,15 @@ namespace TpsDungeon.Party
         [SerializeField, Tooltip("出しているときの CinemachineCamera の優先度。パーティーのカメラより上に。")]
         private int priority = 50;
 
-        [SerializeField, Min(0f), Tooltip("外したとき、ぼかしを消すのにかける秒数。続きから階へ移るときの暗転（GameFlow の 0.75 秒）より短くする。" +
-            "消し終えてからカメラの post-processing を戻すので、長いと移った先の階の設定を地上の値で上書きしてしまう。")]
-        private float blurFadeSeconds = 0.6f;
-
         private CinemachineCamera vcam;
         private Volume volume;
         private VolumeProfile profile;
         private DepthOfField dof;
         private Vector3 center;
-        private float angle;
         private Vector2 mouse;
         private bool shown;
-        private float volumeFadeFrom;
-        private float volumeFadeStarted = -1f;
         private UniversalAdditionalCameraData postTarget;
         private bool postPrevious;
-
-        /// <summary>出しているか。</summary>
-        public bool IsShown => shown;
 
         private void Awake()
         {
@@ -123,53 +110,41 @@ namespace TpsDungeon.Party
             if (shown) return;
             shown = true;
             center = TargetCenter();
-            angle = startAngle;
             mouse = MouseOffset();
 
             vcam.Lens.FieldOfView = fieldOfView;
             vcam.Priority = priority;
             vcam.enabled = true;
             Place();
-            vcam.PreviousStateIsValid = false;
+            CutAll();
 
-            volumeFadeStarted = -1f;
             volume.weight = 1f;
             EnablePostProcessing();
         }
 
-        /// <summary>このカメラを外す。パーティーのカメラへブレンドで移り、ぼかしはゆっくり消える。</summary>
+        /// <summary>このカメラを外し、ブレンドせずにパーティーのカメラへ切り替える。ぼかしも消す。</summary>
         public void Hide()
         {
             if (!shown) return;
             shown = false;
             vcam.enabled = false;
-            volumeFadeFrom = volume.weight;
-            volumeFadeStarted = Time.unscaledTime;
+            CutAll();
+            volume.weight = 0f;
+            RestorePostProcessing();
         }
 
         private void LateUpdate()
         {
-            if (shown)
-            {
-                if (secondsPerTurn != 0f) angle += 360f / secondsPerTurn * Time.unscaledDeltaTime;
-                float k = 1f - Mathf.Exp(-mouseFollow * Time.unscaledDeltaTime);
-                mouse = Vector2.Lerp(mouse, MouseOffset(), k);
-                Place();
-                return;
-            }
-
-            if (volumeFadeStarted < 0f) return;
-            float t = blurFadeSeconds > 0f ? (Time.unscaledTime - volumeFadeStarted) / blurFadeSeconds : 1f;
-            volume.weight = Mathf.Lerp(volumeFadeFrom, 0f, Mathf.SmoothStep(0f, 1f, t));
-            if (t < 1f) return;
-            volumeFadeStarted = -1f;
-            RestorePostProcessing();
+            if (!shown) return;
+            float k = 1f - Mathf.Exp(-mouseFollow * Time.unscaledDeltaTime);
+            mouse = Vector2.Lerp(mouse, MouseOffset(), k);
+            Place();
         }
 
-        /// <summary>今の角度の位置に置き、中心（とマウスのずれ）の方を向かせる。ぼかしの距離も合わせる。</summary>
+        /// <summary>中心の正面の上空に置き、中心（とマウスのずれ）の方を向かせる。ぼかしの距離も合わせる。</summary>
         private void Place()
         {
-            float rad = angle * Mathf.Deg2Rad;
+            float rad = viewAngle * Mathf.Deg2Rad;
             Vector3 position = center + new Vector3(Mathf.Sin(rad) * radius, height, Mathf.Cos(rad) * radius);
             Vector3 lookAt = center + Vector3.up * lookHeightOffset;
             Quaternion look = Quaternion.LookRotation(lookAt - position, Vector3.up);
@@ -181,6 +156,12 @@ namespace TpsDungeon.Party
             dof.gaussianEnd.Override(distance + blurStartBeyond + blurFalloff);
             dof.gaussianMaxRadius.Override(blurRadius);
             dof.highQualitySampling.Override(blurHighQuality);
+        }
+
+        /// <summary>次のフレームはブレンドせずに今の一番のカメラへ切り替える。</summary>
+        private static void CutAll()
+        {
+            foreach (CinemachineBrain brain in FindObjectsByType<CinemachineBrain>(FindObjectsSortMode.None)) brain.ResetState();
         }
 
         /// <summary>マウスの画面上の位置の、中央からのずれ（−1〜1）。マウスが無ければ 0。</summary>

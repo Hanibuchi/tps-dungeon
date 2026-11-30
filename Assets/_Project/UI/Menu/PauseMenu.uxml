@@ -31,7 +31,7 @@
                     </ui:Button>
                     <ui:Button name="quit-button" class="menu-item">
                         <ui:VisualElement class="menu-item__cursor" />
-                        <ui:Label text="冒険をやめる" class="menu-item__label rpg-bold" />
+                        <ui:Label text="タイトルに戻る" class="menu-item__label rpg-bold" />
                         <ui:VisualElement class="menu-item__underline" />
                     </ui:Button>
                 </ui:VisualElement>
