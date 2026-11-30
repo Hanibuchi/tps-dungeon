@@ -496,7 +496,7 @@ namespace TpsDungeon.Map.Runtime
         }
 
         /// <summary>
-        /// 入口には下の階への下り階段、出口には上の階への上り階段、店の部屋にはその種類の店（武器屋・倉庫兼銀行・ガチャ）を、それぞれの部屋の FeatureCell に置く。
+        /// 入口には下の階への下り階段、出口には上の階への上り階段を部屋の FeatureCell に、店の部屋にはその種類の店（武器屋・倉庫兼銀行・ガチャ）を部屋の真ん中に置く。
         /// 店は階段と同じく、正面（ローカル -Z）を開いているドアの方へ向ける。
         /// ショートカットの部屋があれば、そのセルに井戸を置き、地上から登ってきたパーティーのスポーン地点（PlayerSpawnPoint.Shortcut）も置く。
         /// 置いた物が FloorFeature を持っていれば、そのセルの床・天井・土台をそれに合わせる。
@@ -561,7 +561,9 @@ namespace TpsDungeon.Map.Runtime
                         Debug.LogWarning($"{label}: {room} の階段を部屋の回転 {room.Rotation} でなくドアの向き {rotation} に合わせた（seed {layout.Seed}）", this);
                     }
                 }
-                marker.transform.SetLocalPositionAndRotation(CellCenter(room.FeatureCell), Quaternion.Euler(0f, 90f * rotation, 0f));
+                // 店は部屋（2x2 など）の真ん中に置く。階段・目印は FeatureCell の真ん中。
+                Vector3 at = faceDoor ? RoomCenter(room) : CellCenter(room.FeatureCell);
+                marker.transform.SetLocalPositionAndRotation(at, Quaternion.Euler(0f, 90f * rotation, 0f));
 
                 if (marker.TryGetComponent(out FloorFeature feature))
                 {
@@ -694,6 +696,10 @@ namespace TpsDungeon.Map.Runtime
 
         public Vector3 CellCenter(GridPos cell) =>
             new Vector3((cell.X + 0.5f) * cellSize, 0f, (cell.Y + 0.5f) * cellSize);
+
+        /// <summary>部屋の床の真ん中（幅・奥行きが偶数のセル数ならセルの角）。</summary>
+        public Vector3 RoomCenter(RoomInstance room) =>
+            new Vector3((room.Bounds.X + room.Bounds.Width * 0.5f) * cellSize, 0f, (room.Bounds.Y + room.Bounds.Height * 0.5f) * cellSize);
 
         /// <summary>cell と dir 側の隣セルが接する境界の中点。</summary>
         public Vector3 BoundaryCenter(GridPos cell, Direction dir)

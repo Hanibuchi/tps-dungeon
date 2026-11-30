@@ -322,7 +322,7 @@ namespace TpsDungeon.Map.Tests
                 FloorGenerationFixture.Template("Room_1x2", 1, 2, RoomTag.Normal, true, 8f, 2),
                 FloorGenerationFixture.Template("Room_2x4", 2, 4, RoomTag.Normal, true, 2f, 6),
                 FloorGenerationFixture.Template("Room_4x8", 4, 8, RoomTag.Normal, true, 0.25f, 8),
-                FloorGenerationFixture.Template("Room_Shop", 1, 1, RoomTag.Shop, true, 0.2f),
+                FloorGenerationFixture.Template("Room_Shop", 2, 2, RoomTag.Shop, true, 0.2f),
                 new RoomTemplateData("Room_Stair", 1, 1, RoomTag.Stair, true, 0.2f,
                     RoomTemplateFactory.CreateSocketsOnSide(1, 1, Direction.South)),
                 new RoomTemplateData("Room_Shortcut", 1, 1, RoomTag.Shortcut, true, 0.2f,
