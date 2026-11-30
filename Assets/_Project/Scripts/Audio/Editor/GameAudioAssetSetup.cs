@@ -54,6 +54,8 @@ namespace TpsDungeon.Audio.Editor
             ("soulSpend", "決定ボタンを押す42.mp3"),
             // 持ち越しの画面
             ("carryLost", "キャンセル9.mp3"),
+            // 店の画面
+            ("coin", "../Shop/お金を落とす2.mp3"),
         };
 
         [MenuItem("Tools/TPS Dungeon/音/音の設定とプレハブを作る", false, 601)]

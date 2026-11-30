@@ -5,6 +5,7 @@ using TpsDungeon.Interaction;
 using TpsDungeon.Items;
 using TpsDungeon.Party;
 using TpsDungeon.Player;
+using TpsDungeon.Progression;
 using TpsDungeon.UiKit;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -148,6 +149,16 @@ namespace TpsDungeon.Menu.UI
         private InputAction dropAction;
 
         private PartyGroup party;
+        private Label goldLabel;
+
+        // 倉庫の箱から開いたとき（OpenStorage）だけ、倉庫の列（BankStore の枠）を足す。
+        private const string StoragePanelClass = "inventory--storage";
+        private bool storageMode;
+        private VisualElement storageGrid;
+        private Label storageCount;
+        private Label headingCaption;
+        private Label headingTitle;
+        private Inventory watchedStorage;
         private PlayerInventory soloInventory;
 
         private int openedFrame = -1;
@@ -206,6 +217,11 @@ namespace TpsDungeon.Menu.UI
             detailsTitle = root.Q<Label>("details-title");
             detailsBody = root.Q<Label>("details-body");
             hint = root.Q<Label>("hint");
+            goldLabel = root.Q<Label>("gold");
+            storageGrid = root.Q<VisualElement>("storage-grid");
+            storageCount = root.Q<Label>("storage-count");
+            headingCaption = root.Q<Label>("inventory-caption");
+            headingTitle = root.Q<Label>("inventory-title");
             ghost = root.Q<VisualElement>("drag-ghost");
 
             root.RegisterCallback<PointerMoveEvent>(OnPointerMove);
@@ -213,6 +229,7 @@ namespace TpsDungeon.Menu.UI
             root.RegisterCallback<PointerCaptureOutEvent>(OnPointerCaptureOut);
 
             PartyRoster.Changed += OnRosterChanged;
+            ShopCounter.Opened += OnCounterOpened;
 
             UiTransitions.HideImmediately(scrim);
             UiTransitions.HideImmediately(panel);
@@ -225,6 +242,7 @@ namespace TpsDungeon.Menu.UI
             if (IsOpen) Close();
 
             PartyRoster.Changed -= OnRosterChanged;
+            ShopCounter.Opened -= OnCounterOpened;
             Unbind();
 
             if (root != null)
@@ -308,7 +326,7 @@ namespace TpsDungeon.Menu.UI
             Play(UiSound.Open);
         }
 
-        /// <summary>インベントリを閉じてゲームに戻る。</summary>
+        /// <summary>インベントリを閉じてゲームに戻る。倉庫を開いていたら、倉庫とラン中の状態を書く。</summary>
         public void Close()
         {
             if (!IsOpen) return;
@@ -321,6 +339,65 @@ namespace TpsDungeon.Menu.UI
             UiTransitions.Hide(scrim);
             Pauser.Resume();
             Play(UiSound.Close);
+            if (storageMode) EndStorage();
+        }
+
+        private void OnCounterOpened(ShopCounter counter)
+        {
+            if (counter != null && counter.Kind == ShopKind.Storage) OpenStorage();
+        }
+
+        /// <summary>
+        /// 倉庫の箱を調べたとき。インベントリに倉庫の列（<see cref="BankStore"/> の枠）を足して開く。
+        /// 枠どうしはドラッグで、{Shift}＋クリックで倉庫と手持ち・バッグの間を移せる。閉じたら倉庫を書く（転生しても残る）。
+        /// </summary>
+        public void OpenStorage()
+        {
+            if (IsOpen) return;
+            BankStore.EnsureCapacity(MetaUpgrades.BankSlots);
+            storageMode = true;
+            watchedStorage = BankStore.Items;
+            watchedStorage.Changed += OnStorageChanged;
+            panel?.AddToClassList(StoragePanelClass);
+            SetHeading("— STORAGE —", "倉庫");
+            Open();
+            if (!IsOpen) EndStorage();
+        }
+
+        private void EndStorage()
+        {
+            storageMode = false;
+            if (watchedStorage != null) watchedStorage.Changed -= OnStorageChanged;
+            watchedStorage = null;
+            panel?.RemoveFromClassList(StoragePanelClass);
+            SetHeading("— INVENTORY —", "インベントリ");
+            BankStore.Save();
+            GameSave save = GameFlow.Instance != null ? GameFlow.Instance.Save : null;
+            if (save != null) save.SaveNow();
+        }
+
+        private void SetHeading(string caption, string title)
+        {
+            if (headingCaption != null) headingCaption.text = caption;
+            if (headingTitle != null) headingTitle.text = title;
+        }
+
+        private void OnStorageChanged(Inventory _)
+        {
+            RefreshSlots();
+            RefreshStorageCount();
+            RefreshDetails();
+        }
+
+        private void RefreshStorageCount()
+        {
+            if (storageCount == null || watchedStorage == null) return;
+            int used = 0;
+            for (int i = 0; i < watchedStorage.Count; i++)
+            {
+                if (watchedStorage[i] != null) used++;
+            }
+            storageCount.text = $"{used} / {watchedStorage.Count}";
         }
 
         // ---- 見せる相手 ----------------------------------------------------
@@ -376,7 +453,8 @@ namespace TpsDungeon.Menu.UI
         private void OnItemsChanged(PlayerInventory _)
         {
             Inventory bag = Bag;
-            int expected = (bag != null ? bag.Count : 0) + cards.Count * PlayerHotbar.SlotCount;
+            int expected = (bag != null ? bag.Count : 0) + cards.Count * PlayerHotbar.SlotCount
+                           + (storageMode && watchedStorage != null ? watchedStorage.Count : 0);
             if (expected != slots.Count) Rebuild();
             else RefreshSlots();
             RefreshDetails();
@@ -408,9 +486,11 @@ namespace TpsDungeon.Menu.UI
             UnwatchCards();
             bagContainer.Clear();
             partyList.Clear();
+            storageGrid?.Clear();
             slots.Clear();
             slotRefs.Clear();
             cards.Clear();
+            if (goldLabel != null) goldLabel.text = party != null ? $"所持金 {party.Gold:N0} G" : string.Empty;
 
             Inventory bag = Bag;
             if (bag != null)
@@ -437,6 +517,12 @@ namespace TpsDungeon.Menu.UI
 
             // 列の数だけの幅にする。1 列で足りるときに 2 列目の空きを残さない（パネルは中央寄せなので、そのぶん詰まる）。
             partyList.style.width = ColumnCount(cards.Count) * CardColumnWidth;
+
+            if (storageMode && watchedStorage != null && storageGrid != null)
+            {
+                for (int i = 0; i < watchedStorage.Count; i++) storageGrid.Add(CreateSlot(new SlotRef(watchedStorage, i), null));
+                RefreshStorageCount();
+            }
 
             RefreshSlots();
             RefreshCards();
@@ -841,7 +927,7 @@ namespace TpsDungeon.Menu.UI
             {
                 if (QuickMove(slotRef))
                 {
-                    Play(slotRef.Items == Bag ? UiSound.ToHand : UiSound.ToBag);
+                    Play(storageMode ? UiSound.Place : slotRef.Items == Bag ? UiSound.ToHand : UiSound.ToBag);
                 }
                 else
                 {
@@ -855,10 +941,26 @@ namespace TpsDungeon.Menu.UI
             BeginDrag(index, e.pointerId, e.position);
         }
 
-        /// <summary>手持ちの物はバッグの空きへ、バッグの物は先頭の手持ちの空きへ移す。</summary>
+        /// <summary>
+        /// 手持ちの物はバッグの空きへ、バッグの物は先頭の手持ちの空きへ移す。
+        /// 倉庫を開いているときは、倉庫の物はバッグ（埋まっていれば先頭の手持ち）へ、手持ち・バッグの物は倉庫の空きへ移す。
+        /// </summary>
         private bool QuickMove(SlotRef slotRef)
         {
             Inventory bag = Bag;
+            if (storageMode && watchedStorage != null)
+            {
+                if (slotRef.Items == watchedStorage)
+                {
+                    Inventory target = InventoryTransfer.FirstEmpty(bag) >= 0 ? bag : LeadInventory != null ? LeadInventory.Inventory : null;
+                    int to = InventoryTransfer.FirstEmpty(target);
+                    return to >= 0 && InventoryTransfer.Move(watchedStorage, slotRef.Index, target, to);
+                }
+
+                int free = InventoryTransfer.FirstEmpty(watchedStorage);
+                return free >= 0 && InventoryTransfer.Move(slotRef.Items, slotRef.Index, watchedStorage, free);
+            }
+
             if (slotRef.Items == bag)
             {
                 PlayerInventory lead = LeadInventory;
@@ -966,7 +1068,9 @@ namespace TpsDungeon.Menu.UI
             }
             else if (outside)
             {
-                Play(LeadInventory != null && LeadInventory.Drop(source.Items, source.Index) ? UiSound.Discard : UiSound.Denied);
+                // 倉庫の物はその場に捨てない（店の中に落ちても拾い直しにくい）。
+                bool fromStorage = storageMode && source.Items == watchedStorage;
+                Play(!fromStorage && LeadInventory != null && LeadInventory.Drop(source.Items, source.Index) ? UiSound.Discard : UiSound.Denied);
             }
             else
             {
@@ -1068,6 +1172,7 @@ namespace TpsDungeon.Menu.UI
 
             SlotRef slotRef = slotRefs[hoverIndex];
             if (slotRef.Item == null) return;
+            if (storageMode && slotRef.Items == watchedStorage) return;
             if (LeadInventory != null && LeadInventory.Drop(slotRef.Items, slotRef.Index)) Play(UiSound.Discard);
         }
 
@@ -1170,11 +1275,16 @@ namespace TpsDungeon.Menu.UI
 
             if (quickMove)
             {
-                hint.text = QuickMoveHint(party != null);
+                hint.text = storageMode ? StorageQuickMoveHintText + "\n" + PartyHintText : QuickMoveHint(party != null);
                 return;
             }
 
             string scheme = playerInput != null ? playerInput.currentControlScheme : null;
+            if (storageMode)
+            {
+                hint.text = $"ドラッグで移動　{Key(quickMoveAction, scheme)}＋クリックで倉庫へ預ける・倉庫から出す　{Key(cancelAction, scheme)} で閉じる\n" + PartyHintText;
+                return;
+            }
             string text = HintText(Key(quickMoveAction, scheme), Key(dropAction, scheme), Key(toggleAction, scheme));
             hint.text = party != null ? text + "\n" + PartyHintText : text;
         }
@@ -1185,6 +1295,8 @@ namespace TpsDungeon.Menu.UI
         }
 
         public const string QuickMoveHintText = "クリックで移動";
+
+        public const string StorageQuickMoveHintText = "クリックで倉庫へ預ける・倉庫から出す";
 
         /// <summary>
         /// クイック移動キーを押している間の案内。仲間が居るときは札の案内の行を残して、普段と同じ 2 行にする

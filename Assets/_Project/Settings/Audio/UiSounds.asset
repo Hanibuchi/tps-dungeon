@@ -69,4 +69,7 @@ MonoBehaviour:
   carryLost:
     clip: {fileID: 8300000, guid: 9f66324837b094ca98daa2954ca56731, type: 3}
     volume: 0.8
+  coin:
+    clip: {fileID: 8300000, guid: 1fd488afd58a645058fd0784e4b3b02a, type: 3}
+    volume: 0.7
   minInterval: 0.04

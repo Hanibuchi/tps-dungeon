@@ -47,6 +47,15 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Afterlife.unity
     guid: dc831b9e5abac41c8a1b0b23bce76c00
+  - enabled: 1
+    path: Assets/_Project/Scenes/WeaponShop.unity
+    guid: 4d063e281d0a74808b4a8d81d41ec110
+  - enabled: 1
+    path: Assets/_Project/Scenes/Bank.unity
+    guid: 646d1e64492434020adb9f2474252649
+  - enabled: 1
+    path: Assets/_Project/Scenes/Gacha.unity
+    guid: 66a2d8d3f2ea849a8874e6e12fda6280
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
   m_UseUCBPForAssetBundles: 0

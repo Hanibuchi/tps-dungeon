@@ -83,6 +83,9 @@ namespace TpsDungeon.Party
         /// <summary>シーンを移っている途中か（読み込みからスポーン地点へ並べ終えるまで）。</summary>
         public bool IsTraveling => traveling;
 
+        /// <summary>オートセーブ。店の画面が売り買いのあとに書かせる。</summary>
+        public GameSave Save => save;
+
         /// <summary>全滅の演出の途中か（全員が倒れてから、死後の場所へ移る暗転まで）。この間はポーズやメニューを開かせない。</summary>
         public bool IsWiping => wiping || (wipe != null && wipe.IsPlaying);
 
@@ -330,6 +333,8 @@ namespace TpsDungeon.Party
 
             DisableSceneCameras(scene);
             EnsureFloorNavMesh(scene);
+            // 階へ入ったら、地上へ戻ったときの武器屋の品は並べ直す（店と地上を行き来しただけでは変えない）。
+            if (!SceneTravel.IsTown(scene.name)) WeaponShopStock.Invalidate();
             StartCoroutine(Arrive(scene));
         }
 

@@ -188,6 +188,8 @@ namespace TpsDungeon.Hud
             levelValue = root.Q<Label>("level-value");
             expRoot = root.Q<VisualElement>("exp");
             expFill = root.Q<VisualElement>("exp-fill");
+            goldValue = root.Q<Label>("gold-value");
+            shownGold = -1;
             levelUpPending = false;
             minimapFrame = root.Q<VisualElement>("minimap");
             mapOverlay = root.Q<VisualElement>("map-overlay");
@@ -316,6 +318,22 @@ namespace TpsDungeon.Hud
             RefreshHotbarItems();
         }
 
+        private Label goldValue;
+        private long shownGold = -1;
+
+        /// <summary>所持金（パーティーの手持ちのゴールド）を写す。変わった瞬間だけ光らせる（開いた直後は光らせない）。</summary>
+        private void RefreshGold()
+        {
+            if (goldValue == null) return;
+            TpsDungeon.Party.Party party = TpsDungeon.Party.Party.Current;
+            long gold = party != null ? party.Gold : 0;
+            if (gold == shownGold) return;
+            bool first = shownGold < 0;
+            shownGold = gold;
+            goldValue.text = $"{gold:N0} G";
+            if (!first) UiTransitions.Flash(goldValue, "gold__value--changed", 250);
+        }
+
         private void LateUpdate()
         {
             // シーンを移ってフロアが消えたら（パーティーは次のシーンへ持ち越す）、前の階の地図を捨てて探し直す。
@@ -328,6 +346,7 @@ namespace TpsDungeon.Hud
                 BindFloor(FindAnyObjectByType<FloorBootstrap>());
             }
             BindSurfaceMap();
+            RefreshGold();
             RefreshFloor();
             UpdateMinimap();
             RefreshCooldown();

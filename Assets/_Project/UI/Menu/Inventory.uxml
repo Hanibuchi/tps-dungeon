@@ -7,8 +7,8 @@
             <ui:VisualElement name="inventory-panel" class="rpg-panel inventory">
                 <kit:OrnateFrame crest="true" />
                 <ui:VisualElement class="rpg-heading">
-                    <ui:Label text="— INVENTORY —" class="rpg-heading__caption rpg-deco" />
-                    <ui:Label text="インベントリ" class="rpg-heading__title rpg-bold" />
+                    <ui:Label name="inventory-caption" text="— INVENTORY —" class="rpg-heading__caption rpg-deco" />
+                    <ui:Label name="inventory-title" text="インベントリ" class="rpg-heading__title rpg-bold" />
                     <ui:VisualElement class="rpg-rule">
                         <ui:VisualElement class="rpg-rule__line" />
                         <ui:VisualElement class="rpg-rule__gem" />
@@ -24,7 +24,19 @@
 
                     <ui:VisualElement class="inventory__slots">
                         <ui:Label text="バッグ" class="inventory__caption rpg-bold" />
-                        <ui:VisualElement name="bag" class="inventory__bag" />
+                        <ui:ScrollView name="bag-scroll" vertical-scroller-visibility="Auto" horizontal-scroller-visibility="Hidden" class="inventory__scroll inventory__bag-scroll">
+                            <ui:VisualElement name="bag" class="inventory__bag" />
+                        </ui:ScrollView>
+                        <ui:Label name="gold" text="" class="inventory__gold rpg-deco-bold" />
+                    </ui:VisualElement>
+
+                    <!-- 倉庫の箱から開いたときだけ出す列（BankStore の枠） -->
+                    <ui:VisualElement name="storage" class="inventory__slots inventory__storage">
+                        <ui:Label text="倉 庫" class="inventory__caption rpg-bold" />
+                        <ui:ScrollView name="storage-scroll" vertical-scroller-visibility="Auto" horizontal-scroller-visibility="Hidden" class="inventory__scroll inventory__storage-scroll">
+                            <ui:VisualElement name="storage-grid" class="inventory__bag inventory__storage-grid" />
+                        </ui:ScrollView>
+                        <ui:Label name="storage-count" text="" class="inventory__gold inventory__storage-count rpg-deco-bold" />
                     </ui:VisualElement>
 
                     <ui:VisualElement name="details" class="item-details inventory__details">

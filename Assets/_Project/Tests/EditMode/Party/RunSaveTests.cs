@@ -63,6 +63,38 @@ namespace TpsDungeon.Party.Tests
         }
 
         [Test]
+        public void 手持ちのゴールドと武器屋の品も戻る()
+        {
+            var data = new RunSaveData { scene = TpsDungeon.Map.Runtime.SceneTravel.WeaponShopScene, gold = 4321, shopStocked = true };
+            data.shopStock.Add(new ItemSaveData { id = "sword" });
+            Assert.IsTrue(RunSaveStore.TryFromJson(RunSaveStore.ToJson(data), out RunSaveData back));
+            Assert.AreEqual(4321, back.gold);
+            Assert.IsTrue(back.shopStocked);
+            Assert.AreEqual("sword", back.shopStock[0].id);
+        }
+
+        [Test]
+        public void 古いセーブはゴールド0で品は並べ直す()
+        {
+            Assert.IsTrue(RunSaveStore.TryFromJson("{\"version\":1,\"scene\":\"Surface\"}", out RunSaveData back));
+            Assert.AreEqual(0, back.gold);
+            Assert.IsFalse(back.shopStocked);
+            Assert.IsNotNull(back.shopStock);
+        }
+
+        [Test]
+        public void 店の中は町として扱い階ではない()
+        {
+            foreach (string scene in new[] { "Surface", "Afterlife", "WeaponShop", "Bank", "Gacha" })
+            {
+                Assert.IsTrue(TpsDungeon.Map.Runtime.SceneTravel.IsTown(scene), scene);
+            }
+            Assert.IsFalse(TpsDungeon.Map.Runtime.SceneTravel.IsTown("L1_Random"));
+            Assert.IsTrue(TpsDungeon.Map.Runtime.SceneTravel.IsShop("Bank"));
+            Assert.IsFalse(TpsDungeon.Map.Runtime.SceneTravel.IsShop("Surface"));
+        }
+
+        [Test]
         public void 階に居なければFloorはnull()
         {
             var data = new RunSaveData { scene = "Surface", Floor = null };

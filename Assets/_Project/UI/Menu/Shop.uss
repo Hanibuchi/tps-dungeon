@@ -1,0 +1,212 @@
+/*
+ * 地上の店の画面（ShopScreen）。武器屋の店主に売る画面と、金庫の画面を 1 つで使い分ける。
+ * 枠・情報欄はインベントリ画面（Inventory.uss）の型を使う。
+ */
+
+.shop .rpg-heading__title {
+    letter-spacing: 6px;
+}
+
+/* ---- 上の帯（所持金） ---- */
+
+.shop__bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    margin: -4px 0 10px 0;
+    min-height: 28px;
+}
+
+.shop__gold {
+    font-size: 17px;
+    color: var(--gold-bright);
+    transition-property: color, scale;
+    transition-duration: 0.2s;
+}
+
+.shop__gold.is-flash {
+    color: rgb(255, 244, 200);
+    scale: 1.12 1.12;
+    transition-duration: 0.05s;
+}
+
+.shop__gold.shop__gold--denied {
+    color: var(--blood-bright);
+    scale: 1.12 1.12;
+    transition-duration: 0.05s;
+}
+
+/* ---- 売る ---- */
+
+/* インベントリより上下の帯が増えるので、本体を低くして 720p にも収める。 */
+.shop__body {
+    height: 392px;
+}
+
+.shop__column {
+    margin-right: 18px;
+    align-items: flex-start;
+}
+
+/* 枠が増えても本体からはみ出さないよう、仲間とバッグは巻き取る。 */
+.shop__scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.shop__bag-scroll {
+    width: 448px;
+}
+
+.shop .unity-scroller--vertical {
+    width: 8px;
+}
+
+.shop .unity-scroller--vertical .unity-base-slider__tracker {
+    background-color: var(--stone-2);
+    border-width: 0;
+}
+
+.shop .unity-scroller--vertical .unity-base-slider__dragger {
+    background-color: var(--brass);
+    border-width: 0;
+}
+
+.shop .unity-scroller__low-button,
+.shop .unity-scroller__high-button {
+    display: none;
+}
+
+.shop .unity-scroller--horizontal {
+    display: none;
+}
+
+/* 選んだ枠（売る品）。 */
+.inventory .slot.shop-slot--selected {
+    border-color: var(--gold-bright);
+    background-color: var(--gold-glow-strong);
+}
+
+.inventory .slot.shop-slot--empty {
+    opacity: 0.55;
+}
+
+/* ---- 金庫 ---- */
+
+.vault {
+    width: 560px;
+    padding: 8px 0 4px 0;
+}
+
+.vault__purses {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.vault__purse {
+    width: 210px;
+    padding: 16px 12px;
+    align-items: center;
+    background-color: var(--stone-2);
+    border-width: 1px;
+    border-color: var(--stone-3);
+}
+
+.vault__purse--safe {
+    border-color: var(--brass-dim);
+}
+
+.vault__caption {
+    font-size: 13px;
+    letter-spacing: 4px;
+    color: var(--brass);
+}
+
+.vault__amount {
+    margin-top: 6px;
+    font-size: 26px;
+    color: var(--gold-bright);
+    transition-property: color, scale;
+    transition-duration: 0.2s;
+}
+
+.vault__amount.shop__gold--denied {
+    color: var(--blood-bright);
+    scale: 1.1 1.1;
+    transition-duration: 0.05s;
+}
+
+.vault__amount.is-flash {
+    color: rgb(255, 244, 200);
+    scale: 1.1 1.1;
+    transition-duration: 0.05s;
+}
+
+.vault__note {
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--ink-faint);
+}
+
+/* 手持ちと金庫の間の小さな菱形。 */
+.vault__arrow {
+    width: 10px;
+    height: 10px;
+    margin: 0 22px;
+    rotate: 45deg;
+    background-color: var(--brass);
+}
+
+.vault__rows {
+    margin-top: 22px;
+    align-items: center;
+}
+
+.vault__row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.vault__row-label {
+    width: 84px;
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: var(--ink-dim);
+}
+
+.vault__row .rpg-button {
+    width: 110px;
+}
+
+/* ---- 下の帯 ---- */
+
+.shop__footer {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    margin-top: 14px;
+}
+
+.shop__message {
+    flex-grow: 1;
+    margin-right: 14px;
+    font-size: 13px;
+    color: var(--ink-dim);
+    -unity-text-align: middle-left;
+    transition-property: color;
+    transition-duration: 0.2s;
+}
+
+.shop__message.shop__message--denied {
+    color: var(--blood-bright);
+}
+
+.shop__message.shop__message--ok {
+    color: var(--gold-bright);
+}
+
+.rpg-button:disabled {
+    opacity: 0.4;
+}

@@ -36,6 +36,10 @@
                 <ui:VisualElement class="exp__tick exp__tick--50" picking-mode="Ignore" />
                 <ui:VisualElement class="exp__tick exp__tick--75" picking-mode="Ignore" />
             </ui:VisualElement>
+            <ui:VisualElement class="gold" picking-mode="Ignore">
+                <ui:VisualElement class="gold__coin" picking-mode="Ignore" />
+                <ui:Label name="gold-value" text="0 G" class="gold__value rpg-deco-bold" picking-mode="Ignore" />
+            </ui:VisualElement>
         </ui:VisualElement>
         <ui:Label name="hotbar-name" class="hotbar-name rpg-deco" picking-mode="Ignore" />
         <ui:VisualElement name="hotbar" class="hotbar" picking-mode="Ignore" />

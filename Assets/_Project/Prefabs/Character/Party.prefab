@@ -44,6 +44,7 @@ Transform:
   - {fileID: 2887159340042714215}
   - {fileID: 6145268539189470826}
   - {fileID: 8206061187360401505}
+  - {fileID: 6138178380625415495}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &7837789953205096307
@@ -197,9 +198,6 @@ MonoBehaviour:
   levelUpKey: 99
   resetKey: 100
   deleteSaveKey: 101
-  soulAmount: 100
-  grantSoulsKey: 102
-  resetUpgradesKey: 103
 --- !u!114 &4674577409488637709
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -246,6 +244,8 @@ MonoBehaviour:
   spacing: 1.6
   input: {fileID: 209701086555217484}
   followCamera: {fileID: 0}
+  cameraDampingIntoCollision: 0.1
+  cameraDampingFromCollision: 0.6
   teleportDistance: 6
 --- !u!114 &3036173383286722720
 MonoBehaviour:
@@ -479,6 +479,81 @@ MonoBehaviour:
   cancelActionName: UI/Cancel
   gameplayMapName: Player
   menuMapName: UI
+--- !u!1 &4108763179459713745
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6138178380625415495}
+  - component: {fileID: 3075368997598318681}
+  - component: {fileID: 224889186080821652}
+  m_Layer: 0
+  m_Name: Shop Screen
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6138178380625415495
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4108763179459713745}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3306196353158250918}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3075368997598318681
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4108763179459713745}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 4c4798ce4f6ea473ea3e6398d6286e11, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: 0aba50e9ae90b43718bf50573120b001, type: 3}
+  m_SortingOrder: 8
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!114 &224889186080821652
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4108763179459713745}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c164a1ef8f2e64f25aceefd5d1ea26bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TpsDungeon.Menu::TpsDungeon.Menu.UI.ShopScreen
+  playerInput: {fileID: 7837789953205096307}
+  controls: {fileID: 4674577409488637709}
+  mapToggle: {fileID: 1450598811782462755}
+  gameplayMapName: Player
+  menuMapName: UI
+  cancelActionName: UI/Cancel
+  goldStep: 100
 --- !u!1 &5777982428364056547
 GameObject:
   m_ObjectHideFlags: 0
