@@ -458,7 +458,8 @@ namespace TpsDungeon.Party.Editor
         private const string ChestMeshFolder = "Assets/_Project/Models/Shop";
         private const string ChestBodyPath = ChestMeshFolder + "/GachaChest_Body.asset";
         private const string ChestLidPath = ChestMeshFolder + "/GachaChest_Lid.asset";
-        /// <summary>ふたのメッシュの名前。裏にも面を張った版はこの名前にしてある（古い版を見分けて、中身だけ付け直すため）。</summary>
+        /// <summary>箱とふたのメッシュの名前。裏にも面を張った版はこの名前にしてある（古い版を見分けて、中身だけ付け直すため）。</summary>
+        private const string ChestBodyName = "GachaChest_Body_TwoSided";
         private const string ChestLidName = "GachaChest_Lid_TwoSided";
 
         /// <summary>ふたの付け根の高さ（模型の空間）。箱の上面とふたの下面がここで接している。</summary>
@@ -477,39 +478,46 @@ namespace TpsDungeon.Party.Editor
             Material material = prefab != null ? prefab.GetComponent<MeshRenderer>().sharedMaterial : null;
             var body = AssetDatabase.LoadAssetAtPath<Mesh>(ChestBodyPath);
             var lid = AssetDatabase.LoadAssetAtPath<Mesh>(ChestLidPath);
+            bool bodyIsOld = body != null && body.name != ChestBodyName;
             bool lidIsOld = lid != null && lid.name != ChestLidName;
-            if ((body == null || lid == null || lidIsOld) && prefab != null)
+            if ((body == null || lid == null || bodyIsOld || lidIsOld) && prefab != null)
             {
                 Mesh source = prefab.GetComponent<MeshFilter>().sharedMesh;
                 MeshSlicer.Split(source, ChestSeam, out Mesh below, out Mesh above);
                 MeshSlicer.Offset(above, -ChestHinge);
-                // ふたは外側の殻だけなので、開いて内側が見えたときに透けないよう裏にも面を張る。
+                // どちらも外側の殻だけなので、ふたを開けて内側が見えたときに透けないよう裏にも面を張る
+                // （箱は上が切り口で開いているので、内側の壁と底は裏の面で描く）。
+                MeshSlicer.MakeDoubleSided(below);
                 MeshSlicer.MakeDoubleSided(above);
-                below.name = "GachaChest_Body";
+                below.name = ChestBodyName;
                 above.name = ChestLidName;
                 if (!AssetDatabase.IsValidFolder("Assets/_Project/Models")) AssetDatabase.CreateFolder("Assets/_Project", "Models");
                 if (!AssetDatabase.IsValidFolder(ChestMeshFolder)) AssetDatabase.CreateFolder("Assets/_Project/Models", "Shop");
-                if (body == null) AssetDatabase.CreateAsset(below, ChestBodyPath);
-                if (lid == null)
-                {
-                    AssetDatabase.CreateAsset(above, ChestLidPath);
-                }
-                else if (lidIsOld)
-                {
-                    // 裏の面の無い古いふた。シーンが参照しているので、アセットは差し替えず中身だけ写す。
-                    MeshSlicer.CopyInto(above, lid);
-                    lid.name = ChestLidName;
-                    EditorUtility.SetDirty(lid);
-                    AssetDatabase.SaveAssets();
-                }
+                Store(below, body, ChestBodyPath);
+                Store(above, lid, ChestLidPath);
+                AssetDatabase.SaveAssets();
                 body = AssetDatabase.LoadAssetAtPath<Mesh>(ChestBodyPath);
                 lid = AssetDatabase.LoadAssetAtPath<Mesh>(ChestLidPath);
             }
             return (body, lid, material, ChestHinge);
         }
 
-        /// <summary>ガチャの宝箱の箱とふたのメッシュが無ければ作り、裏の面の無い古いふたなら中身だけ付け直す（シーンの参照はそのまま）。</summary>
-        [MenuItem("Tools/TPS Dungeon/シーン/ガチャの宝箱のふたを付け直す", false, 212)]
+        /// <summary>作ったメッシュを、無ければ新しいアセットに、あれば（シーンが参照しているので）アセットは差し替えず中身だけ写す。</summary>
+        private static void Store(Mesh made, Mesh existing, string path)
+        {
+            if (existing == null)
+            {
+                AssetDatabase.CreateAsset(made, path);
+                return;
+            }
+            if (existing.name == made.name) return;
+            MeshSlicer.CopyInto(made, existing);
+            existing.name = made.name;
+            EditorUtility.SetDirty(existing);
+        }
+
+        /// <summary>ガチャの宝箱の箱とふたのメッシュが無ければ作り、裏の面の無い古い版なら中身だけ付け直す（シーンの参照はそのまま）。</summary>
+        [MenuItem("Tools/TPS Dungeon/シーン/ガチャの宝箱を付け直す", false, 212)]
         public static void RefreshChestLid() => ChestParts();
 
         private static void MeshPart(Transform parent, string name, Mesh mesh, Material material, Vector3 position)

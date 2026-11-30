@@ -119,7 +119,7 @@ namespace TpsDungeon.Party.Editor
 
         /// <summary>
         /// 裏側にも面を張る（三角形を逆回りに、法線を反対にした写しを足す）。
-        /// 外側の殻しかない部品（宝箱のふた）を開いて内側から見たとき、裏面が描かれず透けて見えないように。
+        /// 外側の殻しかない部品（宝箱の箱とふた）を内側から見たとき、裏面が描かれず透けて見えないように。
         /// </summary>
         public static void MakeDoubleSided(Mesh mesh)
         {
