@@ -94,7 +94,6 @@ namespace TpsDungeon.Map.Generation
             {
                 EntranceRoom = entrance.Index,
                 ExitRoom = exit.Index,
-                ShopRoom = -1,
                 ShortcutCell = placed[BossFloorBlueprint.Shortcut].Bounds.Center,
             };
             if (!FloorLayoutAnalysis.IsFullyConnected(layout))

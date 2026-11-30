@@ -7,7 +7,7 @@ namespace TpsDungeon.Map.Generation
     /// <summary>
     /// 1 フロア分のレイアウトを生成する入口。
     /// 成長パッキングで部屋と辺を同時に決め、そのあと階段・ショップ・ショートカットの役割を割り当てる。
-    /// ショップとショートカットは、置くかどうかを最初に確率（ShopChance・ShortcutChance）で引く。
+    /// 店（武器屋・倉庫兼銀行・ガチャ）とショートカットは、置くかどうかを最初に種類ごとの確率で引く。
     /// UnityEngine には依存しないので、EditMode テストからそのまま呼べる。
     /// </summary>
     public static class FloorLayoutGenerator
@@ -63,7 +63,7 @@ namespace TpsDungeon.Map.Generation
             // 階段とショップのマーカーは FloorBuilder が部屋の中心に独立して置くので、
             // 専用テンプレートが足りなくても通常部屋で代用できる。足りないときは全部屋を候補に開放する。
             if (CountTrue(canHostStair) < 2) Fill(canHostStair);
-            if (parameters.IncludeShop && CountTrue(canHostShop) < 1) Fill(canHostShop);
+            if (CountTrue(canHostShop) < parameters.IncludedShops.Count) Fill(canHostShop);
             // ショートカットの部屋（井戸の専用の部屋）は階段に使わない。
             for (int i = 0; i < rooms.Count; i++)
             {
@@ -75,9 +75,13 @@ namespace TpsDungeon.Map.Generation
             var layout = new FloorLayout(seed, parameters.Width, parameters.Height, rooms, edges);
             layout.EntranceRoom = ResolveRole(rooms, assignment.EntranceRoom, RoomRole.Entrance);
             layout.ExitRoom = ResolveRole(rooms, assignment.ExitRoom, RoomRole.Exit);
-            layout.ShopRoom = parameters.IncludeShop
-                ? ResolveRole(rooms, assignment.ShopRoom, RoomRole.Shop)
-                : -1;
+            var shops = new List<ShopPlacement>();
+            for (int k = 0; k < assignment.ShopRooms.Count && k < parameters.IncludedShops.Count; k++)
+            {
+                int room = ResolveRole(rooms, assignment.ShopRooms[k], RoomRole.Shop);
+                if (room >= 0) shops.Add(new ShopPlacement(room, parameters.IncludedShops[k]));
+            }
+            layout.Shops = shops;
             int shortcut = parameters.IncludeShortcut ? ResolveRole(rooms, assignment.ShortcutRoom, RoomRole.Shortcut) : -1;
 
             foreach (var room in rooms) room.FeatureCell = PickFeatureCell(room);
@@ -91,14 +95,20 @@ namespace TpsDungeon.Map.Generation
         private const int RollSalt = 0x5A17C0DE;
 
         /// <summary>
-        /// ショップとショートカットを今回置くかを引き、その結果を入れた生成条件の写しを返す。
+        /// 店（種類ごとに独立に）とショートカットを今回置くかを引き、その結果を入れた生成条件の写しを返す。
+        /// 引く順は武器屋・倉庫兼銀行・ガチャ・ショートカットで決まっている（確率を変えても、ほかの引き方がずれないよう必ず 4 回引く）。
         /// ショートカットを置かない回は、Shortcut タグの部屋を候補から外す（普通の部屋として紛れ込まないように）。
         /// </summary>
         private static FloorGenerationParams Resolve(FloorGenerationParams parameters, int seed)
         {
             var roll = new Random(seed ^ RollSalt);
             var resolved = parameters.Clone();
-            resolved.IncludeShop = roll.NextDouble() < parameters.ShopChance;
+            var shops = new List<DungeonShopKind>();
+            foreach (var kind in FloorGenerationParams.ShopKinds)
+            {
+                if (roll.NextDouble() < parameters.ShopChanceOf(kind)) shops.Add(kind);
+            }
+            resolved.IncludedShops = shops;
             resolved.IncludeShortcut = roll.NextDouble() < parameters.ShortcutChance;
             if (!resolved.IncludeShortcut)
             {

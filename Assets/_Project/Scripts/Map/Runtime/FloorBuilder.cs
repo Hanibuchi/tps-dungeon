@@ -115,7 +115,8 @@ namespace TpsDungeon.Map.Runtime
         public FloorLayout Build(FloorConfig config, int seed) => Build(config, seed, false);
 
         /// <param name="shortcutUnlocked">この層のショートカットを解放してあるか。解放してあれば、ランダムな階にも確率でショートカットの部屋（井戸）を置く。</param>
-        public FloorLayout Build(FloorConfig config, int seed, bool shortcutUnlocked)
+        /// <param name="bankUnlocked">倉庫を開放してあるか。開放してあれば、ランダムな階にも確率で倉庫兼銀行の部屋を置く。</param>
+        public FloorLayout Build(FloorConfig config, int seed, bool shortcutUnlocked, bool bankUnlocked = false)
         {
             if (config == null) throw new ArgumentNullException(nameof(config));
 
@@ -125,7 +126,7 @@ namespace TpsDungeon.Map.Runtime
             wallHeight = config.wallHeight;
             var layout = config.layoutShape == FloorLayoutShape.Boss
                 ? config.GenerateBossLayout(seed)
-                : FloorLayoutGenerator.Generate(config.BuildParams(shortcutUnlocked), seed);
+                : FloorLayoutGenerator.Generate(config.BuildParams(shortcutUnlocked, bankUnlocked), seed);
             var occupancy = new FloorOccupancy(layout);
 
             var root = new GameObject(GeneratedRootName).transform;
@@ -486,7 +487,8 @@ namespace TpsDungeon.Map.Runtime
         }
 
         /// <summary>
-        /// 入口には下の階への下り階段、出口には上の階への上り階段、ショップには目印を、それぞれの部屋の FeatureCell に置く。
+        /// 入口には下の階への下り階段、出口には上の階への上り階段、店の部屋にはその種類の店（武器屋・倉庫兼銀行・ガチャ）を、それぞれの部屋の FeatureCell に置く。
+        /// 店は階段と同じく、正面（ローカル -Z）を開いているドアの方へ向ける。
         /// ショートカットの部屋があれば、そのセルに井戸を置き、地上から登ってきたパーティーのスポーン地点（PlayerSpawnPoint.Shortcut）も置く。
         /// 置いた物が FloorFeature を持っていれば、そのセルの床・天井・土台をそれに合わせる。
         /// </summary>
@@ -494,7 +496,7 @@ namespace TpsDungeon.Map.Runtime
         {
             EntranceStair = Spawn(layout.EntranceRoom, config.stairDownPrefab, "StairDown", true);
             ExitStair = Spawn(layout.ExitRoom, config.stairUpPrefab, "StairUp", true);
-            Spawn(layout.ShopRoom, config.shopMarkerPrefab, "Shop", false);
+            foreach (var shop in layout.Shops) Spawn(shop.Room, ShopPrefab(config, shop.Kind), $"Shop{shop.Kind}", false, faceDoor: true);
             if (layout.ShortcutCell.HasValue && config.shortcutMarkerPrefab != null)
             {
                 var cell = layout.ShortcutCell.Value;
@@ -521,7 +523,8 @@ namespace TpsDungeon.Map.Runtime
             }
             PlaceSpawnPoint(layout, parent);
 
-            GameObject Spawn(int roomIndex, GameObject prefab, string label, bool isStair)
+            // faceDoor: 正面（回転 0 で -Z、南）を開いているドアの方へ向ける（店。ドアの多い部屋なので食い違っても知らせない）。
+            GameObject Spawn(int roomIndex, GameObject prefab, string label, bool isStair, bool faceDoor = false)
             {
                 if (roomIndex < 0 || prefab == null) return null;
 
@@ -532,7 +535,7 @@ namespace TpsDungeon.Map.Runtime
                 marker.name = $"{label}_Room{roomIndex}";
                 // 階段は回転 0 で南のドアから登る（下りる）形に作ってあるので、実際に開いているドアの方へ登り口を向ける。
                 // 階段の部屋（南にドア 1 枚）なら部屋の回転と同じ。食い違うのは普通の部屋で代用したときで、そのときは後で追えるよう知らせる。
-                int rotation = room.Rotation;
+                int rotation = faceDoor ? room.StairRotation() : room.Rotation;
                 if (isStair)
                 {
                     rotation = room.StairRotation();
@@ -549,6 +552,16 @@ namespace TpsDungeon.Map.Runtime
                     if (feature.replacesRoomFloor) RemoveRoomFloor(room, roomObjects);
                 }
                 return marker;
+            }
+        }
+
+        private static GameObject ShopPrefab(FloorConfig config, DungeonShopKind kind)
+        {
+            switch (kind)
+            {
+                case DungeonShopKind.WeaponShop: return config.weaponShopPrefab;
+                case DungeonShopKind.Bank: return config.bankPrefab;
+                default: return config.gachaPrefab;
             }
         }
 

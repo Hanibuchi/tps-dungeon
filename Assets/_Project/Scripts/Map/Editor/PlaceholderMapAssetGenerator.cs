@@ -383,7 +383,9 @@ namespace TpsDungeon.Map.Editor
                     config.layoutShape = FloorLayoutShape.Boss;
                     config.widthInCells = BossFloorGridSize;
                     config.heightInCells = BossFloorGridSize;
-                    config.shopChance = 0f;
+                    config.weaponShopChance = 0f;
+                    config.bankChance = 0f;
+                    config.gachaChance = 0f;
                     config.shortcutChance = 0f;
                     config.roomCatalog = catalog;
                     config.name = System.IO.Path.GetFileNameWithoutExtension(configPath);

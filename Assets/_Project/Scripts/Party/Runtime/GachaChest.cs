@@ -14,6 +14,8 @@ namespace TpsDungeon.Party
     /// 拾われるとふたが閉まってまた引ける。持ちきれないときは払う前に断る。
     /// 引いたまままだ拾っていない武器は <see cref="GachaPending"/> に持つので、店を出て戻っても宝箱は開いたまま同じ武器が入っている。
     /// 台は魂の強化「ガチャ」でその番号（tier）を解放するまで引けない。値段と重みは店の表（GachaMachines.csv）の台 tier の行。
+    /// ダンジョンの台（dungeon）は、開放に関係なく引け、台は開放した中で一番上（1 つも無ければ 1）になる。
+    /// 階は出ると作り直しなので、引いたままの武器は保存しない（<see cref="GachaPending"/> は地上の台のもので、同じ tier を触らない）。
     /// </summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("TPS Dungeon/Gacha Chest")]
@@ -29,6 +31,9 @@ namespace TpsDungeon.Party
 
         [SerializeField, Min(1), Tooltip("台の番号（魂の強化「ガチャ」の値。1=E〜B、2=D〜A、3=B〜S）。")]
         private int tier = 1;
+
+        [SerializeField, Tooltip("ダンジョンの台。開放に関係なく引け、台は開放した中で一番上（無ければ 1）。引いたままの武器は保存しない。")]
+        private bool dungeon;
 
         [SerializeField, Tooltip("ふた。原点が蝶番で、openAxis まわりに開く。")]
         private Transform lid;
@@ -65,6 +70,12 @@ namespace TpsDungeon.Party
             set => tier = Mathf.Max(1, value);
         }
 
+        public bool Dungeon
+        {
+            get => dungeon;
+            set => dungeon = value;
+        }
+
         public Transform Lid
         {
             get => lid;
@@ -78,7 +89,7 @@ namespace TpsDungeon.Party
         }
 
         /// <summary>この台を解放してあるか。</summary>
-        public bool IsUnlocked => MetaUpgrades.GachaTiers.Contains(tier);
+        public bool IsUnlocked => dungeon || MetaUpgrades.GachaTiers.Contains(tier);
 
         private ShopTable.Machine Machine => ShopTable.Default != null ? ShopTable.Default.MachineOf(tier) : null;
 
@@ -91,6 +102,12 @@ namespace TpsDungeon.Party
 
         private void Start()
         {
+            if (dungeon)
+            {
+                tier = HighestUnlockedTier();
+                return;
+            }
+
             // 前に引いたまま拾わずに出ていった武器があれば、開いたまま置いておく。
             if (GachaPending.TryGet(tier, out ItemInstance pending))
             {
@@ -107,7 +124,7 @@ namespace TpsDungeon.Party
             if (prize == null)
             {
                 // 拾われた。ふたを閉めて、また引けるようにする。
-                GachaPending.Clear(tier);
+                if (!dungeon) GachaPending.Clear(tier);
                 SaveRun();
                 StartCoroutine(Close());
                 return;
@@ -167,7 +184,7 @@ namespace TpsDungeon.Party
             }
 
             Party.Current.TrySpendGold(machine.price);
-            GachaPending.Set(tier, item);
+            if (!dungeon) GachaPending.Set(tier, item);
             SaveRun();
             GameAudio.Instance?.PlayUi(UiSound.Coin);
             StartCoroutine(Open(item));
@@ -189,6 +206,7 @@ namespace TpsDungeon.Party
             {
                 if (state == State.Open && prize != null) return prize.DetailBody;
                 string body = ShopRules.MachineDetail(Machine);
+                if (dungeon) return body + "\n\n引いた武器を拾わずに階を出ると失う。";
                 return IsUnlocked ? body : body + "\n\n魂の燭台で解放すると引ける。";
             }
         }
@@ -267,6 +285,14 @@ namespace TpsDungeon.Party
                 yield return null;
             }
             if (target != null) target.position = to;
+        }
+
+        /// <summary>開放した台のうち一番上。1 つも開放していなければ 1（銅）。</summary>
+        private static int HighestUnlockedTier()
+        {
+            int best = 1;
+            foreach (int unlocked in MetaUpgrades.GachaTiers) best = Mathf.Max(best, unlocked);
+            return best;
         }
 
         private static void SaveRun()

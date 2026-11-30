@@ -8,7 +8,7 @@ namespace TpsDungeon.Party
 {
     /// <summary>
     /// 武器屋の机に並んだ品 1 つ。照準を合わせると右の情報欄に武器の説明と買値が出て、インタラクトで買う（手持ち、埋まっていればバッグへ入る）。
-    /// ゴールドが足りない・持ちきれないときも案内は出したまま、理由を案内に出す。買ったら品の並び（<see cref="WeaponShopStock"/>）から外して消える。
+    /// ゴールドが足りない・持ちきれないときも案内は出したまま、理由を案内に出す。買ったら品の並び（地上は <see cref="WeaponShopStock"/>、ダンジョンは置いた側の並び）から外して消える。
     /// 置くのは <see cref="WeaponShopDisplay"/>。
     /// </summary>
     [DisallowMultipleComponent]
@@ -17,15 +17,18 @@ namespace TpsDungeon.Party
         private int index;
         private ItemInstance item;
         private PlayerInventory lastInventory;
+        private System.Action<int> taken;
 
         public int Index => index;
 
         public ItemInstance Item => item;
 
-        public void Setup(int stockIndex, ItemInstance offered)
+        /// <param name="onTaken">買われたときに並びから外す処理。null なら地上の武器屋の並び（WeaponShopStock）から外す。</param>
+        public void Setup(int stockIndex, ItemInstance offered, System.Action<int> onTaken = null)
         {
             index = stockIndex;
             item = offered;
+            taken = onTaken;
         }
 
         private int Price => ShopRules.BuyPrice(item, ShopTable.Default);
@@ -66,7 +69,8 @@ namespace TpsDungeon.Party
             }
 
             Party.Current.TrySpendGold(price);
-            WeaponShopStock.Take(index);
+            if (taken != null) taken(index);
+            else WeaponShopStock.Take(index);
             item = null;
             GameAudio.Instance?.PlayUi(UiSound.Coin);
             GameSave save = GameFlow.Instance != null ? GameFlow.Instance.Save : null;

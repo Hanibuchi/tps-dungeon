@@ -144,7 +144,10 @@ namespace TpsDungeon.Map.Generation
                 quota.Add(RoomTag.Stair);
                 quota.Add(RoomTag.Stair);
             }
-            if (p.IncludeShop && HasPlaceableTemplateWithTag(RoomTag.Shop)) quota.Add(RoomTag.Shop);
+            if (HasPlaceableTemplateWithTag(RoomTag.Shop))
+            {
+                for (int i = 0; i < p.IncludedShops.Count; i++) quota.Add(RoomTag.Shop);
+            }
             if (p.IncludeShortcut && HasPlaceableTemplateWithTag(RoomTag.Shortcut)) quota.Add(RoomTag.Shortcut);
         }
 

@@ -169,21 +169,25 @@ namespace TpsDungeon.Map.Tests
         }
 
         [Test]
-        public void ショップとショートカットの確率は空なら変えず_0から1の外なら読まない()
+        public void 店とショートカットの確率は空なら変えず_0から1の外なら読まない()
         {
             const string text =
-                "layer,area,shop_chance,shortcut_chance\n" +
-                "1,20,0.5,0.25\n" +
-                "2,30,,\n" +
-                "3,40,1.5,0\n";
+                "layer,area,weapon_shop_chance,bank_chance,gacha_chance,shortcut_chance\n" +
+                "1,20,0.5,0.2,0.3,0.25\n" +
+                "2,30,,,,\n" +
+                "3,40,0.5,1.5,0,0\n";
             var errors = new List<string>();
             List<FloorLayerCsv.Row> rows = FloorLayerCsv.Parse(text, errors);
 
             Assert.AreEqual(2, rows.Count);
             Assert.AreEqual(1, errors.Count);
-            Assert.AreEqual(0.5f, rows[0].ShopChance);
+            Assert.AreEqual(0.5f, rows[0].WeaponShopChance);
+            Assert.AreEqual(0.2f, rows[0].BankChance);
+            Assert.AreEqual(0.3f, rows[0].GachaChance);
             Assert.AreEqual(0.25f, rows[0].ShortcutChance);
-            Assert.IsFalse(rows[1].HasShopChance);
+            Assert.IsFalse(rows[1].HasWeaponShopChance);
+            Assert.IsFalse(rows[1].HasBankChance);
+            Assert.IsFalse(rows[1].HasGachaChance);
             Assert.IsFalse(rows[1].HasShortcutChance);
         }
     }

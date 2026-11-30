@@ -26,6 +26,30 @@ namespace TpsDungeon.Map.Data
         Shortcut = 4,
     }
 
+    /// <summary>ダンジョンの店の部屋に置く店の種類。地上の店と同じ 3 つ。どれも Shop タグの部屋に置く。</summary>
+    public enum DungeonShopKind
+    {
+        WeaponShop = 0,
+        /// <summary>倉庫兼銀行。</summary>
+        Bank = 1,
+        Gacha = 2,
+    }
+
+    /// <summary>店を置いた部屋と、その店の種類。</summary>
+    public readonly struct ShopPlacement
+    {
+        public readonly int Room;
+        public readonly DungeonShopKind Kind;
+
+        public ShopPlacement(int room, DungeonShopKind kind)
+        {
+            Room = room;
+            Kind = kind;
+        }
+
+        public override string ToString() => $"{Kind}@{Room}";
+    }
+
     public static class RoomRoleUtil
     {
         /// <summary>その役割を担えるテンプレートが持つべきタグ。</summary>

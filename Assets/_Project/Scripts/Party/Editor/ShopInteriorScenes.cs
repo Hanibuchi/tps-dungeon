@@ -25,13 +25,13 @@ namespace TpsDungeon.Party.Editor
         private const string SceneFolder = "Assets/_Project/Scenes";
         private const string SurfaceScenePath = SceneFolder + "/Surface.unity";
         private const string VolumeProfilePath = "Assets/_Project/Settings/Map/Floor_VolumeProfile.asset";
-        private const string Dungeon = "Assets/ThirdParty/3D Model/Free Low Poly Dungeon Pack/Prefabs/";
-        private const string Rpg = "Assets/ThirdParty/3D Model/RPGPP_LT/Prefabs/Props/";
-        private const string Weapons = "Assets/ThirdParty/3D Model/Blink/Weapons/LowPoly/FreeRPGWeapons/_PREFABS/";
+        internal const string Dungeon = "Assets/ThirdParty/3D Model/Free Low Poly Dungeon Pack/Prefabs/";
+        internal const string Rpg = "Assets/ThirdParty/3D Model/RPGPP_LT/Prefabs/Props/";
+        internal const string Weapons = "Assets/ThirdParty/3D Model/Blink/Weapons/LowPoly/FreeRPGWeapons/_PREFABS/";
 
         private const float WallHeight = 4f;
         private const float DoorHeight = 3f;
-        private static readonly Color TorchColor = new Color(1f, 0.62f, 0.32f);
+        internal static readonly Color TorchColor = new Color(1f, 0.62f, 0.32f);
 
         private sealed class Shop
         {
@@ -395,7 +395,7 @@ namespace TpsDungeon.Party.Editor
             }
         }
 
-        private static void MakeCounter(GameObject target, ShopKind kind, string textId)
+        internal static void MakeCounter(GameObject target, ShopKind kind, string textId)
         {
             var counter = target.AddComponent<ShopCounter>();
             counter.Kind = kind;
@@ -409,7 +409,7 @@ namespace TpsDungeon.Party.Editor
         private const string ShopkeeperControllerPath = "Assets/_Project/Animation/Shopkeeper.controller";
 
         /// <summary>武器屋の店主。仲間とは別の人の模型に、鎧を外して待機の動きを付ける。調べると売る画面が開く。</summary>
-        private static void PlaceShopkeeper(Transform parent, Vector3 position, float yaw)
+        internal static void PlaceShopkeeper(Transform parent, Vector3 position, float yaw)
         {
             GameObject keeper = Place(ShopkeeperPrefab, parent, position, yaw);
             keeper.name = "Shopkeeper";
@@ -472,7 +472,7 @@ namespace TpsDungeon.Party.Editor
         /// 宝箱を箱とふたに分けたメッシュ（無いときだけ作る）と、模型の素材・蝶番の位置。
         /// 模型は 1 つのメッシュで、ふたの付け根を縦に走る金具もあるので、付け根の高さの面で三角形を切って分ける。
         /// </summary>
-        private static (Mesh body, Mesh lid, Material material, Vector3 hinge) ChestParts()
+        internal static (Mesh body, Mesh lid, Material material, Vector3 hinge) ChestParts()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ChestModel + ".prefab");
             Material material = prefab != null ? prefab.GetComponent<MeshRenderer>().sharedMaterial : null;
@@ -520,7 +520,7 @@ namespace TpsDungeon.Party.Editor
         [MenuItem("Tools/TPS Dungeon/シーン/ガチャの宝箱を付け直す", false, 212)]
         public static void RefreshChestLid() => ChestParts();
 
-        private static void MeshPart(Transform parent, string name, Mesh mesh, Material material, Vector3 position)
+        internal static void MeshPart(Transform parent, string name, Mesh mesh, Material material, Vector3 position)
         {
             var part = new GameObject(name);
             part.transform.SetParent(parent, false);
@@ -708,7 +708,7 @@ namespace TpsDungeon.Party.Editor
 
         // ---- 部品 ------------------------------------------------------------
 
-        private static Transform Group(Transform parent, string name)
+        internal static Transform Group(Transform parent, string name)
         {
             var group = new GameObject(name).transform;
             group.SetParent(parent, false);
@@ -716,7 +716,7 @@ namespace TpsDungeon.Party.Editor
         }
 
         /// <summary>プレハブを置く（無ければ警告して空の GameObject）。プレハブとのつながりは残す。</summary>
-        private static GameObject Place(string pathWithoutExtension, Transform parent, Vector3 position, float yaw)
+        internal static GameObject Place(string pathWithoutExtension, Transform parent, Vector3 position, float yaw)
         {
             string path = pathWithoutExtension + ".prefab";
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -738,7 +738,7 @@ namespace TpsDungeon.Party.Editor
         }
 
         /// <summary>置いて、見た目を包む箱の当たりを付ける（床に置く家具）。</summary>
-        private static GameObject Solid(string pathWithoutExtension, Transform parent, Vector3 position, float yaw)
+        internal static GameObject Solid(string pathWithoutExtension, Transform parent, Vector3 position, float yaw)
         {
             GameObject instance = Place(pathWithoutExtension, parent, position, yaw);
             Bounds? local = LocalBounds(instance.transform);
@@ -782,7 +782,7 @@ namespace TpsDungeon.Party.Editor
             holder.AddComponent<BoxCollider>().size = size;
         }
 
-        private static void AddLight(Transform parent, string name, Vector3 at, Color color, float intensity, float range, bool flicker)
+        internal static void AddLight(Transform parent, string name, Vector3 at, Color color, float intensity, float range, bool flicker)
         {
             var holder = new GameObject(name);
             holder.transform.SetParent(parent, false);
