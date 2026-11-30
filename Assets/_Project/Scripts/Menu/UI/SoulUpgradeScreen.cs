@@ -21,7 +21,7 @@ namespace TpsDungeon.Menu.UI
     /// - 解放すると、右上のソウルから光の玉が強化へ飛び、強化が光って弾け、その先へ枝が伸びて新しい強化が現れる。
     ///   ソウルが足りなければ強化が震える。
     /// - 死んでから初めて開いたときは、先にレベルがソウルに変わる演出（<see cref="SoulHarvestView"/>）を見せる。
-    /// 開いている間はゲームを止める（<see cref="GamePauser"/>）。Esc か閉じるボタンで閉じる。
+    /// 開いている間はゲームを止める（<see cref="GamePauser"/>）。開いたのと同じインタラクトのキーか Esc で閉じる。
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(UIDocument))]
@@ -98,6 +98,7 @@ namespace TpsDungeon.Menu.UI
         private SoulFx fx;
         private SoulHarvestView harvest;
         private InputAction cancelAction;
+        private InputAction interactAction;
         private GamePauser pauser;
 
         private readonly Dictionary<string, NodeView> views = new Dictionary<string, NodeView>();
@@ -166,9 +167,6 @@ namespace TpsDungeon.Menu.UI
             fx = new SoulFx(root.Q<VisualElement>("fx"));
             harvest = new SoulHarvestView(root.Q<VisualElement>("harvest"), fx, SetCounter, () => counter);
 
-            var closeButton = root.Q<Button>("close-button");
-            if (closeButton != null) closeButton.clicked += Close;
-            UiSoundHooks.Silence(closeButton);
             var centerButton = root.Q<Button>("center-button");
             if (centerButton != null) centerButton.clicked += Recenter;
             UiSoundHooks.Attach(root);
@@ -200,12 +198,13 @@ namespace TpsDungeon.Menu.UI
             InputActionAsset actions = playerInput != null ? playerInput.actions : null;
             cancelAction = actions != null ? actions.FindAction(cancelActionName) : null;
             if (cancelAction == null) Debug.LogWarning($"アクション '{cancelActionName}' が無いので、Esc で魂の強化の画面を閉じられない", this);
+            interactAction = InteractCloseKey.Find(playerInput);
         }
 
         private void Update()
         {
             if (!IsOpen || Time.frameCount == openedFrame) return;
-            if (cancelAction != null && cancelAction.WasPressedThisFrame()) Close();
+            if ((cancelAction != null && cancelAction.WasPressedThisFrame()) || InteractCloseKey.WasPressedThisFrame(interactAction)) Close();
         }
 
         private void LateUpdate() => Pauser.KeepCursorFree();
@@ -222,6 +221,7 @@ namespace TpsDungeon.Menu.UI
             Pauser.Pause();
             GameAudio.Instance?.PlayUi(UiSound.Open);
             BuildIfNeeded();
+            RefreshHint();
             UiTransitions.Show(screen);
             if (motes != null) motes.Running = true;
             cameraTicker ??= screen.schedule.Execute(TickCamera).Every(16);
@@ -245,6 +245,15 @@ namespace TpsDungeon.Menu.UI
                 SetCounter(MetaUpgrades.Souls);
                 PlayIntro();
             }
+        }
+
+        /// <summary>操作の案内。閉じるキーはキー設定で変えたものを出す。</summary>
+        private void RefreshHint()
+        {
+            var hint = root != null ? root.Q<Label>("hint") : null;
+            if (hint == null) return;
+            string scheme = playerInput != null ? playerInput.currentControlScheme : null;
+            hint.text = $"ドラッグで動かす　ホイールで拡大・縮小　クリックで解放　{InteractCloseKey.KeyText(interactAction, scheme)} か {InteractCloseKey.KeyText(cancelAction, scheme)} で閉じる";
         }
 
         public void Close()
