@@ -323,8 +323,8 @@ namespace TpsDungeon.Hud
                 {
                     case SurfaceMapSource.MarkerKind.DungeonEntrance: DrawArch(painter, p, r); break;
                     case SurfaceMapSource.MarkerKind.WeaponShop: DrawSwords(painter, p, r); break;
-                    case SurfaceMapSource.MarkerKind.Bank: DrawCoin(painter, p, r); break;
-                    case SurfaceMapSource.MarkerKind.Gacha: DrawCapsule(painter, p, r); break;
+                    case SurfaceMapSource.MarkerKind.Bank: DrawStorehouse(painter, p, r); break;
+                    case SurfaceMapSource.MarkerKind.Gacha: DrawGachaChest(painter, p, r); break;
                     case SurfaceMapSource.MarkerKind.Upgrade: DrawFlame(painter, p, r); break;
                     case SurfaceMapSource.MarkerKind.Rebirth: DrawVortex(painter, p, r); break;
                     // ショートカットは番号（labels）だけ。
@@ -405,51 +405,100 @@ namespace TpsDungeon.Hud
             painter.lineCap = LineCap.Butt;
         }
 
-        /// <summary>銀行。重ねた金貨。</summary>
-        private void DrawCoin(Painter2D painter, Vector2 p, float r)
+        /// <summary>倉庫兼銀行。横に広い切妻屋根の倉庫（筋交いの入った扉）と、右下に重ねた金貨。</summary>
+        private void DrawStorehouse(Painter2D painter, Vector2 p, float r)
         {
-            foreach (var offset in new[] { new Vector2(-r * 0.18f, r * 0.12f), new Vector2(r * 0.14f, -r * 0.1f) })
-            {
-                var c = p + offset;
-                painter.fillColor = markerGlyphColor;
-                Circle(painter, c, r * 0.42f);
-                painter.Fill();
-                painter.strokeColor = BadgeFill(SurfaceMapSource.MarkerKind.Bank);
-                painter.lineWidth = Mathf.Max(1f, r * 0.08f);
-                Circle(painter, c, r * 0.28f);
-                painter.Stroke();
-            }
-        }
+            var fill = BadgeFill(SurfaceMapSource.MarkerKind.Bank);
+            Vector2 At(float x, float y) => p + new Vector2(x * r, y * r);
 
-        /// <summary>ガチャ屋。斜めに傾いたカプセル（上半分を塗り、下半分は縁だけ）。</summary>
-        private void DrawCapsule(Painter2D painter, Vector2 p, float r)
-        {
-            float w = r * 0.3f;
-            float h = r * 0.28f;
-            var axis = new Vector2(0.6f, -0.8f);
-            var side = new Vector2(-axis.y, axis.x);
-            var top = p + axis * h;
-            var bottom = p - axis * h;
-            float angle = Mathf.Atan2(axis.y, axis.x) * Mathf.Rad2Deg;
-
+            // 屋根（軒を少し張り出す）と壁。少し左上に寄せ、右下を金貨に空ける。
             painter.fillColor = markerGlyphColor;
             painter.BeginPath();
-            painter.MoveTo(p + side * w);
-            painter.LineTo(top + side * w);
-            painter.Arc(top, w, angle + 90f, angle - 90f, ArcDirection.CounterClockwise);
-            painter.LineTo(p - side * w);
+            painter.MoveTo(At(-0.1f, -0.62f));
+            painter.LineTo(At(0.62f, -0.18f));
+            painter.LineTo(At(0.48f, -0.18f));
+            painter.LineTo(At(0.48f, 0.46f));
+            painter.LineTo(At(-0.68f, 0.46f));
+            painter.LineTo(At(-0.68f, -0.18f));
+            painter.LineTo(At(-0.82f, -0.18f));
             painter.ClosePath();
             painter.Fill();
 
+            // 扉（札の色で抜く）と、倉庫の扉らしい X の筋交い。
+            var door = Rect.MinMaxRect(p.x - r * 0.42f, p.y - r * 0.04f, p.x + r * 0.22f, p.y + r * 0.46f);
+            painter.fillColor = fill;
+            RectPath(painter, door);
+            painter.Fill();
             painter.strokeColor = markerGlyphColor;
-            painter.lineWidth = Mathf.Max(1f, r * 0.1f);
+            painter.lineWidth = Mathf.Max(0.8f, r * 0.08f);
             painter.BeginPath();
-            painter.MoveTo(p - side * w);
-            painter.LineTo(bottom - side * w);
-            painter.Arc(bottom, w, angle - 90f, angle + 90f, ArcDirection.CounterClockwise);
-            painter.LineTo(p + side * w);
-            painter.ClosePath();
+            painter.MoveTo(new Vector2(door.xMin, door.yMin));
+            painter.LineTo(new Vector2(door.xMax, door.yMax));
+            painter.MoveTo(new Vector2(door.xMax, door.yMin));
+            painter.LineTo(new Vector2(door.xMin, door.yMax));
             painter.Stroke();
+
+            // 右下に重ねた金貨。札の色の縁で倉庫と切り分け、中に刻みの輪。
+            var coin = At(0.42f, 0.4f);
+            painter.fillColor = fill;
+            Circle(painter, coin, r * 0.34f);
+            painter.Fill();
+            painter.fillColor = markerGlyphColor;
+            Circle(painter, coin, r * 0.26f);
+            painter.Fill();
+            painter.strokeColor = fill;
+            painter.lineWidth = Mathf.Max(0.8f, r * 0.06f);
+            Circle(painter, coin, r * 0.15f);
+            painter.Stroke();
+        }
+
+        /// <summary>ガチャ屋。ふたの開いた宝箱と、中から出る光。</summary>
+        private void DrawGachaChest(Painter2D painter, Vector2 p, float r)
+        {
+            var fill = BadgeFill(SurfaceMapSource.MarkerKind.Gacha);
+            Vector2 At(float x, float y) => p + new Vector2(x * r, y * r);
+
+            // 箱。
+            painter.fillColor = markerGlyphColor;
+            RectPath(painter, Rect.MinMaxRect(p.x - r * 0.52f, p.y + r * 0.02f, p.x + r * 0.52f, p.y + r * 0.56f));
+            painter.Fill();
+            // 後ろへ開いたふた（奥へ倒れた台形）。
+            painter.BeginPath();
+            painter.MoveTo(At(-0.52f, -0.04f));
+            painter.LineTo(At(-0.4f, -0.3f));
+            painter.LineTo(At(0.4f, -0.3f));
+            painter.LineTo(At(0.52f, -0.04f));
+            painter.ClosePath();
+            painter.Fill();
+
+            // 箱の帯と錠（札の色で抜く）。
+            painter.strokeColor = fill;
+            painter.lineWidth = Mathf.Max(0.8f, r * 0.07f);
+            painter.BeginPath();
+            painter.MoveTo(At(-0.52f, 0.2f));
+            painter.LineTo(At(0.52f, 0.2f));
+            painter.Stroke();
+            painter.fillColor = fill;
+            RectPath(painter, Rect.MinMaxRect(p.x - r * 0.08f, p.y + r * 0.12f, p.x + r * 0.08f, p.y + r * 0.34f));
+            painter.Fill();
+
+            // ふたの上に、中から出る光（真ん中の長い 1 本と左右の短い 2 本）。
+            painter.strokeColor = markerGlyphColor;
+            painter.lineCap = LineCap.Round;
+            painter.lineWidth = Mathf.Max(1f, r * 0.1f);
+            foreach (var (from, to) in new[]
+                     {
+                         (At(0f, -0.42f), At(0f, -0.72f)),
+                         (At(-0.26f, -0.4f), At(-0.44f, -0.62f)),
+                         (At(0.26f, -0.4f), At(0.44f, -0.62f)),
+                     })
+            {
+                painter.BeginPath();
+                painter.MoveTo(from);
+                painter.LineTo(to);
+                painter.Stroke();
+            }
+            painter.lineCap = LineCap.Butt;
         }
 
         /// <summary>強化の台。燭台の火（下が丸く上がとがった炎）。</summary>
@@ -634,8 +683,8 @@ namespace TpsDungeon.Hud
                 case FloorMark.StairUp: DrawStairs(painter, p, r, fill, up: true); break;
                 case FloorMark.StairDown: DrawStairs(painter, p, r, fill, up: false); break;
                 case FloorMark.WeaponShop: DrawSwords(painter, p, r); break;
-                case FloorMark.Bank: DrawCoin(painter, p, r); break;
-                case FloorMark.Gacha: DrawCapsule(painter, p, r); break;
+                case FloorMark.Bank: DrawStorehouse(painter, p, r); break;
+                case FloorMark.Gacha: DrawGachaChest(painter, p, r); break;
                 case FloorMark.Boss: DrawSkull(painter, p, r, fill); break;
             }
         }
