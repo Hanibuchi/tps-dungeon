@@ -17,6 +17,8 @@ namespace TpsDungeon.Map.Editor
     /// 「下り階段で降りられる」は道順（DungeonRoute）の設定そのもので、Play していなくても切り替えられる（アセットに保存される）。
     /// 「ショートカットの解放」は層ごとのショートカット（ボス階の井戸と地上のロープ）の解放状態で、Play していなくても切り替えられる
     /// （本物の保存 shortcuts.json に書く。ゲームでは魂の強化で解放する）。
+    /// 「店の部屋」では、武器屋・倉庫兼銀行・ガチャを必ず出すようにして今の階を作り直したり、今の階にある店の前へ跳んだりできる。
+    /// 必ず出す設定は保存しない（倉庫の開放も無視する）。
     /// </summary>
     public sealed class FloorDebugWindow : EditorWindow
     {
@@ -31,6 +33,26 @@ namespace TpsDungeon.Map.Editor
         private Toggle allowDownToggle;
         private VisualElement shortcutToggles;
         private readonly List<Toggle> shortcutLayerToggles = new List<Toggle>();
+        private readonly List<Toggle> forceShopToggles = new List<Toggle>();
+        private Button rebuildWithShopsButton;
+        private VisualElement shopList;
+        private string shownShops;
+
+        private static readonly (DungeonShopKind kind, string label)[] ShopKindLabels =
+        {
+            (DungeonShopKind.WeaponShop, "武器屋"),
+            (DungeonShopKind.Bank, "倉庫兼銀行"),
+            (DungeonShopKind.Gacha, "ガチャ"),
+        };
+
+        private static string ShopLabel(DungeonShopKind kind)
+        {
+            foreach (var (k, label) in ShopKindLabels)
+            {
+                if (k == kind) return label;
+            }
+            return kind.ToString();
+        }
 
         [MenuItem("Tools/TPS Dungeon/デバッグ/階のデバッグ", false, 0)]
         public static void Open()
@@ -90,6 +112,32 @@ namespace TpsDungeon.Map.Editor
             root.Add(new Label("ショートカットの解放") { style = { marginTop = 10, unityFontStyleAndWeight = FontStyle.Bold } });
             shortcutToggles = new VisualElement { style = { flexDirection = FlexDirection.Row, flexWrap = Wrap.Wrap } };
             root.Add(shortcutToggles);
+
+            root.Add(new Label("店の部屋") { style = { marginTop = 10, unityFontStyleAndWeight = FontStyle.Bold } });
+            var forceRow = new VisualElement { style = { flexDirection = FlexDirection.Row, flexWrap = Wrap.Wrap } };
+            forceRow.Add(new Label("必ず出す:") { style = { unityTextAlign = TextAnchor.MiddleLeft, marginRight = 6 } });
+            foreach (var (kind, label) in ShopKindLabels)
+            {
+                var shopKind = kind;
+                var toggle = new Toggle(label)
+                {
+                    tooltip = $"次に作る階から{label}の部屋を必ず出す（倉庫の開放も無視する）。保存しない。",
+                    style = { marginRight = 8 },
+                };
+                toggle.labelElement.style.minWidth = 0;
+                toggle.RegisterValueChangedCallback(e => DungeonShops.SetForced(shopKind, e.newValue));
+                forceRow.Add(toggle);
+                forceShopToggles.Add(toggle);
+            }
+            root.Add(forceRow);
+            rebuildWithShopsButton = new Button(RebuildFloor)
+            {
+                text = "この階を作り直す",
+                tooltip = "今の階へ移り直して、新しい形で作り直す（入口に立つ）。上の「必ず出す」の店が出る。",
+            };
+            root.Add(rebuildWithShopsButton);
+            shopList = new VisualElement { style = { marginTop = 4 } };
+            root.Add(shopList);
 
             root.schedule.Execute(Refresh).Every(250);
             Refresh();
@@ -160,6 +208,67 @@ namespace TpsDungeon.Map.Editor
             if (route != null) allowDownToggle.SetValueWithoutNotify(route.AllowGoingDown);
 
             RefreshShortcutToggles(route);
+            RefreshShops(bootstrap, canTravel && onRoute);
+        }
+
+        /// <summary>必ず出す店のトグルと、今の階にある店の一覧（店が変わったら並べ直す）。</summary>
+        private void RefreshShops(FloorBootstrap bootstrap, bool canRebuild)
+        {
+            for (int i = 0; i < forceShopToggles.Count; i++) forceShopToggles[i].SetValueWithoutNotify(DungeonShops.IsForced(ShopKindLabels[i].kind));
+            rebuildWithShopsButton.SetEnabled(canRebuild);
+
+            var builder = bootstrap != null ? bootstrap.GetComponent<FloorBuilder>() : null;
+            var shops = builder != null ? builder.Shops : null;
+            var key = new System.Text.StringBuilder();
+            if (shops != null)
+            {
+                foreach (var shop in shops) key.Append(shop.Kind).Append(shop.Shop != null ? shop.Shop.GetInstanceID() : 0).Append(';');
+            }
+            string shown = !EditorApplication.isPlaying ? "stopped" : builder == null ? "none" : key.ToString();
+            if (shown == shownShops) return;
+            shownShops = shown;
+
+            shopList.Clear();
+            if (!EditorApplication.isPlaying || builder == null) return;
+            if (shops.Count == 0)
+            {
+                shopList.Add(new Label("この階に店は無い。"));
+                return;
+            }
+            foreach (var shop in shops)
+            {
+                var spot = shop.CustomerSpot;
+                var row = new VisualElement { style = { flexDirection = FlexDirection.Row } };
+                row.Add(new Label($"{ShopLabel(shop.Kind)}（{shop.Shop.name}）") { style = { flexGrow = 1, unityTextAlign = TextAnchor.MiddleLeft } });
+                row.Add(new Button(() => GoToShop(spot)) { text = "前へ行く" });
+                shopList.Add(row);
+            }
+        }
+
+        /// <summary>今の階へ移り直す（新しい形で作り直される）。</summary>
+        private void RebuildFloor()
+        {
+            var bootstrap = Bootstrap();
+            if (bootstrap == null || !bootstrap.CurrentFloor.HasValue || SceneTravel.Traveling) return;
+            var forcedNames = new List<string>();
+            foreach (var (kind, label) in ShopKindLabels)
+            {
+                if (DungeonShops.IsForced(kind)) forcedNames.Add(label);
+            }
+            Debug.Log($"[Dungeon] デバッグ: {bootstrap.Route.Label(bootstrap.CurrentFloor.Value)} を作り直す"
+                      + (forcedNames.Count > 0 ? $"（必ず出す店: {string.Join("・", forcedNames)}）" : ""));
+            bootstrap.GoToFloor(bootstrap.CurrentFloor.Value);
+        }
+
+        private static void GoToShop(Transform spot)
+        {
+            if (spot == null || !EditorApplication.isPlaying) return;
+            if (DungeonShops.MoveLeader == null)
+            {
+                Debug.LogWarning("[Dungeon] デバッグ: パーティーが居ないので店の前へ行けない");
+                return;
+            }
+            DungeonShops.MoveLeader(spot);
         }
 
         /// <summary>道順の層ごとに、ショートカットの解放のトグルを並べる（層の数が変わったら並べ直す）。</summary>

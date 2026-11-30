@@ -29,6 +29,14 @@ namespace TpsDungeon.Map.Runtime
         public Transform CeilingRoot { get; private set; }
         /// <summary>入口の部屋に置いた下り階段。行き先は FloorBootstrap が入れる。</summary>
         public GameObject EntranceStair { get; private set; }
+
+        /// <summary>置いた店と、その正面の客の立つ所（CustomerSpot。店を向いている）。デバッグで店の前へ跳ぶのに使う。</summary>
+        public IReadOnlyList<(DungeonShopKind Kind, GameObject Shop, Transform CustomerSpot)> Shops => shops;
+
+        private readonly List<(DungeonShopKind Kind, GameObject Shop, Transform CustomerSpot)> shops = new List<(DungeonShopKind, GameObject, Transform)>();
+
+        /// <summary>店の正面から客の立つ所までの距離（m）。部屋は 5 m 四方なので、ドアの手前に収まる。</summary>
+        private const float CustomerDistance = 1.9f;
         /// <summary>出口の部屋に置いた上り階段。</summary>
         public GameObject ExitStair { get; private set; }
 
@@ -126,7 +134,7 @@ namespace TpsDungeon.Map.Runtime
             wallHeight = config.wallHeight;
             var layout = config.layoutShape == FloorLayoutShape.Boss
                 ? config.GenerateBossLayout(seed)
-                : FloorLayoutGenerator.Generate(config.BuildParams(shortcutUnlocked, bankUnlocked), seed);
+                : FloorLayoutGenerator.Generate(DungeonShops.ApplyDebug(config.BuildParams(shortcutUnlocked, bankUnlocked)), seed);
             var occupancy = new FloorOccupancy(layout);
 
             var root = new GameObject(GeneratedRootName).transform;
@@ -165,6 +173,7 @@ namespace TpsDungeon.Map.Runtime
             CeilingRoot = null;
             EntranceStair = null;
             ExitStair = null;
+            shops.Clear();
             ShortcutMarker = null;
             ShortcutWell = null;
             ShortcutDoor = null;
@@ -496,7 +505,15 @@ namespace TpsDungeon.Map.Runtime
         {
             EntranceStair = Spawn(layout.EntranceRoom, config.stairDownPrefab, "StairDown", true);
             ExitStair = Spawn(layout.ExitRoom, config.stairUpPrefab, "StairUp", true);
-            foreach (var shop in layout.Shops) Spawn(shop.Room, ShopPrefab(config, shop.Kind), $"Shop{shop.Kind}", false, faceDoor: true);
+            foreach (var shop in layout.Shops)
+            {
+                var placed = Spawn(shop.Room, ShopPrefab(config, shop.Kind), $"Shop{shop.Kind}", false, faceDoor: true);
+                if (placed == null) continue;
+                var spot = new GameObject("CustomerSpot").transform;
+                spot.SetParent(placed.transform, false);
+                spot.SetLocalPositionAndRotation(new Vector3(0f, 0.05f, -CustomerDistance), Quaternion.identity);
+                shops.Add((shop.Kind, placed, spot));
+            }
             if (layout.ShortcutCell.HasValue && config.shortcutMarkerPrefab != null)
             {
                 var cell = layout.ShortcutCell.Value;
