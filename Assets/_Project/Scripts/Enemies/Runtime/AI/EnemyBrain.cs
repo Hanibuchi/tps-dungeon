@@ -13,6 +13,8 @@ namespace TpsDungeon.Enemies
     ///   ・次に、見えている一番近いメンバー（Ally レイヤーの <see cref="PlayerHealth"/>）。<see cref="retargetInterval"/> 秒ごとに選び直し、もっと近いメンバーが見えていれば乗り換える
     ///   ・見失っても <see cref="memoryTime"/> 秒は最後に見た所へ向かう。<see cref="loseRadius"/> より離れたら諦める
     ///   ・撃たれたら、見えていなくても近くのメンバーを狙う
+    /// 召喚した味方（<see cref="EnemyHealth.IsAlly"/>）なら逆に、見えている一番近い敵（味方でない EnemyHealth）だけを狙う。
+    /// 相手が居なければ何もしない（呼ばれた所で待つ）。当たりを集めるときは <see cref="AllySide"/> を渡す。
     /// スタン・気絶の間は <see cref="Think"/> を呼ばず、代わりに <see cref="Interrupted"/> を 1 回呼ぶ（溜めていた攻撃を取り消す）。
     /// 攻撃には必ず溜め（予備動作）を挟んで、見てから避けられるようにする。
     /// 動き（歩く先・向き）は <see cref="EnemyMotor"/> に書き込む。
@@ -130,6 +132,15 @@ namespace TpsDungeon.Enemies
         /// <summary>この敵の攻撃の 1 回のダメージ（毒霧なら 1 刻み）。</summary>
         public int Damage => damage;
 
+        /// <summary>召喚した味方として動いているか（敵を狙い、敵にだけ当てる）。</summary>
+        public bool AllySide => Health != null && Health.IsAlly;
+
+        /// <summary>攻撃のダメージに scale を掛ける（召喚した味方の強さの倍率）。出した直後に 1 回呼ぶ。</summary>
+        public void SetDamageScale(float scale)
+        {
+            damage = Mathf.Max(0, Mathf.RoundToInt(damage * Mathf.Max(0f, scale)));
+        }
+
         /// <summary>体の中心（当たり判定の中心、無ければ足元から 1 m 上）。</summary>
         protected Vector3 Center => body != null && body.enabled ? body.bounds.center : transform.position + Vector3.up;
 
@@ -240,6 +251,12 @@ namespace TpsDungeon.Enemies
                 else if (distance > loseRadius || Time.time - lastSeenTime > memoryTime) Forget();
             }
 
+            if (AllySide)
+            {
+                ScanForFoe();
+                return;
+            }
+
             // 置物は見えたらすぐ乗り換える（置物どうしなら今のままでよい）。
             if (HasTarget && Target.Decoy != null) return;
             if (TryFindDecoy(out EnemyTarget decoy))
@@ -266,6 +283,41 @@ namespace TpsDungeon.Enemies
             if (!TryFindCharacter(detectRadius, true, out EnemyTarget nearest) || nearest.SameAs(Target)) return;
             if (TargetVisible && Vector3.Distance(transform.position, nearest.Position) >= Vector3.Distance(transform.position, Target.Position)) return;
             SetTarget(nearest);
+        }
+
+        /// <summary>召喚した味方の探し方。相手が居なければ一番近い敵を、居れば間隔ごとにもっと近い敵へ乗り換える。</summary>
+        private void ScanForFoe()
+        {
+            if (!HasTarget)
+            {
+                if (TryFindFoe(detectRadius, true, out EnemyTarget foe)) SetTarget(foe);
+                nextRetarget = Time.time + retargetInterval;
+                return;
+            }
+            if (Time.time < nextRetarget) return;
+            nextRetarget = Time.time + retargetInterval;
+
+            if (!TryFindFoe(detectRadius, true, out EnemyTarget nearest) || nearest.SameAs(Target)) return;
+            if (TargetVisible && Vector3.Distance(transform.position, nearest.Position) >= Vector3.Distance(transform.position, Target.Position)) return;
+            SetTarget(nearest);
+        }
+
+        /// <summary>radius の中の一番近い敵（味方でない・壊せる置物でない・生きている EnemyHealth）。</summary>
+        private bool TryFindFoe(float radius, bool needSight, out EnemyTarget found)
+        {
+            found = default;
+            float best = radius;
+            foreach (EnemyHealth health in EnemyHealth.All)
+            {
+                if (health == null || health == Health || !health.IsHostileTarget) continue;
+                var target = new EnemyTarget(health);
+                float distance = Vector3.Distance(transform.position, target.Position);
+                if (distance > best || !target.IsValid) continue;
+                if (needSight && !CanSee(target)) continue;
+                best = distance;
+                found = target;
+            }
+            return found.Foe != null;
         }
 
         private bool TryFindDecoy(out EnemyTarget found)
@@ -338,6 +390,11 @@ namespace TpsDungeon.Enemies
         private void OnDamaged(EnemyHealth _, DamageInfo __, int ___)
         {
             if (HasTarget || Health.IsDead) return;
+            if (AllySide)
+            {
+                if (TryFindFoe(loseRadius, false, out EnemyTarget foe)) SetTarget(foe);
+                return;
+            }
             if (TryFindCharacter(loseRadius, false, out EnemyTarget character)) SetTarget(character);
         }
 

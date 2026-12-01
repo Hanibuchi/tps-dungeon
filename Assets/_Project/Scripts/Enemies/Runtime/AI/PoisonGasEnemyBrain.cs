@@ -141,6 +141,7 @@ namespace TpsDungeon.Enemies
                 TickInterval = tickInterval,
                 TickDamage = damage,
                 Source = gameObject,
+                AllySide = AllySide,
                 Effect = cloudEffect,
                 EffectRadius = cloudEffectRadius,
                 Tint = cloudTint,

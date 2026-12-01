@@ -164,7 +164,7 @@ namespace TpsDungeon.Items
         /// appraisal は鑑定の段。1 以上なら攻撃力の次にエンチャント込みの実効 DPS（回復の武器なら HPS。どちらも無い武器種は出さない）、
         /// 2 以上なら売値（sellMultiplier を掛けた <see cref="SellPrice"/>）も出す。
         /// エンチャントは 1 行ずつそのランクの色で塗る（<see cref="TryGetEnchantmentRank"/>）。
-        /// 盾は攻撃力の代わりに防御力を、治癒持続・治癒は回復量を、召喚はおとりの体力を、ダメージ軽減は加護の効き目を出し、お守りは強さを出さない。
+        /// 盾は攻撃力の代わりに防御力を、治癒持続・治癒は回復量を、召喚はおとりの体力（味方のモブを呼ぶ武器なら呼ぶ数）を、ダメージ軽減は加護の効き目を出し、お守りは強さを出さない。
         /// お守り・盾・召喚・治癒持続・ダメージ軽減・治癒は効き方を一行添える。
         /// ランクは表（<see cref="WeaponRankTable.Default"/>）があればその色で塗る（リッチテキスト）。
         /// </summary>
@@ -180,6 +180,7 @@ namespace TpsDungeon.Items
             WeaponTypeDefinition type = weapon.WeaponType;
             if (type != null && type.IsShield) text.Append($"\n防御力 {weapon.Strength:0.#}");
             else if (type != null && type.IsHealField) text.Append($"\n回復量 {weapon.Strength:0.#}/秒");
+            else if (type != null && type.IsSummon && weapon.SummonsAlly) text.Append($"\n呼ぶ数 {weapon.SummonCount} 体");
             else if (type != null && type.IsSummon) text.Append($"\nおとりの体力 {SummonHealth(weapon)}");
             else if (type != null && type.IsBuff) text.Append("\n").Append(BlessingText(weapon));
             else if (type != null && type.IsHeal) text.Append($"\n回復量 {weapon.Strength:0.#}");
@@ -202,7 +203,7 @@ namespace TpsDungeon.Items
 
             string usage = type != null && type.IsBuff
                 ? $"近くの仲間のうち、{BlessingName(weapon.BlessingKind)}の膜が付いていない人を選んで膜を張る。"
-                : GearUsage(type);
+                : GearUsage(type, weapon);
             if (!string.IsNullOrEmpty(usage)) text.Append("\n\n").Append(usage);
             if (!string.IsNullOrEmpty(Definition.Description)) text.Append("\n\n").Append(Definition.Description);
             return text.ToString();
@@ -280,9 +281,11 @@ namespace TpsDungeon.Items
         };
 
         /// <summary>お守り・盾・召喚・治癒持続・治癒の効き方の一行（ダメージ軽減は武器ごとに DetailText で）。それ以外は空。</summary>
-        private static string GearUsage(WeaponTypeDefinition type)
+        private static string GearUsage(WeaponTypeDefinition type, WeaponDefinition weapon)
         {
             if (type == null) return string.Empty;
+            if (type.IsSummon && weapon != null && weapon.SummonsAlly)
+                return "狙った地面に味方を呼び出す。味方は自分で敵を攻撃し、敵を引きつける。呼び直すと前の分は消える。";
             if (type.IsSummon) return "狙った地面に、敵を引きつける置物を呼び出す。呼び直すと前の分は消える。";
             if (type.IsHealField) return "狙った地面に種を投げ、落ちた所に治癒の場を張る。";
             if (type.IsHeal) return "近くの仲間のうち、体力の割合が低い人から選んで回復する。";

@@ -144,6 +144,7 @@ namespace TpsDungeon.Items.Tests
             var summon = ScriptableObject.CreateInstance<WeaponDefinition>();
             var healType = ScriptableObject.CreateInstance<WeaponTypeDefinition>();
             var summonType = ScriptableObject.CreateInstance<WeaponTypeDefinition>();
+            GameObject mob = null;
             try
             {
                 typeof(WeaponTypeDefinition).GetField("rangedKind", Private).SetValue(healType, RangedAttackKind.HealField);
@@ -163,9 +164,18 @@ namespace TpsDungeon.Items.Tests
                 Assert.AreEqual("おとりの体力 220", summonText.Split('\n')[1]);
                 StringAssert.DoesNotContain("攻撃力", summonText);
                 StringAssert.Contains("呼び直すと前の分は消える", summonText);
+
+                // 味方のモブを呼ぶ武器は、おとりの体力の代わりに呼ぶ数を出す。
+                mob = new GameObject("Mob");
+                typeof(WeaponDefinition).GetField("summonEnemy", Private).SetValue(summon, mob);
+                typeof(WeaponDefinition).GetField("summonCount", Private).SetValue(summon, 3);
+                string allyText = new ItemInstance(summon).DetailText();
+                Assert.AreEqual("呼ぶ数 3 体", allyText.Split('\n')[1]);
+                StringAssert.Contains("自分で敵を攻撃", allyText);
             }
             finally
             {
+                if (mob != null) Object.DestroyImmediate(mob);
                 Object.DestroyImmediate(heal);
                 Object.DestroyImmediate(summon);
                 Object.DestroyImmediate(healType);

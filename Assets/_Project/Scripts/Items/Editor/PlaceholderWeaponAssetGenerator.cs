@@ -21,7 +21,8 @@ namespace TpsDungeon.Items.Editor
     ///   エンチャントのランクの重み・付く確率・最大数（EnchantmentRollSettings）とランクの色は、インスペクタで調整する値なので、無いときだけ仮の値を書く（作り直しても残る）
     /// - 武器 54 本（Notion の武器一覧 DB で武器種＝01 の 3 本、02 の 4 本、04 の 3 本、05 の 4 本、09 の 3 本、11・15・19・20・21 の 4 本ずつ、16 の 1 本、26 の 3 本、
     ///   27 の 4 本、28 の 3 本と、一覧に無い 28 の石ころ、17 の 1 本、30 の 4 本）と、拾える物・手に持つ見た目のプレハブ
-    /// - 召喚で呼び出す置物（Prefabs/Items/Summons/。木の人形はプリミティブ、石像・古代兵・英霊は Blink の人型を Kevin の構えの姿勢で焼いたメッシュ）と、
+    /// - 召喚で呼び出す置物（Prefabs/Items/Summons/。木偶はプレイヤーの体（Starter Assets の Armature）を Kevin の立ち姿で焼いたメッシュに木の素材）と、
+    ///   （石像・古代兵・英霊は敵のプレハブを味方として呼ぶ。呼ぶ敵・数・倍率は Settings/Tables/Summons.csv）
     ///   治癒持続で投げる種（Projectile_HealSeed）
     /// - 弓の飛ぶ矢の見た目（Projectile_Arrow）と、持続弓の範囲の円・雷の線の材質（RangeRing）
     /// - 範囲連置の 1 列の結晶（Effect_CrystalLine。Hovl の Crystals front attack を 1 本にしたバリアント）と、火炎放射器の炎（Effect_Flame）
@@ -62,7 +63,7 @@ namespace TpsDungeon.Items.Editor
         public const string SummonTypePath = WeaponsFolder + "/WeaponType_Summon.asset";
         public const string SummonsFolder = Gen.PrefabsFolder + "/Summons";
         public const string HealSeedPrefabPath = Gen.PrefabsFolder + "/Projectile_HealSeed.prefab";
-        private const string SummonHumanMeshPath = SummonsFolder + "/Mesh_SummonHuman.asset";
+        private const string SummonDollMeshPath = SummonsFolder + "/Mesh_WoodenDoll.asset";
         public const string CrystalLinePrefabPath = Gen.PrefabsFolder + "/Effect_CrystalLine.prefab";
         public const string FlamePrefabPath = Gen.PrefabsFolder + "/Effect_Flame.prefab";
         public const string RainShotPrefabPath = Gen.PrefabsFolder + "/Effect_RainShot.prefab";
@@ -164,9 +165,9 @@ namespace TpsDungeon.Items.Editor
         private const string StylizedDaggers = "Assets/ThirdParty/3D Model/Blink/Weapons/Stylized/Daggers/_PrefabsDaggers/";
         private const string PandazolePrefabs = "Assets/ThirdParty/3D Model/Pandazole_Ultimate_Pack/Pandazole Survival Crafting Pack/Prefabs/";
         private const string BooksPrefabs = "Assets/ThirdParty/3D Model/DanielRiches/BooksEssentials/Prefabs/";
-        private const string StylizedHumanPath = "Assets/ThirdParty/3D Model/Blink/Character/Stylized/Humans/Prefabs_Humans/HumanMale_Character_Free.prefab";
+        private const string PlayerModelPath = "Assets/ThirdParty/3D Model/Starter Assets/Runtime/ThirdPersonController/Prefabs/PlayerArmature.prefab";
         /// <summary>石像・古代兵・英霊の置物の姿勢（Kevin の片手武器の構えの 1 フレーム）。</summary>
-        private const string SummonPoseClipPath = "Assets/ThirdParty/Animation/Kevin Iglesias/Human Animations/Animations/Male/Combat/1H/HumanM@CombatIdle1H01.fbx";
+        private const string SummonPoseClipPath = "Assets/ThirdParty/Animation/Kevin Iglesias/Human Animations/Animations/Male/Idles/HumanM@Idle01.fbx";
         // 矢は長さ 1.08 m で、素材の -Z に矢じり、+Z に矢羽根がある。
         private const string ArrowModelPath = PandazolePrefabs + "Arrow_01.prefab";
 
@@ -193,9 +194,6 @@ namespace TpsDungeon.Items.Editor
         private const float SummonerLength = 0.3f;
         private const float WandLength = 0.75f;
         private const float WandGrip = 0.12f;
-
-        /// <summary>人型の置物の背の高さ（m）。主人公（約 1.8 m）と並べて見劣りしないよう、少し大きくする。</summary>
-        private const float SummonHumanHeight = 1.95f;
 
         /// <summary>拾える物の判定の幅と高さ（m）。奥行きは武器の長さに合わせる。</summary>
         private static readonly Vector2 PickupVolume = new Vector2(0.35f, 0.3f);
@@ -362,6 +360,9 @@ namespace TpsDungeon.Items.Editor
             // ユニークの固定エンチャントも CSV が正。無いときだけ、上の武器の並びに書いた種類から書き出す。
             WriteDefaultUniqueEnchantmentCsv();
             UniqueEnchantmentCsvImporter.Import();
+
+            // 召喚の武器が呼ぶ敵・数・倍率も CSV が正。
+            SummonCsvImporter.Import();
 
             AssetDatabase.SaveAssets();
             Debug.Log($"仮の武器データを作った: {WeaponsFolder}");
@@ -655,19 +656,19 @@ namespace TpsDungeon.Items.Editor
             goddessTear.Glow = new Color(0.4f, 3.2f, 0.6f, 1f);
             yield return goddessTear;
 
-            // 30 召喚。強さはおとりの体力の元（× 武器種の係数）。持つ見た目と置物は仮。
-            // ユニークの固定エンチャント（数 ×2・持続時間 ×1）は仮。「軍勢が」に合わせて 3 体呼ぶ。
-            SummonModels summons = summonModels;
+            // 30 召喚。木偶は置物（強さはおとりの体力の元 × 武器種の係数）。ほかは敵のプレハブを味方として呼ぶ（Summons.csv。強さは使わない）。持つ見た目は仮。
+            // ユニークの固定エンチャント（連射 ×2・持続時間 ×1）は仮（正は UniqueEnchantments.csv）。英霊はいつも 1 体なので数は付けない。
+            GameObject woodenDoll = summonModels.WoodenDoll;
             // 見た目はどれも Books Essentials の閉じた本。ランクが上がるほど角金具や宝石の付いた装丁にする（木偶は飾りの無い茶、石像は青、古代兵は緑、英霊は赤）。
             yield return Summoner("Weapon_WoodenDollWhistle", "木偶の呼び笛", WeaponRank.C, 22f, "吹くと、木でできた人形が地面から立ち上がる。",
-                "Book.prefab", summons.WoodenDoll);
+                "Book.prefab", woodenDoll);
             yield return Summoner("Weapon_StoneStatueTalisman", "石像の護符", WeaponRank.A, 41f, "指定した場所に石の守り手が現れ、敵を引きつける。",
-                "Book3_2.prefab", summons.StoneStatue);
+                "Book3_2.prefab", null);
             yield return Summoner("Weapon_AncientSoldierHorn", "古代兵の角笛", WeaponRank.S, 60f, "音に応え、朽ちぬ鎧をまとった兵が地から起き上がる。",
-                "Book4_3.prefab", summons.AncientSoldier);
+                "Book4_3.prefab", null);
             yield return Summoner("Weapon_HeroicSpiritHorn", "英霊の号笛", WeaponRank.Unique, 60f, "呼び声に応え、いにしえの軍勢が列をなして現れる。",
-                "Book1_4.prefab", summons.HeroicSpirit,
-                EnchantmentKind.ProjectileCount, EnchantmentKind.ProjectileCount, EnchantmentKind.Duration);
+                "Book1_4.prefab", null,
+                EnchantmentKind.RapidFire, EnchantmentKind.RapidFire, EnchantmentKind.Duration);
         }
 
         /// <summary>近接の武器（剣・槌）。柄の根元を握る。</summary>
@@ -1439,8 +1440,9 @@ namespace TpsDungeon.Items.Editor
         }
 
         /// <summary>
-        /// 召喚（Summon）。腕を振り切る瞬間（押して 0.22 秒）に、狙った地面へ置物を呼び出す。置物は攻撃せず、敵を引きつける的（DecoyTarget）として
-        /// 12 秒立っている（おとりの体力 ＝ 強さ × 10。敵の攻撃はまだ無い）。数で狙った所から 1.2〜2.5 m のランダムな所に増え（互いに 1 m 以上離す）、持続時間で長く居る。
+        /// 召喚（Summon）。腕を振り切る瞬間（押して 0.22 秒）に、狙った地面へ呼び出す。武器に呼ぶ敵があれば味方のモブ（SummonedAlly。自分で敵を攻撃する）、
+        /// 無ければ置物（SummonedDecoy。攻撃せず、敵を引きつける的（DecoyTarget）として立つ。おとりの体力 ＝ 強さ × 10）。どちらも 12 秒居る。
+        /// 武器の数と数のエンチャントの分だけ、狙った所から 1.2〜2.5 m のランダムな所に増え（互いに 1 m 以上離す）、持続時間で長く居る。
         /// 呼び直すと前の分は消える。撃つ間隔（呼び直しの待ち）8 秒。値は仮。手に持つ本は右手。
         /// 出るときの魔法陣（Magic circle）は自分では消えない素材なので、SummonedDecoy が少し見せてから薄くして消す。消えるときの煙は小さめ。
         /// </summary>
@@ -1599,33 +1601,21 @@ namespace TpsDungeon.Items.Editor
         private struct SummonModels
         {
             public GameObject WoodenDoll;
-            public GameObject StoneStatue;
-            public GameObject AncientSoldier;
-            public GameObject HeroicSpirit;
         }
 
         /// <summary>
-        /// 召喚で呼び出す置物を作る。どれも足元が原点、+Z が前で、当たり判定も Animator も持たない。
-        /// 木偶はプリミティブの木の人形。石像・古代兵・英霊は Blink の人型を Kevin の構えの姿勢で焼いた 1 つのメッシュを、灰の石・くすんだ青銅・半透明の青い光（URP の Unlit）で塗り分ける。
-        /// 人型が無い（ThirdParty が無い）ときは木の人形の形で代える。
+        /// 召喚で呼び出す置物を作る。足元が原点、+Z が前で、当たり判定も Animator も持たない。
+        /// 木偶はプレイヤーの体（Starter Assets の Armature）を Kevin の立ち姿で焼いた 1 つのメッシュを木の色で塗る。
+        /// 体が無い（ThirdParty が無い）ときはプリミティブの木の人形で代える。
         /// </summary>
         private static SummonModels WriteSummonModels()
         {
             Gen.EnsureFolder(SummonsFolder);
-            Mesh human = WriteSummonHumanMesh();
-
-            Material stone = Gen.Material("Summon_Stone", new Color32(150, 147, 140, 255));
-            SetSurface(stone, 0f, 0.15f);
-            Material bronze = Gen.Material("Summon_Bronze", new Color32(150, 112, 62, 255));
-            SetSurface(bronze, 0.85f, 0.45f);
-            Material ghost = WriteGhostMaterial();
-
+            Material wood = Gen.Material("Summon_Wood", new Color32(156, 108, 62, 255));
+            Mesh doll = WriteWoodenDollMesh();
             return new SummonModels
             {
-                WoodenDoll = SavePrefab(BuildWoodenDoll(), "Summon_WoodenDoll"),
-                StoneStatue = SavePrefab(BuildHumanStatue("Summon_StoneStatue", human, stone), "Summon_StoneStatue"),
-                AncientSoldier = SavePrefab(BuildHumanStatue("Summon_AncientSoldier", human, bronze), "Summon_AncientSoldier"),
-                HeroicSpirit = SavePrefab(AddSpiritLight(BuildHumanStatue("Summon_HeroicSpirit", human, ghost)), "Summon_HeroicSpirit"),
+                WoodenDoll = SavePrefab(doll != null ? BuildBakedDoll(doll, wood) : BuildPrimitiveDoll(wood), "Summon_WoodenDoll"),
             };
         }
 
@@ -1636,48 +1626,10 @@ namespace TpsDungeon.Items.Editor
             return prefab;
         }
 
-        private static void SetSurface(Material material, float metallic, float smoothness)
-        {
-            if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
-            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
-            EditorUtility.SetDirty(material);
-        }
-
-        /// <summary>英霊の半透明の青い光。照明を受けない URP の Unlit を、透明（アルファで重ねる）にして使う。</summary>
-        private static Material WriteGhostMaterial()
-        {
-            string path = SummonsFolder + "/Summon_Ghost.mat";
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
-            {
-                material = new Material(shader) { name = "Summon_Ghost" };
-                AssetDatabase.CreateAsset(material, path);
-            }
-            else if (shader != null) material.shader = shader;
-
-            var color = new Color(0.55f, 0.8f, 1f, 0.45f);
-            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
-            // Inspector で「Surface Type: Transparent / Blend: Alpha」を選んだときと同じ値とキーワード。
-            material.SetFloat("_Surface", 1f);
-            material.SetFloat("_Blend", 0f);
-            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            material.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
-            material.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            material.SetFloat("_ZWrite", 0f);
-            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            material.SetOverrideTag("RenderType", "Transparent");
-            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-            EditorUtility.SetDirty(material);
-            return material;
-        }
-
-        /// <summary>木の人形（訓練用の木偶）。台・柱・胴・腕木・頭をプリミティブで組む。高さ約 1.8 m。</summary>
-        private static GameObject BuildWoodenDoll()
+        /// <summary>木の人形（訓練用の木偶）。台・柱・胴・腕木・頭をプリミティブで組む。高さ約 1.8 m。プレイヤーの体が無いときの代わり。</summary>
+        private static GameObject BuildPrimitiveDoll(Material wood)
         {
             var root = new GameObject("Summon_WoodenDoll");
-            Material wood = Gen.Material("Summon_Wood", new Color32(156, 108, 62, 255));
             Material dark = Gen.Material("Summon_WoodDark", new Color32(108, 72, 40, 255));
             Gen.Part(root, PrimitiveType.Cylinder, dark, new Vector3(0f, 0.04f, 0f), new Vector3(0.6f, 0.04f, 0.6f));
             Gen.Part(root, PrimitiveType.Cylinder, dark, new Vector3(0f, 0.5f, 0f), new Vector3(0.12f, 0.5f, 0.12f));
@@ -1687,54 +1639,30 @@ namespace TpsDungeon.Items.Editor
             return root;
         }
 
-        /// <summary>焼いた人型のメッシュに material を塗った置物。メッシュが無ければ木の人形の形を material で塗る。</summary>
-        private static GameObject BuildHumanStatue(string name, Mesh mesh, Material material)
+        /// <summary>焼いたプレイヤーの体のメッシュを、全部の面を木の素材で塗った置物。</summary>
+        private static GameObject BuildBakedDoll(Mesh mesh, Material wood)
         {
-            if (mesh == null)
-            {
-                GameObject doll = BuildWoodenDoll();
-                doll.name = name;
-                foreach (Renderer r in doll.GetComponentsInChildren<Renderer>()) r.sharedMaterial = material;
-                return doll;
-            }
-
-            var root = new GameObject(name);
+            var root = new GameObject("Summon_WoodenDoll");
             var body = new GameObject("Body");
             body.transform.SetParent(root.transform, false);
             body.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = body.AddComponent<MeshRenderer>();
             var materials = new Material[mesh.subMeshCount];
-            for (int i = 0; i < materials.Length; i++) materials[i] = material;
+            for (int i = 0; i < materials.Length; i++) materials[i] = wood;
             renderer.sharedMaterials = materials;
             return root;
         }
 
-        /// <summary>英霊に、胸の高さの青い明かりを足す。</summary>
-        private static GameObject AddSpiritLight(GameObject root)
-        {
-            var go = new GameObject("Glow");
-            go.transform.SetParent(root.transform, false);
-            go.transform.localPosition = new Vector3(0f, 1.2f, 0.3f);
-            var light = go.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.color = new Color(0.5f, 0.75f, 1f);
-            light.range = 3f;
-            light.intensity = 1.5f;
-            light.shadows = LightShadows.None;
-            foreach (Renderer r in root.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            return root;
-        }
-
         /// <summary>
-        /// Blink の人型を Kevin の片手武器の構え（CombatIdle1H01 の頭のフレーム）の姿勢にして、肌・服・髪などの皮付きメッシュを全部焼いて 1 つに合わせ、
-        /// 足元が原点・背の高さが <see cref="SummonHumanHeight"/> のメッシュとして保存する。人型か姿勢が無ければ null（姿勢だけ無ければ元の姿勢で焼く）。
+        /// プレイヤーの体（Starter Assets の Armature）を Kevin の立ち姿（Idle01 の頭のフレーム）にして、皮付きメッシュを焼いて 1 つに合わせ、
+        /// 足元が原点のメッシュ（大きさはそのまま）として保存する。体が無ければ null（姿勢だけ無ければ元の姿勢で焼く）。
         /// </summary>
-        private static Mesh WriteSummonHumanMesh()
+        private static Mesh WriteWoodenDollMesh()
         {
-            var source = AssetDatabase.LoadAssetAtPath<GameObject>(StylizedHumanPath);
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerModelPath);
             if (source == null)
             {
-                Debug.LogWarning($"人型が無いので、置物は木の人形の形で代える: {StylizedHumanPath}");
+                Debug.LogWarning($"プレイヤーの体が無いので、木偶はプリミティブの木の人形で代える: {PlayerModelPath}");
                 return null;
             }
 
@@ -1746,8 +1674,8 @@ namespace TpsDungeon.Items.Editor
                 var animator = instance.GetComponentInChildren<Animator>();
                 if (pose == null || animator == null || animator.avatar == null)
                 {
-                    Debug.LogWarning("置物の姿勢を付けられなかったので、元の姿勢のまま焼く。");
-                    return BakeSkinnedMeshes(instance);
+                    Debug.LogWarning("木偶の姿勢を付けられなかったので、元の姿勢のまま焼く。");
+                    return SaveDollMesh(BakeSkinnedMeshes(instance));
                 }
 
                 AnimationMode.StartAnimationMode();
@@ -1756,7 +1684,7 @@ namespace TpsDungeon.Items.Editor
                     AnimationMode.BeginSampling();
                     AnimationMode.SampleAnimationClip(animator.gameObject, pose, 0f);
                     AnimationMode.EndSampling();
-                    return BakeSkinnedMeshes(instance);
+                    return SaveDollMesh(BakeSkinnedMeshes(instance));
                 }
                 finally
                 {
@@ -1777,7 +1705,7 @@ namespace TpsDungeon.Items.Editor
             return null;
         }
 
-        /// <summary>root の下の皮付きメッシュと普通のメッシュを、今の姿勢のまま root の座標系で 1 つに合わせて保存する。</summary>
+        /// <summary>root の下の皮付きメッシュを、今の姿勢のまま root の座標系で 1 つに合わせ、足元（底の真ん中）を原点にする。無ければ null。</summary>
         private static Mesh BakeSkinnedMeshes(GameObject root)
         {
             var parts = new List<CombineInstance>();
@@ -1795,52 +1723,50 @@ namespace TpsDungeon.Items.Editor
                 for (int i = 0; i < baked.subMeshCount; i++) parts.Add(new CombineInstance { mesh = baked, subMeshIndex = i, transform = placement });
             }
 
-            foreach (MeshFilter filter in root.GetComponentsInChildren<MeshFilter>())
-            {
-                if (filter.sharedMesh == null) continue;
-                Matrix4x4 placement = toRoot * filter.transform.localToWorldMatrix;
-                for (int i = 0; i < filter.sharedMesh.subMeshCount; i++)
-                    parts.Add(new CombineInstance { mesh = filter.sharedMesh, subMeshIndex = i, transform = placement });
-            }
-
             if (parts.Count == 0)
             {
                 foreach (Mesh m in temporary) Object.DestroyImmediate(m);
                 return null;
             }
 
-            var combined = new Mesh { name = "Mesh_SummonHuman", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            var combined = new Mesh { name = "Mesh_WoodenDoll", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            // 木の素材 1 枚で塗るので、面は 1 つにまとめる。
             combined.CombineMeshes(parts.ToArray(), true, true);
             foreach (Mesh m in temporary) Object.DestroyImmediate(m);
 
-            // 足元を原点に、背の高さを揃える。
             combined.RecalculateBounds();
             Bounds bounds = combined.bounds;
-            float scale = bounds.size.y > 1e-4f ? SummonHumanHeight / bounds.size.y : 1f;
             Vector3[] vertices = combined.vertices;
             for (int i = 0; i < vertices.Length; i++)
             {
                 Vector3 v = vertices[i];
-                vertices[i] = new Vector3((v.x - bounds.center.x) * scale, (v.y - bounds.min.y) * scale, (v.z - bounds.center.z) * scale);
+                vertices[i] = new Vector3(v.x - bounds.center.x, v.y - bounds.min.y, v.z - bounds.center.z);
             }
 
             combined.vertices = vertices;
-            // 頂点色は塗り分けでは使わないので捨てる。
+            // 頂点色は使わないので捨てる。
             combined.colors = null;
             combined.RecalculateBounds();
+            return combined;
+        }
 
-            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(SummonHumanMeshPath);
+        /// <summary>焼いたメッシュを木偶のメッシュのアセットに書く（あれば中身だけ差し替える）。mesh が null なら null。</summary>
+        private static Mesh SaveDollMesh(Mesh mesh)
+        {
+            if (mesh == null) return null;
+
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(SummonDollMeshPath);
             if (existing != null)
             {
-                EditorUtility.CopySerialized(combined, existing);
-                existing.name = "Mesh_SummonHuman";
-                Object.DestroyImmediate(combined);
+                EditorUtility.CopySerialized(mesh, existing);
+                existing.name = "Mesh_WoodenDoll";
+                Object.DestroyImmediate(mesh);
                 EditorUtility.SetDirty(existing);
                 return existing;
             }
 
-            AssetDatabase.CreateAsset(combined, SummonHumanMeshPath);
-            return combined;
+            AssetDatabase.CreateAsset(mesh, SummonDollMeshPath);
+            return mesh;
         }
 
         // ---- 武器種 Lightning / SpikeLine / Flamethrower（両手杖） ----------------------------------------------

@@ -619,7 +619,7 @@ namespace TpsDungeon.Combat
             int count = Physics.OverlapBoxNonAlloc(center, halfExtents, overlap, transform.rotation, hitMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                EnemyHealth enemy = overlap[i].GetComponentInParent<EnemyHealth>();
+                EnemyHealth enemy = EnemyHealth.NonAllyFrom(overlap[i]);
                 if (enemy == null || enemy.IsDead || !hitThisSwing.Add(enemy)) continue;
                 Strike(enemy, overlap[i].ClosestPoint(center), step, shape, ref hits);
             }
@@ -683,7 +683,7 @@ namespace TpsDungeon.Combat
             int count = Physics.OverlapSphereNonAlloc(point, stats.ExplosionRadius, overlap, hitMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                EnemyHealth enemy = overlap[i].GetComponentInParent<EnemyHealth>();
+                EnemyHealth enemy = EnemyHealth.NonAllyFrom(overlap[i]);
                 if (enemy == null || enemy.IsDead || !explosionTargets.Add(enemy)) continue;
 
                 Vector3 direction = enemy.transform.position - point;
@@ -950,7 +950,7 @@ namespace TpsDungeon.Combat
             int count = Physics.OverlapSphereNonAlloc(center, reach + height, overlap, hitMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                EnemyHealth enemy = overlap[i].GetComponentInParent<EnemyHealth>();
+                EnemyHealth enemy = EnemyHealth.NonAllyFrom(overlap[i]);
                 if (enemy == null || enemy.IsDead) continue;
 
                 Vector3 point = overlap[i].ClosestPoint(center);

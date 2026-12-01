@@ -215,6 +215,7 @@ namespace TpsDungeon.Enemies
             {
                 Speed = projectileSpeed,
                 Range = maxRange * 1.5f,
+                AllySide = AllySide,
                 Radius = projectileRadius,
                 Damage = damage,
                 Owner = transform,

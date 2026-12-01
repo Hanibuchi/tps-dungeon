@@ -47,6 +47,9 @@ namespace TpsDungeon.Items
         /// <summary>召喚した置物が居る時間（秒、持続時間の補正前）。召喚しない武器種では 0。</summary>
         public float SummonDuration;
 
+        /// <summary>召喚で 1 回に呼ぶ数（武器ごと、数のエンチャントの分は含まない）。0 以下なら 1。</summary>
+        public int SummonBaseCount;
+
         /// <summary>加護（ダメージ軽減）の続く時間（秒、持続時間の補正前）。加護を張らない武器種では 0。</summary>
         public float BlessingDuration;
 
@@ -200,8 +203,11 @@ namespace TpsDungeon.Items
         /// <summary>召喚した置物が居る時間（秒、持続時間の補正後）。召喚しない武器種では 0。</summary>
         public float SummonDuration { get; private set; }
 
-        /// <summary>1 回で呼び出す置物の数（本体 ＋ 数）。</summary>
-        public int SummonCount => 1 + ExtraProjectiles;
+        /// <summary>召喚で 1 回に呼ぶ数のうち、武器そのものの分（数のエンチャントの分は含まない）。</summary>
+        public int SummonBaseCount { get; private set; } = 1;
+
+        /// <summary>1 回で呼び出す数（武器の数 ＋ 数）。</summary>
+        public int SummonCount => SummonBaseCount + ExtraProjectiles;
 
         /// <summary>加護の続く時間（秒、持続時間の補正後）。加護を張らない武器種では 0。</summary>
         public float BlessingDuration { get; private set; }
@@ -369,6 +375,7 @@ namespace TpsDungeon.Items
                 FlameTickCount = flameTicks,
                 HealTickCount = baseHealTicks > 0 ? TickCount(inputs.HealDuration * durationScale, inputs.HealTickInterval) : 0,
                 SummonDuration = Math.Max(0f, inputs.SummonDuration) * durationScale,
+                SummonBaseCount = Math.Max(1, inputs.SummonBaseCount),
                 BlessingDuration = blessingDuration,
                 BlessingKind = inputs.BlessingKind,
                 SupportTargetCount = inputs.SupportTargetCount,

@@ -166,7 +166,7 @@ namespace TpsDungeon.Enemies
 
             if (hurts)
             {
-                EnemyHits.Collect(Center, contactRadius, touching);
+                EnemyHits.Collect(Center, contactRadius, touching, AllySide);
                 foreach (EnemyTarget target in touching)
                 {
                     if (!EnemyHits.AddOnce(struck, target)) continue;

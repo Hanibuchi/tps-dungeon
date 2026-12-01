@@ -20,12 +20,18 @@ MonoBehaviour:
   rank: 6
   strength: 60
   weaponType: {fileID: 11400000, guid: f875a23b229334ff5a809435dc0ad63c, type: 2}
+  basePrice: 0
   heldModel: {fileID: 3884632957915363129, guid: edb77a3700045476b9df221610f98ceb, type: 3}
   thrownSpinRate: 0
   thrownBounces: 0
-  summonModel: {fileID: 2539562350021659264, guid: 61e1e4e91e35f4923be1b622bc8fc9fc, type: 3}
+  summonModel: {fileID: 0}
+  summonEnemy: {fileID: 6789413913602102952, guid: 48026c2a98a6f4244aefc764e2734093, type: 3}
+  summonCount: 1
+  summonHpScale: 1
+  summonDamageScale: 1
+  blessingKind: 0
   fixedEnchantments:
-  - definition: {fileID: 11400000, guid: 8a5b053aaea794209adb6f32a6a05f0b, type: 2}
+  - definition: {fileID: 11400000, guid: c24e07a8c05a945eba88c6af9ef9aeee, type: 2}
     level: 4
   - definition: {fileID: 11400000, guid: 1632422bbd9bd49f1b694967033d579b, type: 2}
     level: 5

@@ -144,7 +144,7 @@ namespace TpsDungeon.Enemies
             EnemyEffects.Spawn(explosionEffect, center, Quaternion.identity, explosionEffectScale, 4f);
             PlaySound(attackClip, center);
 
-            EnemyHits.Collect(center, blastRadius + EnemyTarget.DecoyRadius, hits);
+            EnemyHits.Collect(center, blastRadius + EnemyTarget.DecoyRadius, hits, AllySide);
             foreach (EnemyTarget target in hits)
             {
                 Vector3 aim = target.AimPoint;

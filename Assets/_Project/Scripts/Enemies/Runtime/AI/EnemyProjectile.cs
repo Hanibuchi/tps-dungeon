@@ -5,7 +5,8 @@ namespace TpsDungeon.Enemies
 {
     /// <summary>
     /// 敵の弾 1 発。まっすぐ飛び、毎フレーム進む分だけ球を滑らせて当たりを見る。
-    /// メンバーか置物に当たればダメージを与えて消え、壁や床に当たれば何もせず消える。ほかの敵と撃った本人は素通りする。
+    /// メンバーか置物（召喚した味方のモブも）に当たればダメージを与えて消え、壁や床に当たれば何もせず消える。ほかの敵と撃った本人は素通りする。
+    /// 召喚した味方が撃った弾（<see cref="Settings.AllySide"/>）は逆に、敵に当たり、メンバー・置物・味方は素通りする。
     /// <see cref="Settings.Range"/> 飛んでも当たらなければ消える。
     /// 置物は当たり判定を持たないことがあるので、進んだ線分の近くに置物が居れば当たりにする。
     /// 見た目（Visual）はループする粒の素材を子にして運び、消えるときに放出を止めて、出ている粒が消えてから消す。
@@ -24,6 +25,8 @@ namespace TpsDungeon.Enemies
             public int Damage;
             /// <summary>撃った敵。当たりを見ない。</summary>
             public Transform Owner;
+            /// <summary>召喚した味方が撃った弾。敵にだけ当たる。</summary>
+            public bool AllySide;
 
             public GameObject HitEffect;
             public float HitEffectScale;
@@ -92,9 +95,9 @@ namespace TpsDungeon.Enemies
                 RaycastHit hit = castHits[i];
                 if (hit.distance >= nearest) continue;
                 if (settings.Owner != null && hit.collider.transform.IsChildOf(settings.Owner)) continue;
-                if (hit.collider.GetComponentInParent<EnemyHealth>() != null) continue;
 
-                bool isTarget = EnemyTarget.TryFrom(hit.collider, out EnemyTarget t);
+                // 味方のモブは EnemyHealth を持つが、敵の弾には置物として当たる（TryFrom が先）。
+                bool isTarget = EnemyTarget.TryFrom(hit.collider, settings.AllySide, out EnemyTarget t);
                 // 倒れたメンバーなど、狙えない相手の体は素通りする。
                 if (!isTarget && EnemyHits.IsSeeThrough(hit.collider, settings.Owner)) continue;
 
@@ -105,7 +108,8 @@ namespace TpsDungeon.Enemies
                 point = hit.distance > 0f ? hit.point : from;
             }
 
-            // 当たり判定を持たない置物は、進んだ線分からの距離で拾う。
+            // 当たり判定を持たない置物は、進んだ線分からの距離で拾う（味方の弾は置物に当たらない）。
+            if (settings.AllySide) return hitSomething && target.IsValid;
             float reach = settings.Radius + EnemyTarget.DecoyRadius;
             foreach (DecoyTarget decoy in DecoyTarget.All)
             {

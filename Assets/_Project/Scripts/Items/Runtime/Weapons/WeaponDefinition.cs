@@ -33,8 +33,20 @@ namespace TpsDungeon.Items
         [SerializeField, Tooltip("投擲の武器種で投げたとき、壁や床に刺さらずに跳ね返って転がる（石）。投擲でなければ使わない。")]
         private bool thrownBounces;
 
-        [SerializeField, Tooltip("召喚の武器種で呼び出す置物（当たり判定の無い見た目）。召喚でなければ使わない。")]
+        [SerializeField, Tooltip("召喚の武器種で呼び出す置物（当たり判定の無い見た目）。呼ぶ敵（summonEnemy）があればそちらを呼ぶ。召喚でなければ使わない。")]
         private GameObject summonModel;
+
+        [SerializeField, Tooltip("召喚の武器種で呼び出す味方のモブ（敵のプレハブ）。自分で動いて敵を攻撃する。未設定なら置物（summonModel）を呼ぶ。正は CSV（Settings/Tables/Summons.csv の enemy）。")]
+        private GameObject summonEnemy;
+
+        [SerializeField, Min(1), Tooltip("召喚で 1 回に呼ぶ数（数のエンチャントの分はこれに足す）。正は CSV（Summons.csv の count）。")]
+        private int summonCount = 1;
+
+        [SerializeField, Min(0f), Tooltip("呼んだモブの最大 HP に掛ける倍率（元は敵のプレハブの値）。正は CSV（Summons.csv の hp_scale）。")]
+        private float summonHpScale = 1f;
+
+        [SerializeField, Min(0f), Tooltip("呼んだモブの攻撃のダメージに掛ける倍率（元は敵のプレハブの値）。正は CSV（Summons.csv の damage_scale）。")]
+        private float summonDamageScale = 1f;
 
         [SerializeField, Tooltip("ダメージ軽減の武器種で張る加護の種類（膜の色もこれで決まる）。ダメージ軽減でなければ使わない。")]
         private BlessingKind blessingKind;
@@ -50,6 +62,13 @@ namespace TpsDungeon.Items
         public float ThrownSpinRate => thrownSpinRate;
         public bool ThrownBounces => thrownBounces;
         public GameObject SummonModel => summonModel;
+        public GameObject SummonEnemy => summonEnemy;
+        public int SummonCount => Mathf.Max(1, summonCount);
+        public float SummonHpScale => summonHpScale;
+        public float SummonDamageScale => summonDamageScale;
+
+        /// <summary>召喚で味方のモブ（敵のプレハブ）を呼ぶか。偽なら置物。</summary>
+        public bool SummonsAlly => summonEnemy != null;
         public BlessingKind BlessingKind => blessingKind;
         public IReadOnlyList<FixedEnchantmentEntry> FixedEnchantments => fixedEnchantments;
 
@@ -141,6 +160,7 @@ namespace TpsDungeon.Items
                 HealDuration = weaponType != null ? weaponType.HealDuration : 0f,
                 HealTickInterval = weaponType != null ? weaponType.HealTickInterval : 0f,
                 SummonDuration = weaponType != null ? weaponType.SummonDuration : 0f,
+                SummonBaseCount = SummonCount,
                 BlessingDuration = weaponType != null ? weaponType.BlessingDuration : 0f,
                 BlessingKind = blessingKind,
                 SupportTargetCount = weaponType != null ? weaponType.SupportTargetCount : 0,

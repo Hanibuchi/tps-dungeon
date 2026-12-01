@@ -165,7 +165,7 @@ namespace TpsDungeon.Enemies
             if (HasTarget) center.y = Mathf.Lerp(center.y, Target.AimPoint.y, 0.5f);
 
             PlaySound(attackClip, center);
-            EnemyHits.Collect(center, hitRadius, hits);
+            EnemyHits.Collect(center, hitRadius, hits, AllySide);
             foreach (EnemyTarget target in hits)
             {
                 target.Damage(damage, gameObject);
@@ -192,7 +192,7 @@ namespace TpsDungeon.Enemies
             EnemyEffects.Spawn(shockwaveEffect, ground, Quaternion.identity, shockwaveEffectScale, 3f);
 
             int center = Mathf.RoundToInt(damage * shockwaveDamageScale);
-            EnemyHits.Collect(origin, shockwaveRadius + EnemyTarget.DecoyRadius, hits);
+            EnemyHits.Collect(origin, shockwaveRadius + EnemyTarget.DecoyRadius, hits, AllySide);
             foreach (EnemyTarget target in hits)
             {
                 Vector3 aim = target.AimPoint;

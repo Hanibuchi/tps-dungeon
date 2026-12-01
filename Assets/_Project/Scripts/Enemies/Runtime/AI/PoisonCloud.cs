@@ -25,6 +25,8 @@ namespace TpsDungeon.Enemies
             public int TickDamage;
             /// <summary>霧を出した敵（記録用）。</summary>
             public GameObject Source;
+            /// <summary>召喚した味方が出した霧。敵だけを削る。</summary>
+            public bool AllySide;
 
             public GameObject Effect;
             /// <summary>Effect の素材そのままの半径（m）。</summary>
@@ -80,7 +82,7 @@ namespace TpsDungeon.Enemies
         {
             Vector3 center = transform.position + Vector3.up * (settings.Height * 0.5f);
             float reach = Mathf.Sqrt(settings.Radius * settings.Radius + settings.Height * settings.Height * 0.25f);
-            EnemyHits.Collect(center, reach, hits);
+            EnemyHits.Collect(center, reach, hits, settings.AllySide);
             foreach (EnemyTarget target in hits)
             {
                 Vector3 offset = target.Position - transform.position;

@@ -1,0 +1,5 @@
+weapon,enemy,count,hp_scale,damage_scale
+Weapon_WoodenDollWhistle,,1,,
+Weapon_StoneStatueTalisman,gunpowder_goblin,3,1,1
+Weapon_AncientSoldierHorn,artillery_golem,2,1,1
+Weapon_HeroicSpiritHorn,boss_l5,1,1,1
