@@ -144,7 +144,7 @@ namespace TpsDungeon.Enemies
             EnemyEffects.Spawn(explosionEffect, center, Quaternion.identity, explosionEffectScale, 4f);
             PlaySound(attackClip, center);
 
-            EnemyHits.Collect(center, blastRadius + EnemyTarget.DecoyRadius, hits);
+            EnemyHits.Collect(center, blastRadius + EnemyTarget.DecoyRadius, hits, AllySide);
             foreach (EnemyTarget target in hits)
             {
                 Vector3 aim = target.AimPoint;
@@ -155,6 +155,9 @@ namespace TpsDungeon.Enemies
 
             Destroy(gameObject);
         }
+
+        /// <summary>自爆は 1 回で消えるので、居る間の分をまとめて 1 回の爆発にする。</summary>
+        protected override float AttackPeriod(float lifetime) => Mathf.Max(fuseTime, lifetime);
 
         public override string StateLabel => fusing ? $"導火 {Mathf.Max(0f, fuseTime - fuseElapsed):0.0}s" : HasTarget ? "追う" : "待つ";
 

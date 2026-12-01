@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TpsDungeon.Player;
 using UnityEngine;
 
 namespace TpsDungeon.Enemies
@@ -105,6 +106,44 @@ namespace TpsDungeon.Enemies
 
         /// <summary>呼ばれた手下にする（SpawnerEnemyBrain が出した直後に呼ぶ）。</summary>
         public void MarkSummoned() => IsSummoned = true;
+
+        /// <summary>
+        /// プレイヤーが召喚した味方か。味方は敵を狙って攻撃し、プレイヤー・仲間の攻撃や狙いには選ばれない。
+        /// 経験値も武器も落とさない（<see cref="IsSummoned"/> も立つ）。
+        /// </summary>
+        public bool IsAlly { get; private set; }
+
+        /// <summary>
+        /// 当たり判定から、プレイヤー側の攻撃が当ててよい EnemyHealth を引く（召喚した味方なら null）。
+        /// 倒れているか・壊せる置物かは見ない（呼ぶ側がそれぞれ扱う）。
+        /// </summary>
+        public static EnemyHealth NonAllyFrom(Component collider)
+        {
+            if (collider == null) return null;
+            var health = collider.GetComponentInParent<EnemyHealth>();
+            return health != null && !health.IsAlly ? health : null;
+        }
+
+        /// <summary>敵として狙ってよいか（生きていて、壊せる置物でも味方でもない）。</summary>
+        public bool IsHostileTarget => !IsDead && !prop && !IsAlly;
+
+        /// <summary>
+        /// 召喚した味方にする（出した直後に呼ぶ）。体（ルートと、今有効な当たり判定）を味方のレイヤーへ移すので、
+        /// プレイヤーの攻撃・照準は素通りする。ラグドールの骨（まだ切ってある当たり判定）は触らない。
+        /// </summary>
+        public void MarkAlly()
+        {
+            IsAlly = true;
+            IsSummoned = true;
+
+            int allyLayer = AllyLayer.Index;
+            if (allyLayer < 0) return;
+            gameObject.layer = allyLayer;
+            foreach (Collider c in GetComponentsInChildren<Collider>())
+            {
+                if (c.enabled) c.gameObject.layer = allyLayer;
+            }
+        }
 
         /// <summary>死なないようにする（デバッグ用）。外すとき HP が残っていればそのまま。</summary>
         public void SetImmortal(bool value)

@@ -151,7 +151,7 @@ namespace TpsDungeon.Combat
                 Collider other = hit.collider;
                 if (other == null || (settings.IgnoreRoot != null && other.transform.IsChildOf(settings.IgnoreRoot))) continue;
 
-                EnemyHealth enemy = other.GetComponentInParent<EnemyHealth>();
+                EnemyHealth enemy = EnemyHealth.NonAllyFrom(other);
                 if (enemy != null)
                 {
                     if (settings.VisualOnly || enemy.IsDead || !struck.Add(enemy)) continue;
@@ -294,7 +294,7 @@ namespace TpsDungeon.Combat
             for (int i = 0; i < count; i++)
             {
                 Collider other = Nearby[i];
-                EnemyHealth enemy = other.GetComponentInParent<EnemyHealth>();
+                EnemyHealth enemy = EnemyHealth.NonAllyFrom(other);
                 // 当てた敵は追わない（貫通して次の敵へ向かう）。
                 if (enemy == null || enemy.IsDead || enemy.IsProp || struck.Contains(enemy)) continue;
 

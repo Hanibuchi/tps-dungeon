@@ -215,6 +215,7 @@ namespace TpsDungeon.Enemies
             {
                 Speed = projectileSpeed,
                 Range = maxRange * 1.5f,
+                AllySide = AllySide,
                 Radius = projectileRadius,
                 Damage = damage,
                 Owner = transform,
@@ -224,6 +225,8 @@ namespace TpsDungeon.Enemies
                 Volume = volume,
             });
         }
+
+        protected override float AttackWindup => windup;
 
         public override string StateLabel
         {

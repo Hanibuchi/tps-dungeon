@@ -141,11 +141,14 @@ namespace TpsDungeon.Enemies
                 TickInterval = tickInterval,
                 TickDamage = damage,
                 Source = gameObject,
+                AllySide = AllySide,
                 Effect = cloudEffect,
                 EffectRadius = cloudEffectRadius,
                 Tint = cloudTint,
             });
         }
+
+        protected override float AttackWindup => windup;
 
         public override string StateLabel => emitting ? $"溜め {timer:0.0}s"
             : CooldownRemaining > 0f ? $"次の霧まで {CooldownRemaining:0.0}s"

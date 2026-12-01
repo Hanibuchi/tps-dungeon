@@ -363,9 +363,13 @@ namespace TpsDungeon.Combat.Editor
             int volleys = stats.MultishotCount + 1;
             if (type.IsSummon)
             {
-                text.AppendLine($"置物: {stats.SummonCount} 体（狙った所に 1 体、残りは {type.SummonScatterMin:0.#}〜{type.SummonScatterMax:0.#} m 離れたランダムな所に、互いに {type.SummonMinGap:0.#} m 以上離して）"
+                string what = weapon.SummonsAlly ? $"味方のモブ（{weapon.SummonEnemy.name}）" : "置物";
+                text.AppendLine($"{what}: {stats.SummonCount} 体（狙った所に 1 体、残りは照準の円（面積が数に比例）の中のランダムな所に、互いに {type.SummonMinGap:0.#} m 以上離して）"
                                 + $"　居る時間 {stats.SummonDuration:0.#} 秒");
-                text.AppendLine($"おとりの体力: 1 体 {ItemInstance.SummonHealth(weapon)}（強さ × {type.SummonHealthPerStrength:0.#}。敵の攻撃はまだ無い）");
+                if (weapon.SummonsAlly)
+                    text.AppendLine($"攻撃: DPS {stats.SummonDps:0.#}（1 体 {stats.SummonDpsPerUnit:0.#}。数で増えた分も 1 体ずつ同じ）、体力は敵のプレハブの値 × {weapon.SummonHpScale:0.##}");
+                else
+                    text.AppendLine($"おとりの体力: 1 体 {ItemInstance.SummonHealth(weapon)}（強さ × {type.SummonHealthPerStrength:0.#}）");
                 text.AppendLine($"呼び直しの待ち: {stats.FireInterval:0.00} 秒（呼び直すと前の分は消える）");
             }
             else if (type.TargetsAllies)

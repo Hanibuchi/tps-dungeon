@@ -1,4 +1,3 @@
-using System;
 using TpsDungeon.Enemies;
 using UnityEngine;
 
@@ -11,7 +10,7 @@ namespace TpsDungeon.Combat
     /// RangedAttacker が出す。シーンに置く物ではない。
     /// </summary>
     [AddComponentMenu("")]
-    public sealed class SummonedDecoy : MonoBehaviour
+    public sealed class SummonedDecoy : Summon
     {
         /// <summary>地面の下から迫り上がる秒数。</summary>
         private const float RiseTime = 0.3f;
@@ -46,12 +45,9 @@ namespace TpsDungeon.Combat
         private Vector3 baseScale;
 
         /// <summary>消え始めた（呼び直し・時間切れ・体力切れ）。</summary>
-        public bool IsVanishing => vanishElapsed >= 0f;
+        public override bool IsVanishing => vanishElapsed >= 0f;
 
         public DecoyTarget Target => target;
-
-        /// <summary>消え始めた。持ち主が一覧から外す。</summary>
-        public event Action<SummonedDecoy> Vanished;
 
         /// <summary>地面の点 position に、facing を前に向けて出す。Model が無ければ見た目の無い的だけを置く。</summary>
         public static SummonedDecoy Spawn(Vector3 position, Quaternion facing, Settings settings)
@@ -76,7 +72,7 @@ namespace TpsDungeon.Combat
         }
 
         /// <summary>消える見た目を出して消す。2 回目からは何もしない。</summary>
-        public void Dismiss()
+        public override void Dismiss()
         {
             if (IsVanishing) return;
 
@@ -84,7 +80,7 @@ namespace TpsDungeon.Combat
             OneShotEffect.Spawn(settings.DismissEffect, groundPosition, transform.rotation, settings.DismissEffectScale);
             // 消え始めたら的としては外す（敵が消えかけの置物を狙い続けないように）。
             if (target != null) target.enabled = false;
-            Vanished?.Invoke(this);
+            RaiseVanished();
         }
 
         private void Update()

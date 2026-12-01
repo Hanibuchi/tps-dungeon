@@ -359,6 +359,25 @@ namespace TpsDungeon.Items.Tests
         }
 
         [Test]
+        public void 召喚のDPSは強さと基礎攻撃力から出し_武器の数で1体ずつに割る()
+        {
+            RangedWeaponStats stats = RangedWeaponStats.Compute(new RangedWeaponInputs
+            {
+                Strength = 78f,
+                CharacterAttack = 12f,
+                CharacterAttackWeight = 1f,
+                FireInterval = 10f,
+                SummonDuration = 30f,
+                SummonBaseCount = 3,
+                Enchantments = With(EnchantmentKind.ProjectileCount, 1f, 1),
+            });
+            Assert.AreEqual(90f, stats.SummonDps, 1e-4f);
+            Assert.AreEqual(30f, stats.SummonDpsPerUnit, 1e-4f, "数のエンチャントで増えた分では割らない");
+            Assert.AreEqual(4, stats.SummonCount);
+            Assert.AreEqual(0f, Bow(100f).SummonDps);
+        }
+
+        [Test]
         public void 召喚しない武器種では居る時間は0()
         {
             Assert.AreEqual(0f, Bow(100f).SummonDuration);

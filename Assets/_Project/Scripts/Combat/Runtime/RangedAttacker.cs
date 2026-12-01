@@ -89,8 +89,11 @@ namespace TpsDungeon.Combat
         private const float SupportHitHold = 0.8f;
         private const float SupportHitFade = 0.8f;
 
-        /// <summary>召喚の照準の円の半径（置物を置く範囲に足す余白、m）。</summary>
-        private const float SummonRingPadding = 0.6f;
+        /// <summary>召喚の照準の円の、1 体分の半径（m）。円の面積が呼ぶ数に比例するよう、半径は √数 倍にする。</summary>
+        private const float SummonRingRadiusPerUnit = 1.2f;
+
+        /// <summary>召喚で増えた分を置くとき、照準の円の縁から内へ空ける幅（m）。体がはみ出さないように。</summary>
+        private const float SummonRingEdge = 0.4f;
 
         /// <summary>数で増えた置物の置き場所を、ほかの置物から離れた所が見つかるまで引き直す回数。</summary>
         private const int SummonPlaceAttempts = 12;
@@ -203,9 +206,9 @@ namespace TpsDungeon.Combat
         private float flameSoundTimer;
         private readonly List<FlameJet> jets = new List<FlameJet>();
 
-        // 召喚で今居る置物と、それを呼んだ武器。同じ武器で呼び直したらその武器の分だけ消す。持ち替えても消さない。
-        private readonly List<SummonedDecoy> activeSummons = new List<SummonedDecoy>();
-        private readonly Dictionary<SummonedDecoy, ItemInstance> summonSources = new Dictionary<SummonedDecoy, ItemInstance>();
+        // 召喚で今居る置物・味方のモブと、それを呼んだ武器。同じ武器で呼び直したらその武器の分だけ消す。持ち替えても消さない。
+        private readonly List<Summon> activeSummons = new List<Summon>();
+        private readonly Dictionary<Summon, ItemInstance> summonSources = new Dictionary<Summon, ItemInstance>();
         private readonly HashSet<PlayerHealth> healTargets = new HashSet<PlayerHealth>();
         private readonly List<PlayerHealth> supportPool = new List<PlayerHealth>();
         private readonly List<SupportCandidate> supportCandidates = new List<SupportCandidate>();
@@ -304,8 +307,8 @@ namespace TpsDungeon.Combat
         /// <summary>敵に当てた 1 回ごと（矢・爆発・雨の刻み・雷・連置・炎の刻み）。ダメージ表示や試験の窓が読む。</summary>
         public event Action<MeleeHitRecord> Dealt;
 
-        /// <summary>召喚で今居る置物（消え始めた物は除く）。</summary>
-        public IReadOnlyList<SummonedDecoy> ActiveSummons => activeSummons;
+        /// <summary>召喚で今居る置物・味方のモブ（消え始めた物は除く）。</summary>
+        public IReadOnlyList<Summon> ActiveSummons => activeSummons;
 
         /// <summary>当てたダメージをコンソールにも出すか（調整用）。</summary>
         public bool LogHits
@@ -351,9 +354,9 @@ namespace TpsDungeon.Combat
         private void OnDestroy()
         {
             if (aimRing != null) Destroy(aimRing.gameObject);
-            // シーンを閉じるときに消える見た目を出さないよう、置物はそのまま消す。
-            foreach (SummonedDecoy decoy in activeSummons)
-                if (decoy != null) Destroy(decoy.gameObject);
+            // シーンを閉じるときに消える見た目を出さないよう、置物・モブはそのまま消す。
+            foreach (Summon summon in activeSummons.ToArray())
+                if (summon != null) Destroy(summon.gameObject);
             activeSummons.Clear();
             summonSources.Clear();
         }
@@ -665,14 +668,20 @@ namespace TpsDungeon.Combat
         // ---- 召喚 ----
 
         /// <summary>
-        /// 今の武器で前に呼んだ置物を消してから（別の武器で呼んだ分は残す）、1 体目を target に、数で増えた分を target の周り（決めた距離の範囲のランダムな所）に呼び出す。
-        /// 置物どうしや持ち主に近すぎる所と、狙った所との間に壁がある所は引き直す。置物はそれぞれ持ち主の方を向く。
+        /// 今の武器で前に呼んだ物を消してから（別の武器で呼んだ分は残す）、1 体目を target に、残り（武器の数と、数のエンチャントで増えた分）を
+        /// target の周り（決めた距離の範囲のランダムな所）に呼び出す。置物どうしや持ち主に近すぎる所と、狙った所との間に壁がある所は引き直す。
+        /// 武器に呼ぶ敵があれば味方のモブ（<see cref="SummonedAlly"/>、呼んだ人の前を向く）、無ければ置物（<see cref="SummonedDecoy"/>、持ち主の方を向く）。
         /// </summary>
         private void FireSummon(WeaponTypeDefinition type, RangedWeaponStats shot, Vector3 target)
         {
             DismissSummons(held);
 
-            var settings = new SummonedDecoy.Settings
+            var placed = new List<Vector3> { target };
+            int count = SummonTotal(shot);
+            for (int i = 1; i < count; i++) placed.Add(SummonPoint(type, target, placed, count));
+
+            bool ally = heldWeapon != null && heldWeapon.SummonsAlly;
+            var decoySettings = new SummonedDecoy.Settings
             {
                 Model = heldWeapon != null ? heldWeapon.SummonModel : null,
                 Duration = shot.SummonDuration,
@@ -682,35 +691,60 @@ namespace TpsDungeon.Combat
                 DismissEffect = type.DismissEffect,
                 DismissEffectScale = type.DismissEffectScale,
             };
-
-            var placed = new List<Vector3> { target };
-            for (int i = 0; i < shot.ExtraProjectiles; i++) placed.Add(SummonPoint(type, target, placed));
+            var allySettings = new SummonedAlly.Settings
+            {
+                Prefab = heldWeapon != null ? heldWeapon.SummonEnemy : null,
+                Duration = shot.SummonDuration,
+                HpScale = heldWeapon != null ? heldWeapon.SummonHpScale : 1f,
+                Dps = shot.SummonDpsPerUnit,
+                SpawnEffect = type.SummonEffect,
+                SpawnEffectScale = type.SummonEffectScale,
+                DismissEffect = type.DismissEffect,
+                DismissEffectScale = type.DismissEffectScale,
+                RingMaterial = type.RangeRingMaterial,
+            };
 
             foreach (Vector3 point in placed)
             {
-                Quaternion facing = Quaternion.LookRotation(Flat(transform.position - point, -transform.forward), Vector3.up);
-                SummonedDecoy decoy = SummonedDecoy.Spawn(point, facing, settings);
-                decoy.Vanished += d =>
+                Summon summon;
+                if (ally)
                 {
-                    activeSummons.Remove(d);
-                    summonSources.Remove(d);
+                    Quaternion forward = Quaternion.LookRotation(Flat(point - transform.position, transform.forward), Vector3.up);
+                    summon = SummonedAlly.Spawn(point, forward, allySettings);
+                }
+                else
+                {
+                    Quaternion facing = Quaternion.LookRotation(Flat(transform.position - point, -transform.forward), Vector3.up);
+                    summon = SummonedDecoy.Spawn(point, facing, decoySettings);
+                }
+                if (summon == null) continue;
+
+                summon.Vanished += s =>
+                {
+                    activeSummons.Remove(s);
+                    summonSources.Remove(s);
                 };
-                activeSummons.Add(decoy);
-                summonSources[decoy] = held;
+                activeSummons.Add(summon);
+                summonSources[summon] = held;
             }
         }
 
+        /// <summary>1 回に呼ぶ数（武器の数 ＋ 数のエンチャントで増えた分）。</summary>
+        private int SummonTotal(RangedWeaponStats shot) =>
+            shot != null ? shot.SummonCount : heldWeapon != null ? heldWeapon.SummonCount : 1;
+
         /// <summary>
-        /// 数で増えた置物 1 体の置き場所。target から決めた距離の範囲のランダムな所（壁の向こうは除く。<see cref="ScatterPoint"/>）で、
+        /// 増えた分 1 体の置き場所。target から、照準の円（count 体分の広さ）の内側のランダムな所（壁の向こうは除く。<see cref="ScatterPoint"/>）で、
         /// もう置いた所と持ち主から最低の間隔だけ離れた所。決めた回数引いても見つからなければ、いちばん離れていた所にする。
         /// </summary>
-        private Vector3 SummonPoint(WeaponTypeDefinition type, Vector3 target, List<Vector3> placed)
+        private Vector3 SummonPoint(WeaponTypeDefinition type, Vector3 target, List<Vector3> placed, int count)
         {
             Vector3 best = target;
             float bestGap = -1f;
             for (int attempt = 0; attempt < SummonPlaceAttempts; attempt++)
             {
-                Vector3 candidate = ScatterPoint(target, type.SummonScatterMin, type.SummonScatterMax);
+                (float min, float max) = SummonScatterRange(type, count);
+                Vector3 candidate = ScatterPoint(target, min, max);
                 // 持ち主の足元にも重ねない。
                 float gap = FlatDistance(candidate, transform.position);
                 foreach (Vector3 other in placed) gap = Mathf.Min(gap, FlatDistance(candidate, other));
@@ -726,6 +760,19 @@ namespace TpsDungeon.Combat
             return best;
         }
 
+        /// <summary>count 体を呼ぶときの照準の円の半径。面積が数に比例する（半径 ＝ 1 体分 × √数）。</summary>
+        private static float SummonRingRadius(int count) => SummonRingRadiusPerUnit * Mathf.Sqrt(Mathf.Max(1, count));
+
+        /// <summary>
+        /// 増えた分を置く、狙った所からの距離の範囲。外側は照準の円の縁から少し内（呼ぶ数で広がる）、内側はその半分か武器種の最小のうち近い方。
+        /// </summary>
+        private (float min, float max) SummonScatterRange(WeaponTypeDefinition type, int count)
+        {
+            float max = Mathf.Max(0.5f, SummonRingRadius(count) - SummonRingEdge);
+            float min = Mathf.Min(type.SummonScatterMin, max * 0.5f);
+            return (min, max);
+        }
+
         private static float FlatDistance(Vector3 a, Vector3 b)
         {
             Vector3 d = a - b;
@@ -737,13 +784,13 @@ namespace TpsDungeon.Combat
         private void DismissSummons(ItemInstance source)
         {
             // Dismiss の中で Vanished から一覧を外すので、写してから回す。
-            foreach (SummonedDecoy decoy in activeSummons.ToArray())
+            foreach (Summon summon in activeSummons.ToArray())
             {
-                if (!summonSources.TryGetValue(decoy, out ItemInstance from) || from != source) continue;
+                if (!summonSources.TryGetValue(summon, out ItemInstance from) || from != source) continue;
 
-                activeSummons.Remove(decoy);
-                summonSources.Remove(decoy);
-                if (decoy != null) decoy.Dismiss();
+                activeSummons.Remove(summon);
+                summonSources.Remove(summon);
+                if (summon != null) summon.Dismiss();
             }
         }
 
@@ -962,7 +1009,7 @@ namespace TpsDungeon.Combat
             float reach = type.AimMaxDistance + Vector3.Distance(aim.origin, from);
             if (Raycast(aim, reach, false, out RaycastHit direct))
             {
-                EnemyHealth hitEnemy = direct.collider.GetComponentInParent<EnemyHealth>();
+                EnemyHealth hitEnemy = EnemyHealth.NonAllyFrom(direct.collider);
                 if (hitEnemy != null && !hitEnemy.IsDead && Vector3.Distance(from, direct.point) <= type.AimMaxDistance)
                 {
                     point = hitEnemy.IsProp ? direct.point : BodyCenter(hitEnemy, direct.collider);
@@ -975,7 +1022,7 @@ namespace TpsDungeon.Combat
             float bestDistance = float.MaxValue;
             foreach (EnemyHealth enemy in EnemyHealth.All)
             {
-                if (enemy == null || enemy.IsDead || enemy.IsProp) continue;
+                if (enemy == null || enemy.IsDead || enemy.IsProp || enemy.IsAlly) continue;
                 Collider body = BodyOf(enemy);
                 if (body == null) continue;
 
@@ -1009,7 +1056,7 @@ namespace TpsDungeon.Combat
             float bestDistance = float.MaxValue;
             foreach (EnemyHealth enemy in EnemyHealth.All)
             {
-                if (enemy == null || enemy.IsDead || enemy.IsProp || exclude.Contains(enemy)) continue;
+                if (enemy == null || enemy.IsDead || enemy.IsProp || enemy.IsAlly || exclude.Contains(enemy)) continue;
                 Collider body = BodyOf(enemy);
                 if (body == null) continue;
 
@@ -1293,7 +1340,7 @@ namespace TpsDungeon.Combat
                     QueryTriggerInteraction.Ignore);
                 for (int i = 0; i < count; i++)
                 {
-                    EnemyHealth enemy = wideOverlap[i].GetComponentInParent<EnemyHealth>();
+                    EnemyHealth enemy = EnemyHealth.NonAllyFrom(wideOverlap[i]);
                     if (enemy == null || enemy.IsDead || explosionTargets.Contains(enemy)) continue;
 
                     // 体の真ん中に近い、炎の中心の線上の点から測った、体のいちばん近い所。
@@ -1324,7 +1371,7 @@ namespace TpsDungeon.Combat
             int count = Physics.OverlapSphereNonAlloc(muzzle, range, wideOverlap, hitMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                EnemyHealth enemy = wideOverlap[i].GetComponentInParent<EnemyHealth>();
+                EnemyHealth enemy = EnemyHealth.NonAllyFrom(wideOverlap[i]);
                 if (enemy == null || enemy.IsDead) continue;
 
                 Vector3 center = wideOverlap[i].bounds.center;
@@ -1481,7 +1528,7 @@ namespace TpsDungeon.Combat
             int count = Physics.OverlapSphereNonAlloc(point, shot.ExplosionRadius, overlap, hitMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                EnemyHealth enemy = overlap[i].GetComponentInParent<EnemyHealth>();
+                EnemyHealth enemy = EnemyHealth.NonAllyFrom(overlap[i]);
                 if (enemy == null || enemy.IsDead || !explosionTargets.Add(enemy)) continue;
 
                 Vector3 direction = enemy.transform.position - point;
@@ -1501,7 +1548,7 @@ namespace TpsDungeon.Combat
             int count = Physics.OverlapSphereNonAlloc(center, Mathf.Max(radius, height) + height, overlap, hitMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                EnemyHealth enemy = overlap[i].GetComponentInParent<EnemyHealth>();
+                EnemyHealth enemy = EnemyHealth.NonAllyFrom(overlap[i]);
                 if (enemy == null || enemy.IsDead) continue;
 
                 Vector3 point = overlap[i].ClosestPoint(center);
@@ -1660,12 +1707,12 @@ namespace TpsDungeon.Combat
             aimRing.Set(target, AimRingRadius(type));
         }
 
-        /// <summary>照準の円の半径。持続弓は雨、治癒持続は場の半径、召喚は置物を置く範囲（数が無ければ 1 体分）に余白を足したもの。</summary>
+        /// <summary>照準の円の半径。持続弓は雨、治癒持続は場の半径、召喚は呼ぶ数に面積が比例する円（<see cref="SummonRingRadius"/>）。</summary>
         private float AimRingRadius(WeaponTypeDefinition type)
         {
             float size = stats != null ? stats.SizeScale : 1f;
             if (type.IsHealField) return type.HealRadius * size;
-            if (type.IsSummon) return (stats != null && stats.ExtraProjectiles > 0 ? type.SummonScatterMax : 0f) + SummonRingPadding;
+            if (type.IsSummon) return SummonRingRadius(SummonTotal(stats));
             return type.RainRadius * size;
         }
 

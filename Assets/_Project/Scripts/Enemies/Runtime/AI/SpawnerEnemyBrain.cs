@@ -151,6 +151,9 @@ namespace TpsDungeon.Enemies
         private GameObject activeSlamWindup;
         private RangedStance stance;
 
+        /// <summary>手下を 1 体呼んだ（出した直後）。召喚した味方のボスが呼んだ手下を、味方にするために Combat の SummonedAlly が聞く。</summary>
+        public event System.Action<EnemyHealth> MinionSpawned;
+
         /// <summary>今生きている呼んだ手下の数。</summary>
         public int AliveMinions
         {
@@ -350,7 +353,7 @@ namespace TpsDungeon.Enemies
             if (!slamSounded) PlaySound(slamClip != null ? slamClip : attackClip, ground);
 
             int center = Mathf.RoundToInt(damage * slamDamageScale);
-            EnemyHits.Collect(origin, slamRadius + EnemyTarget.DecoyRadius, slamHits);
+            EnemyHits.Collect(origin, slamRadius + EnemyTarget.DecoyRadius, slamHits, AllySide);
             foreach (EnemyTarget target in slamHits)
             {
                 Vector3 aim = target.AimPoint;
@@ -396,6 +399,7 @@ namespace TpsDungeon.Enemies
             EnemyEffects.Spawn(summonEffect, at, Quaternion.identity, summonEffectScale, 2f);
             if (!minion.TryGetComponent(out EnemyHealth health)) return null;
             health.MarkSummoned();
+            MinionSpawned?.Invoke(health);
             return health;
         }
 
@@ -408,6 +412,7 @@ namespace TpsDungeon.Enemies
             {
                 Speed = projectileSpeed,
                 Range = maxRange * 1.5f,
+                AllySide = AllySide,
                 Radius = projectileRadius,
                 Damage = Mathf.Max(1, Mathf.RoundToInt(damage * shotDamageScale)),
                 Owner = transform,
@@ -450,6 +455,11 @@ namespace TpsDungeon.Enemies
             if (pool == null || pool.Length == 0) return null;
             return pool[Random.Range(0, pool.Length)];
         }
+
+        protected override float AttackWindup => windup;
+
+        /// <summary>主な攻撃は叩きつけ（damage × slamDamageScale）。</summary>
+        protected override float DamageMultiplier => slamDamageScale;
 
         public override string StateLabel
         {

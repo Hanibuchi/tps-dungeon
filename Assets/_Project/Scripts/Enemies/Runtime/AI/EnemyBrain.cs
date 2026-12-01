@@ -9,10 +9,12 @@ namespace TpsDungeon.Enemies
     /// 敵の頭の共通部分。狙う相手を探して覚え、種類ごとの動き（派生クラスの <see cref="Think"/>）を毎フレーム呼ぶ。
     ///
     /// 狙う相手:
-    ///   ・召喚した置物（<see cref="DecoyTarget"/>）が見えていれば、メンバーより先に狙う
-    ///   ・次に、見えている一番近いメンバー（Ally レイヤーの <see cref="PlayerHealth"/>）。<see cref="retargetInterval"/> 秒ごとに選び直し、もっと近いメンバーが見えていれば乗り換える
+    ///   ・メンバー（Ally レイヤーの <see cref="PlayerHealth"/>）と召喚した置物・味方のモブ（<see cref="DecoyTarget"/>）を区別せず、見えている一番近い相手を狙う
+    ///   ・<see cref="retargetInterval"/> 秒ごとに選び直し、もっと近い相手が見えていれば（または今の相手が見えていなければ）乗り換える
     ///   ・見失っても <see cref="memoryTime"/> 秒は最後に見た所へ向かう。<see cref="loseRadius"/> より離れたら諦める
-    ///   ・撃たれたら、見えていなくても近くのメンバーを狙う
+    ///   ・撃たれたら、見えていなくても近くの相手を狙う
+    /// 召喚した味方（<see cref="EnemyHealth.IsAlly"/>）なら逆に、見えている一番近い敵（味方でない EnemyHealth）だけを狙う。
+    /// 相手が居なければ何もしない（呼ばれた所で待つ）。当たりを集めるときは <see cref="AllySide"/> を渡す。
     /// スタン・気絶の間は <see cref="Think"/> を呼ばず、代わりに <see cref="Interrupted"/> を 1 回呼ぶ（溜めていた攻撃を取り消す）。
     /// 攻撃には必ず溜め（予備動作）を挟んで、見てから避けられるようにする。
     /// 動き（歩く先・向き）は <see cref="EnemyMotor"/> に書き込む。
@@ -130,6 +132,30 @@ namespace TpsDungeon.Enemies
         /// <summary>この敵の攻撃の 1 回のダメージ（毒霧なら 1 刻み）。</summary>
         public int Damage => damage;
 
+        /// <summary>召喚した味方として動いているか（敵を狙い、敵にだけ当てる）。</summary>
+        public bool AllySide => Health != null && Health.IsAlly;
+
+        /// <summary>
+        /// 召喚した味方の攻撃を、dps（1 体の DPS）が出るように決める。出した直後に 1 回呼ぶ。lifetime は居る時間（秒）。
+        /// 1 撃 ＝ dps × <see cref="AttackPeriod"/> ÷ <see cref="DamageMultiplier"/>（叩きつけのように 1 撃に倍率が掛かる攻撃はその分割る）。
+        /// 1 回で消える攻撃（自爆）は <see cref="AttackPeriod"/> を lifetime にして、居る間の分をまとめて 1 撃にする。
+        /// </summary>
+        public void SetDamageForDps(float dps, float lifetime)
+        {
+            float period = AttackPeriod(lifetime);
+            float perHit = Mathf.Max(0f, dps) * period / Mathf.Max(0.01f, DamageMultiplier);
+            damage = Mathf.Max(1, Mathf.RoundToInt(perHit));
+        }
+
+        /// <summary>1 撃ごとの間の目安（秒）。既定は攻撃の後の間 ＋ 溜め。lifetime は居る時間（1 回で消える攻撃が使う）。</summary>
+        protected virtual float AttackPeriod(float lifetime) => cooldown + AttackWindup;
+
+        /// <summary>攻撃の溜め（秒）。種類ごとの欄を返す。</summary>
+        protected virtual float AttackWindup => 0f;
+
+        /// <summary>主な攻撃の 1 撃で <see cref="damage"/> に掛かる倍率（叩きつけなら slamDamageScale）。</summary>
+        protected virtual float DamageMultiplier => 1f;
+
         /// <summary>体の中心（当たり判定の中心、無ければ足元から 1 m 上）。</summary>
         protected Vector3 Center => body != null && body.enabled ? body.bounds.center : transform.position + Vector3.up;
 
@@ -240,17 +266,9 @@ namespace TpsDungeon.Enemies
                 else if (distance > loseRadius || Time.time - lastSeenTime > memoryTime) Forget();
             }
 
-            // 置物は見えたらすぐ乗り換える（置物どうしなら今のままでよい）。
-            if (HasTarget && Target.Decoy != null) return;
-            if (TryFindDecoy(out EnemyTarget decoy))
-            {
-                SetTarget(decoy);
-                return;
-            }
-
             if (!HasTarget)
             {
-                if (TryFindCharacter(detectRadius, true, out EnemyTarget character)) SetTarget(character);
+                if (TryFindNearest(detectRadius, true, out EnemyTarget found)) SetTarget(found);
                 nextRetarget = Time.time + retargetInterval;
             }
             else if (Time.time >= nextRetarget)
@@ -260,23 +278,61 @@ namespace TpsDungeon.Enemies
             }
         }
 
-        /// <summary>見えている一番近いメンバーが今の相手でなく、今の相手より近い（または今の相手が見えていない）なら乗り換える。</summary>
+        /// <summary>見えている一番近い相手が今の相手でなく、今の相手より近い（または今の相手が見えていない）なら乗り換える。</summary>
         private void Retarget()
         {
-            if (!TryFindCharacter(detectRadius, true, out EnemyTarget nearest) || nearest.SameAs(Target)) return;
+            if (!TryFindNearest(detectRadius, true, out EnemyTarget nearest) || nearest.SameAs(Target)) return;
             if (TargetVisible && Vector3.Distance(transform.position, nearest.Position) >= Vector3.Distance(transform.position, Target.Position)) return;
             SetTarget(nearest);
         }
 
-        private bool TryFindDecoy(out EnemyTarget found)
+        /// <summary>
+        /// radius の中の一番近い相手。召喚した味方なら敵（<see cref="TryFindFoe"/>）、そうでなければメンバーと置物を区別せず近い方。
+        /// needSight なら見えている相手だけ。
+        /// </summary>
+        private bool TryFindNearest(float radius, bool needSight, out EnemyTarget found)
+        {
+            if (AllySide) return TryFindFoe(radius, needSight, out found);
+
+            bool hasCharacter = TryFindCharacter(radius, needSight, out EnemyTarget character);
+            bool hasDecoy = TryFindDecoy(radius, needSight, out EnemyTarget decoy);
+            if (hasCharacter && hasDecoy)
+            {
+                found = Vector3.Distance(transform.position, decoy.Position) < Vector3.Distance(transform.position, character.Position) ? decoy : character;
+                return true;
+            }
+            found = hasDecoy ? decoy : character;
+            return hasCharacter || hasDecoy;
+        }
+
+        /// <summary>radius の中の一番近い敵（味方でない・壊せる置物でない・生きている EnemyHealth）。</summary>
+        private bool TryFindFoe(float radius, bool needSight, out EnemyTarget found)
         {
             found = default;
-            float best = detectRadius;
+            float best = radius;
+            foreach (EnemyHealth health in EnemyHealth.All)
+            {
+                if (health == null || health == Health || !health.IsHostileTarget) continue;
+                var target = new EnemyTarget(health);
+                float distance = Vector3.Distance(transform.position, target.Position);
+                if (distance > best || !target.IsValid) continue;
+                if (needSight && !CanSee(target)) continue;
+                best = distance;
+                found = target;
+            }
+            return found.Foe != null;
+        }
+
+        private bool TryFindDecoy(float radius, bool needSight, out EnemyTarget found)
+        {
+            found = default;
+            float best = radius;
             foreach (DecoyTarget decoy in DecoyTarget.All)
             {
                 var target = new EnemyTarget(decoy);
                 float distance = Vector3.Distance(transform.position, target.Position);
-                if (!target.IsValid || distance > best || !CanSee(target)) continue;
+                if (!target.IsValid || distance > best) continue;
+                if (needSight && !CanSee(target)) continue;
                 best = distance;
                 found = target;
             }
@@ -334,11 +390,11 @@ namespace TpsDungeon.Enemies
             Target = default;
         }
 
-        /// <summary>撃たれたら、見えていなくても近くのメンバーへ向かう（背中から撃たれて棒立ちにならないように）。</summary>
+        /// <summary>撃たれたら、見えていなくても近くの相手（メンバー・置物。召喚した味方なら敵）へ向かう（背中から撃たれて棒立ちにならないように）。</summary>
         private void OnDamaged(EnemyHealth _, DamageInfo __, int ___)
         {
             if (HasTarget || Health.IsDead) return;
-            if (TryFindCharacter(loseRadius, false, out EnemyTarget character)) SetTarget(character);
+            if (TryFindNearest(loseRadius, false, out EnemyTarget nearest)) SetTarget(nearest);
         }
 
         /// <summary>体の中心から相手の狙う所まで、壁に遮られていないか。</summary>

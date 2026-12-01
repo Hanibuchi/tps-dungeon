@@ -409,7 +409,7 @@ namespace TpsDungeon.Party
             float bestDistance = detectRadius;
             foreach (EnemyHealth enemy in EnemyHealth.All)
             {
-                if (enemy.IsDead || enemy.IsProp) continue;
+                if (enemy.IsDead || enemy.IsProp || enemy.IsAlly) continue;
 
                 float distance = Vector3.Distance(transform.position, enemy.transform.position);
                 if (distance > bestDistance || !CanSee(enemy)) continue;

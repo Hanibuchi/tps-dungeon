@@ -166,7 +166,7 @@ namespace TpsDungeon.Enemies
 
             if (hurts)
             {
-                EnemyHits.Collect(Center, contactRadius, touching);
+                EnemyHits.Collect(Center, contactRadius, touching, AllySide);
                 foreach (EnemyTarget target in touching)
                 {
                     if (!EnemyHits.AddOnce(struck, target)) continue;
@@ -200,6 +200,8 @@ namespace TpsDungeon.Enemies
             EnemyEffects.Spawn(landEffect, transform.position + Vector3.up * 0.05f, Quaternion.identity, 1f, 1.5f);
             Motor.Resume();
         }
+
+        protected override float AttackWindup => crouchTime;
 
         public override string StateLabel => phase switch
         {
