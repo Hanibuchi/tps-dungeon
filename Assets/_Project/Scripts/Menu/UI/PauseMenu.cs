@@ -2,6 +2,7 @@ using System;
 using TpsDungeon.Audio.Data;
 using TpsDungeon.Audio.Runtime;
 using TpsDungeon.Audio.UI;
+using TpsDungeon.Party;
 using TpsDungeon.Player;
 using TpsDungeon.UiKit;
 using UnityEngine;
@@ -266,6 +267,10 @@ namespace TpsDungeon.Menu.UI
             panel.EnableInClassList(FromRightClass, directionClass == FromRightClass);
         }
 
+        /// <summary>
+        /// 「タイトルに戻る」。エディタではそのまま Play を止める（確かめの手早さのため）。
+        /// ビルドでは、メニューを閉じて止めたまま暗転し、暗くなりきったらゲームを戻してタイトル画面へ（<see cref="GameFlow.ReturnToTitle"/>）。
+        /// </summary>
         private void Quit()
         {
             controls?.Flush();
@@ -273,7 +278,17 @@ namespace TpsDungeon.Menu.UI
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else
-            Application.Quit();
+            GameFlow flow = GameFlow.Instance;
+            if (flow == null)
+            {
+                Application.Quit();
+                return;
+            }
+
+            // ページだけ閉じ、時間・入力は暗くなりきるまで止めたまま（暗転の間にキャラが動かないように）。
+            ShowPage(Page.Closed);
+            GamePauser pauser = Pauser;
+            if (!flow.ReturnToTitle(pauser.Resume)) pauser.Resume();
 #endif
         }
     }

@@ -26,7 +26,7 @@ namespace TpsDungeon.Party
     /// - 死後の場所から地上へ戻る（転生する）ときは、暗転の代わりに転生の演出（<see cref="RebirthSequence"/>。渦に吸い込まれて白く飛び、白い光の中で目覚める）を回す。
     /// - 倒れた人を残して別のシーンへ移るときは、その人をそこに置いていく（次のシーンには出さない。転生で全快にするとき戻る）。
     /// - 地上へ戻ったとき、シーンに置いてある 2 つ目は、子が起きる前に自分ごと消える（実行順を一番先にしてある）。
-    /// - オートセーブ（<see cref="GameSave"/>）を付け、シーンに着くたびと全滅の演出の始まりに書かせる。地上で起動したら、セーブの並び・持ち物を戻して居場所へ移る（階ならその階の入口から）。
+    /// - オートセーブ（<see cref="GameSave"/>）を付け、シーンに着くたびと全滅の演出の始まりに書かせる。地上で起動したら（タイトル画面が出ていれば閉じるのを <see cref="BootGate"/> で待って）、セーブの並び・持ち物を戻して居場所へ移る（階ならその階の入口から）。
     /// </summary>
     [DefaultExecutionOrder(-10000)]
     [DisallowMultipleComponent]
@@ -71,6 +71,7 @@ namespace TpsDungeon.Party
         private SoulUpgradeWorld soulUpgrades;
         private GameSave save;
         private RunSaveData bootSave;
+        private bool bootedOnSurface;
         private bool restoring;
         private bool quietLeave;
 
@@ -82,6 +83,9 @@ namespace TpsDungeon.Party
 
         /// <summary>シーンを移っている途中か（読み込みからスポーン地点へ並べ終えるまで）。</summary>
         public bool IsTraveling => traveling;
+
+        /// <summary>起動したときのセーブの戻しの途中か（タイトル画面を閉じるのを待っている間も含む）。戻し終えるか、階へ移り始めたら false。</summary>
+        public bool IsBooting => restoring;
 
         /// <summary>オートセーブ。店の画面が売り買いのあとに書かせる。</summary>
         public GameSave Save => save;
@@ -134,14 +138,11 @@ namespace TpsDungeon.Party
             // セーブは地上で始めたときだけ（確認用のシーンから始めた状態で上書きしないように）。
             save = gameObject.AddComponent<GameSave>();
             save.Initialize(this, party, soulUpgrades);
-            bool bootedOnSurface = SceneManager.GetActiveScene().name == SceneTravel.SurfaceScene;
+            // 自分の置いてあるシーンで見る（読み込みの途中ではアクティブシーンがまだ前のシーンのことがあるので）。
+            bootedOnSurface = gameObject.scene.name == SceneTravel.SurfaceScene;
             save.enabled = bootedOnSurface;
-            if (bootedOnSurface && RunSaveStore.TryLoad(out bootSave))
-            {
-                restoring = true;
-                // 地上以外から再開するなら、地上がちらっと見えないよう暗いまま始める。
-                if (bootSave.wipePending || ResumeScene(bootSave) != null) StartCoroutine(fade.FadeTo(1f, 0f));
-            }
+            // タイトル画面が出ている間（BootGate）は、セーブを戻すのを Start で待つ。
+            restoring = bootedOnSurface;
 
             DontDestroyOnLoad(gameObject);
         }
@@ -154,8 +155,17 @@ namespace TpsDungeon.Party
         private IEnumerator Start()
         {
             yield return null;
+            while (BootGate.Held) yield return null;
+
+            if (bootedOnSurface && RunSaveStore.TryLoad(out bootSave))
+            {
+                // 地上以外から再開するなら、地上がちらっと見えないよう暗いまま移る（タイトル画面は暗転してから閉じる）。
+                if (bootSave.wipePending || ResumeScene(bootSave) != null) yield return fade.FadeTo(1f, 0f);
+            }
+
             if (bootSave == null)
             {
+                restoring = false;
                 save.Ready = true;
                 yield break;
             }
@@ -188,6 +198,45 @@ namespace TpsDungeon.Party
             }
             quietLeave = true;
             Travel(scene);
+        }
+
+        /// <summary>
+        /// タイトル画面へ戻る（一時停止の「タイトルに戻る」）。今の状態を書き、暗転してからパーティーごと消して地上を読み直す。
+        /// 読み直した地上ではタイトル画面がもう一度出る（<see cref="BootGate.TitleShown"/> を戻す）。
+        /// onBlack は暗くなりきってから、消す前に呼ぶ（止めていたゲームを戻すなど）。移っている途中・全滅の途中は何もせず false。
+        /// </summary>
+        /// <returns>始めたか（始めなかったら onBlack は呼ばない）。</returns>
+        public bool ReturnToTitle(Action onBlack = null)
+        {
+            if (traveling || restoring || IsWiping) return false;
+            StartCoroutine(ReturnToTitleRoutine(onBlack));
+            return true;
+        }
+
+        private IEnumerator ReturnToTitleRoutine(Action onBlack)
+        {
+            save.SaveNow();
+            PartyProgression.Current?.Save();
+            traveling = true;
+            SceneTravel.Traveling = true;
+            yield return fade.FadeTo(1f, fadeOutSeconds);
+            onBlack?.Invoke();
+
+            // 暗転の板だけ残し、読み直した地上が描かれるまで黒いままにする（パーティーと一緒にカメラも消えるので）。
+            GameObject blackout = fade.gameObject;
+            blackout.transform.SetParent(null, false);
+            DontDestroyOnLoad(blackout);
+            UnityEngine.Events.UnityAction<Scene, LoadSceneMode> onLoaded = null;
+            onLoaded = (_, _) =>
+            {
+                SceneManager.sceneLoaded -= onLoaded;
+                Destroy(blackout, 0.1f);
+            };
+            SceneManager.sceneLoaded += onLoaded;
+
+            BootGate.TitleShown = false;
+            Destroy(gameObject);
+            SceneManager.LoadScene(SceneTravel.SurfaceScene);
         }
 
         /// <summary>セーブの居場所が地上以外で、読み込めるシーンならその名前。地上か、読み込めなければ null。</summary>
