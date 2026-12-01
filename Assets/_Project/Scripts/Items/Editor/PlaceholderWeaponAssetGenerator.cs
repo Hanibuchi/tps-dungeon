@@ -21,7 +21,7 @@ namespace TpsDungeon.Items.Editor
     ///   エンチャントのランクの重み・付く確率・最大数（EnchantmentRollSettings）とランクの色は、インスペクタで調整する値なので、無いときだけ仮の値を書く（作り直しても残る）
     /// - 武器 54 本（Notion の武器一覧 DB で武器種＝01 の 3 本、02 の 4 本、04 の 3 本、05 の 4 本、09 の 3 本、11・15・19・20・21 の 4 本ずつ、16 の 1 本、26 の 3 本、
     ///   27 の 4 本、28 の 3 本と、一覧に無い 28 の石ころ、17 の 1 本、30 の 4 本）と、拾える物・手に持つ見た目のプレハブ
-    /// - 召喚で呼び出す置物（Prefabs/Items/Summons/。木偶はプレイヤーの体（Starter Assets の Armature）を Kevin の立ち姿で焼いたメッシュに木の素材）と、
+    /// - 召喚で呼び出す置物（Prefabs/Items/Summons/。木偶は今のプレイヤーのプレハブ（Character Variant）の見えている体を Kevin の立ち姿で焼いたメッシュに木の素材）と、
     ///   （石像・古代兵・英霊は敵のプレハブを味方として呼ぶ。呼ぶ敵・数・倍率は Settings/Tables/Summons.csv）
     ///   治癒持続で投げる種（Projectile_HealSeed）
     /// - 弓の飛ぶ矢の見た目（Projectile_Arrow）と、持続弓の範囲の円・雷の線の材質（RangeRing）
@@ -165,7 +165,8 @@ namespace TpsDungeon.Items.Editor
         private const string StylizedDaggers = "Assets/ThirdParty/3D Model/Blink/Weapons/Stylized/Daggers/_PrefabsDaggers/";
         private const string PandazolePrefabs = "Assets/ThirdParty/3D Model/Pandazole_Ultimate_Pack/Pandazole Survival Crafting Pack/Prefabs/";
         private const string BooksPrefabs = "Assets/ThirdParty/3D Model/DanielRiches/BooksEssentials/Prefabs/";
-        private const string PlayerModelPath = "Assets/ThirdParty/3D Model/Starter Assets/Runtime/ThirdPersonController/Prefabs/PlayerArmature.prefab";
+        /// <summary>今のプレイヤーのプレハブ（体は Blink の人型に Starter の鎧）。木偶はこの見えている部分を焼く。</summary>
+        private const string PlayerModelPath = "Assets/_Project/Prefabs/Character/Character Variant.prefab";
         /// <summary>石像・古代兵・英霊の置物の姿勢（Kevin の片手武器の構えの 1 フレーム）。</summary>
         private const string SummonPoseClipPath = "Assets/ThirdParty/Animation/Kevin Iglesias/Human Animations/Animations/Male/Idles/HumanM@Idle01.fbx";
         // 矢は長さ 1.08 m で、素材の -Z に矢じり、+Z に矢羽根がある。
@@ -1605,7 +1606,7 @@ namespace TpsDungeon.Items.Editor
 
         /// <summary>
         /// 召喚で呼び出す置物を作る。足元が原点、+Z が前で、当たり判定も Animator も持たない。
-        /// 木偶はプレイヤーの体（Starter Assets の Armature）を Kevin の立ち姿で焼いた 1 つのメッシュを木の色で塗る。
+        /// 木偶は今のプレイヤーのプレハブ（Character Variant）の見えている体（髪・鎧も）を Kevin の立ち姿で焼いた 1 つのメッシュを木の色で塗る。
         /// 体が無い（ThirdParty が無い）ときはプリミティブの木の人形で代える。
         /// </summary>
         private static SummonModels WriteSummonModels()
@@ -1654,7 +1655,7 @@ namespace TpsDungeon.Items.Editor
         }
 
         /// <summary>
-        /// プレイヤーの体（Starter Assets の Armature）を Kevin の立ち姿（Idle01 の頭のフレーム）にして、皮付きメッシュを焼いて 1 つに合わせ、
+        /// 今のプレイヤーのプレハブ（Character Variant）を Kevin の立ち姿（Idle01 の頭のフレーム）にして、見えている皮付きメッシュを焼いて 1 つに合わせ、
         /// 足元が原点のメッシュ（大きさはそのまま）として保存する。体が無ければ null（姿勢だけ無ければ元の姿勢で焼く）。
         /// </summary>
         private static Mesh WriteWoodenDollMesh()
@@ -1758,7 +1759,16 @@ namespace TpsDungeon.Items.Editor
             var existing = AssetDatabase.LoadAssetAtPath<Mesh>(SummonDollMeshPath);
             if (existing != null)
             {
-                EditorUtility.CopySerialized(mesh, existing);
+                // CopySerialized で中身を差し替えると、エディタが古い頂点の並びのまま描くことがある（脚が消えて見えた）。
+                // 空にしてから値を入れ直す（アセットの GUID は変えない）。
+                existing.Clear();
+                existing.indexFormat = mesh.indexFormat;
+                existing.SetVertices(mesh.vertices);
+                existing.SetNormals(mesh.normals);
+                existing.SetTangents(mesh.tangents);
+                existing.SetUVs(0, mesh.uv);
+                existing.SetTriangles(mesh.triangles, 0);
+                existing.RecalculateBounds();
                 existing.name = "Mesh_WoodenDoll";
                 Object.DestroyImmediate(mesh);
                 EditorUtility.SetDirty(existing);

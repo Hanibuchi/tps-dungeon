@@ -89,8 +89,11 @@ namespace TpsDungeon.Combat
         private const float SupportHitHold = 0.8f;
         private const float SupportHitFade = 0.8f;
 
-        /// <summary>召喚の照準の円の半径（置物を置く範囲に足す余白、m）。</summary>
-        private const float SummonRingPadding = 0.6f;
+        /// <summary>召喚の照準の円の、1 体分の半径（m）。円の面積が呼ぶ数に比例するよう、半径は √数 倍にする。</summary>
+        private const float SummonRingRadiusPerUnit = 1.2f;
+
+        /// <summary>召喚で増えた分を置くとき、照準の円の縁から内へ空ける幅（m）。体がはみ出さないように。</summary>
+        private const float SummonRingEdge = 0.4f;
 
         /// <summary>数で増えた置物の置き場所を、ほかの置物から離れた所が見つかるまで引き直す回数。</summary>
         private const int SummonPlaceAttempts = 12;
@@ -675,7 +678,7 @@ namespace TpsDungeon.Combat
 
             var placed = new List<Vector3> { target };
             int count = SummonTotal(shot);
-            for (int i = 1; i < count; i++) placed.Add(SummonPoint(type, target, placed));
+            for (int i = 1; i < count; i++) placed.Add(SummonPoint(type, target, placed, count));
 
             bool ally = heldWeapon != null && heldWeapon.SummonsAlly;
             var decoySettings = new SummonedDecoy.Settings
@@ -731,16 +734,17 @@ namespace TpsDungeon.Combat
             shot != null ? shot.SummonCount : heldWeapon != null ? heldWeapon.SummonCount : 1;
 
         /// <summary>
-        /// 数で増えた置物 1 体の置き場所。target から決めた距離の範囲のランダムな所（壁の向こうは除く。<see cref="ScatterPoint"/>）で、
+        /// 増えた分 1 体の置き場所。target から、照準の円（count 体分の広さ）の内側のランダムな所（壁の向こうは除く。<see cref="ScatterPoint"/>）で、
         /// もう置いた所と持ち主から最低の間隔だけ離れた所。決めた回数引いても見つからなければ、いちばん離れていた所にする。
         /// </summary>
-        private Vector3 SummonPoint(WeaponTypeDefinition type, Vector3 target, List<Vector3> placed)
+        private Vector3 SummonPoint(WeaponTypeDefinition type, Vector3 target, List<Vector3> placed, int count)
         {
             Vector3 best = target;
             float bestGap = -1f;
             for (int attempt = 0; attempt < SummonPlaceAttempts; attempt++)
             {
-                Vector3 candidate = ScatterPoint(target, type.SummonScatterMin, type.SummonScatterMax);
+                (float min, float max) = SummonScatterRange(type, count);
+                Vector3 candidate = ScatterPoint(target, min, max);
                 // 持ち主の足元にも重ねない。
                 float gap = FlatDistance(candidate, transform.position);
                 foreach (Vector3 other in placed) gap = Mathf.Min(gap, FlatDistance(candidate, other));
@@ -754,6 +758,19 @@ namespace TpsDungeon.Combat
             }
 
             return best;
+        }
+
+        /// <summary>count 体を呼ぶときの照準の円の半径。面積が数に比例する（半径 ＝ 1 体分 × √数）。</summary>
+        private static float SummonRingRadius(int count) => SummonRingRadiusPerUnit * Mathf.Sqrt(Mathf.Max(1, count));
+
+        /// <summary>
+        /// 増えた分を置く、狙った所からの距離の範囲。外側は照準の円の縁から少し内（呼ぶ数で広がる）、内側はその半分か武器種の最小のうち近い方。
+        /// </summary>
+        private (float min, float max) SummonScatterRange(WeaponTypeDefinition type, int count)
+        {
+            float max = Mathf.Max(0.5f, SummonRingRadius(count) - SummonRingEdge);
+            float min = Mathf.Min(type.SummonScatterMin, max * 0.5f);
+            return (min, max);
         }
 
         private static float FlatDistance(Vector3 a, Vector3 b)
@@ -1690,12 +1707,12 @@ namespace TpsDungeon.Combat
             aimRing.Set(target, AimRingRadius(type));
         }
 
-        /// <summary>照準の円の半径。持続弓は雨、治癒持続は場の半径、召喚は置物を置く範囲（数が無ければ 1 体分）に余白を足したもの。</summary>
+        /// <summary>照準の円の半径。持続弓は雨、治癒持続は場の半径、召喚は呼ぶ数に面積が比例する円（<see cref="SummonRingRadius"/>）。</summary>
         private float AimRingRadius(WeaponTypeDefinition type)
         {
             float size = stats != null ? stats.SizeScale : 1f;
             if (type.IsHealField) return type.HealRadius * size;
-            if (type.IsSummon) return (SummonTotal(stats) > 1 ? type.SummonScatterMax : 0f) + SummonRingPadding;
+            if (type.IsSummon) return SummonRingRadius(SummonTotal(stats));
             return type.RainRadius * size;
         }
 

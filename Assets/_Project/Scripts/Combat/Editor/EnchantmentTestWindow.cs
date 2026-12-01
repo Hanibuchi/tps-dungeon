@@ -364,7 +364,7 @@ namespace TpsDungeon.Combat.Editor
             if (type.IsSummon)
             {
                 string what = weapon.SummonsAlly ? $"味方のモブ（{weapon.SummonEnemy.name}）" : "置物";
-                text.AppendLine($"{what}: {stats.SummonCount} 体（狙った所に 1 体、残りは {type.SummonScatterMin:0.#}〜{type.SummonScatterMax:0.#} m 離れたランダムな所に、互いに {type.SummonMinGap:0.#} m 以上離して）"
+                text.AppendLine($"{what}: {stats.SummonCount} 体（狙った所に 1 体、残りは照準の円（面積が数に比例）の中のランダムな所に、互いに {type.SummonMinGap:0.#} m 以上離して）"
                                 + $"　居る時間 {stats.SummonDuration:0.#} 秒");
                 if (weapon.SummonsAlly)
                     text.AppendLine($"強さ: 体力 × {weapon.SummonHpScale:0.##}、攻撃 × {weapon.SummonDamageScale:0.##}（元は敵のプレハブの値）");

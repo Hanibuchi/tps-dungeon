@@ -89,13 +89,31 @@
     background-color: rgba(20, 17, 15, 0.86);
 }
 
-/* 選んだ項目は、薄く透ける金の地と左端の金線で示す（一時停止の濃い地は、背景の透ける板の上だと黒い帯に見えるので）。 */
+/* 選んだ項目でも地の色は変えず、左端の金線（と、PauseMenu.uss の矢印・文字・下線）だけで示す。 */
 .title-menu .menu-item:hover,
 .title-menu .menu-item:hover:enabled,
 .title-menu .menu-item:focus,
-.title-menu .menu-item:focus:enabled {
-    background-color: rgba(214, 170, 92, 0.13);
+.title-menu .menu-item:focus:enabled,
+.title-menu .menu-item:active,
+.title-menu .menu-item:active:enabled {
+    background-color: rgba(0, 0, 0, 0);
     border-color: var(--gold);
+}
+
+/* 確かめ・設定のボタンも、選んで地の色を変えない（文字・枠の色と浮きだけで示す）。 */
+.title-root .rpg-button:hover,
+.title-root .rpg-button:hover:enabled,
+.title-root .rpg-button:focus,
+.title-root .rpg-button:focus:enabled {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.title-root .rpg-button--primary:hover,
+.title-root .rpg-button--primary:hover:enabled,
+.title-root .rpg-button--primary:focus,
+.title-root .rpg-button--primary:focus:enabled {
+    color: var(--gold-bright);
+    background-color: rgb(78, 58, 30);
 }
 
 /* 押せない「続きから」（セーブが無い）は薄くし、合わせても光らせない。 */
