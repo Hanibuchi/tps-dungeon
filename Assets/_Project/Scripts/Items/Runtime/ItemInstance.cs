@@ -164,7 +164,7 @@ namespace TpsDungeon.Items
         /// appraisal は鑑定の段。1 以上なら攻撃力の次にエンチャント込みの実効 DPS（回復の武器なら HPS。どちらも無い武器種は出さない）、
         /// 2 以上なら売値（sellMultiplier を掛けた <see cref="SellPrice"/>）も出す。
         /// エンチャントは 1 行ずつそのランクの色で塗る（<see cref="TryGetEnchantmentRank"/>）。
-        /// 盾は攻撃力の代わりに防御力を、治癒持続・治癒は回復量を、召喚はおとりの体力（味方のモブを呼ぶ武器なら呼ぶ数）を、ダメージ軽減は加護の効き目を出し、お守りは強さを出さない。
+        /// 盾は攻撃力の代わりに防御力を、治癒持続・治癒は回復量を、召喚はおとりの体力（味方のモブを呼ぶ武器なら DPS と呼ぶ数）を、ダメージ軽減は加護の効き目を出し、お守りは強さを出さない。
         /// お守り・盾・召喚・治癒持続・ダメージ軽減・治癒は効き方を一行添える。
         /// ランクは表（<see cref="WeaponRankTable.Default"/>）があればその色で塗る（リッチテキスト）。
         /// </summary>
@@ -180,7 +180,7 @@ namespace TpsDungeon.Items
             WeaponTypeDefinition type = weapon.WeaponType;
             if (type != null && type.IsShield) text.Append($"\n防御力 {weapon.Strength:0.#}");
             else if (type != null && type.IsHealField) text.Append($"\n回復量 {weapon.Strength:0.#}/秒");
-            else if (type != null && type.IsSummon && weapon.SummonsAlly) text.Append($"\n呼ぶ数 {weapon.SummonCount} 体");
+            else if (type != null && type.IsSummon && weapon.SummonsAlly) text.Append($"\nDPS {weapon.Strength:0.#}\n呼ぶ数 {weapon.SummonCount} 体");
             else if (type != null && type.IsSummon) text.Append($"\nおとりの体力 {SummonHealth(weapon)}");
             else if (type != null && type.IsBuff) text.Append("\n").Append(BlessingText(weapon));
             else if (type != null && type.IsHeal) text.Append($"\n回復量 {weapon.Strength:0.#}");

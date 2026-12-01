@@ -204,6 +204,8 @@ namespace TpsDungeon.Enemies
             }
         }
 
+        protected override float AttackWindup => windup;
+
         public override string StateLabel => phase switch
         {
             Phase.Dive => "降りる",

@@ -8,7 +8,7 @@ using UnityEngine;
 namespace TpsDungeon.Items.Editor
 {
     /// <summary>
-    /// 召喚の武器が呼ぶ物の表（Settings/Tables/Summons.csv）を、各武器（WeaponDefinition）の呼ぶ敵・数・倍率に書き込む。
+    /// 召喚の武器が呼ぶ物の表（Settings/Tables/Summons.csv）を、各武器（WeaponDefinition）の呼ぶ敵・数・体力の倍率に書き込む。
     /// CSV を保存すると自動で取り込む。メニューからも呼べる。武器は id で、敵は敵のプレハブの EnemyIdentity の id で引く。
     /// CSV に無い武器はそのまま。読めない行は飛ばし、行番号付きでコンソールに出す。
     /// </summary>
@@ -95,15 +95,13 @@ namespace TpsDungeon.Items.Editor
             SerializedProperty summonEnemy = serialized.FindProperty("summonEnemy");
             SerializedProperty count = serialized.FindProperty("summonCount");
             SerializedProperty hpScale = serialized.FindProperty("summonHpScale");
-            SerializedProperty damageScale = serialized.FindProperty("summonDamageScale");
 
             if (summonEnemy.objectReferenceValue == enemy && count.intValue == row.Count
-                && Mathf.Approximately(hpScale.floatValue, row.HpScale) && Mathf.Approximately(damageScale.floatValue, row.DamageScale)) return false;
+                && Mathf.Approximately(hpScale.floatValue, row.HpScale)) return false;
 
             summonEnemy.objectReferenceValue = enemy;
             count.intValue = row.Count;
             hpScale.floatValue = row.HpScale;
-            damageScale.floatValue = row.DamageScale;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return true;
         }

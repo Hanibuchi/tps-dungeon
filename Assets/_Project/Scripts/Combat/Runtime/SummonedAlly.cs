@@ -8,9 +8,11 @@ namespace TpsDungeon.Combat
     /// 召喚で呼び出した味方のモブ 1 体。敵のプレハブをそのまま出し、味方にして（<see cref="EnemyHealth.MarkAlly"/>）自分で動いて敵を攻撃させる。
     /// 敵からは置物（<see cref="DecoyTarget"/>、体力は体のもの）に見えるので、メンバーと同じに、近ければ狙われる（敵を引きつける）。
     /// 普通の敵と見分けられるよう、体に青い霊気（Resources/Summons/SummonAura）を重ね、足元に青い輪を出す。
-    /// 強さは敵のプレハブの値に倍率を掛ける。経験値も武器も落とさない。
+    /// 体力は敵のプレハブの値に倍率を掛ける。攻撃は 1 体の DPS（武器の DPS を呼ぶ数で割ったもの）が出るように 1 撃を決める（<see cref="EnemyBrain.SetDamageForDps"/>）。
+    /// 経験値も武器も落とさない。
     /// Duration 秒経つか <see cref="Dismiss"/> されたら（呼び直し）煙を出して縮んで消える。倒れたら普段の敵と同じに倒れる。
-    /// 呼んだボスが手下を呼んだら（<see cref="SpawnerEnemyBrain.MinionSpawned"/>）、手下も同じ倍率・残りの時間で味方にし、親が消えたら一緒に消す。
+    /// 呼んだボスが手下を呼んだら（<see cref="SpawnerEnemyBrain.MinionSpawned"/>）、手下も残りの時間で味方にし、親が消えたら一緒に消す。
+    /// 手下の強さは元の敵の値のまま（ボス本体の DPS には含めない、おまけ）。
     /// RangedAttacker が出す。シーンに置く物ではない。
     /// </summary>
     [AddComponentMenu("")]
@@ -43,7 +45,8 @@ namespace TpsDungeon.Combat
             public GameObject Prefab;
             public float Duration;
             public float HpScale;
-            public float DamageScale;
+            /// <summary>1 体の DPS。0 以下なら攻撃は敵のプレハブの値のまま。</summary>
+            public float Dps;
             public GameObject SpawnEffect;
             public float SpawnEffectScale;
             public GameObject DismissEffect;
@@ -95,9 +98,9 @@ namespace TpsDungeon.Combat
             health.MarkAlly();
             if (!Mathf.Approximately(settings.HpScale, 1f))
                 health.SetMaxHp(Mathf.Max(1, Mathf.RoundToInt(health.MaxHp * Mathf.Max(0f, settings.HpScale))));
-            if (!Mathf.Approximately(settings.DamageScale, 1f))
+            if (settings.Dps > 0f)
             {
-                foreach (EnemyBrain brain in GetComponents<EnemyBrain>()) brain.SetDamageScale(settings.DamageScale);
+                foreach (EnemyBrain brain in GetComponents<EnemyBrain>()) brain.SetDamageForDps(settings.Dps, settings.Duration);
             }
 
             decoy = gameObject.AddComponent<DecoyTarget>();
@@ -183,7 +186,7 @@ namespace TpsDungeon.Combat
             RaiseVanished();
         }
 
-        /// <summary>呼んだボスが手下を呼んだ。手下も同じ倍率・残りの時間で味方にする（出る見た目はボスの頭が出している）。</summary>
+        /// <summary>呼んだボスが手下を呼んだ。手下も残りの時間で味方にする（強さは元の敵のまま。出る見た目はボスの頭が出している）。</summary>
         private void OnMinionSpawned(EnemyHealth minion)
         {
             if (minion == null || IsVanishing) return;
@@ -191,6 +194,8 @@ namespace TpsDungeon.Combat
             var child = minion.gameObject.AddComponent<SummonedAlly>();
             Settings childSettings = settings;
             childSettings.Duration = Mathf.Max(0f, settings.Duration - elapsed);
+            childSettings.HpScale = 1f;
+            childSettings.Dps = 0f;
             child.Setup(childSettings);
             minions.Add(child);
         }

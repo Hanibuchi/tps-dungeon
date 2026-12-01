@@ -11,8 +11,8 @@ namespace TpsDungeon.Items
     ///   enemy        … 呼ぶ敵の id（Enemies.csv・敵のプレハブの EnemyIdentity の id。"gunpowder_goblin" など）。空なら置物（木偶など、武器の summonModel）
     ///   count        … 1 回に呼ぶ数（1 以上の整数）。数のエンチャントの分はこれに足す。空なら 1
     ///   hp_scale     … 呼んだモブの最大 HP の倍率（0 より大きい数。元は敵のプレハブの値）。空なら 1
-    ///   damage_scale … 呼んだモブの攻撃のダメージの倍率（0 以上の数）。空なら 1
-    /// 例: <c>Weapon_AncientSoldierHorn,artillery_golem,2,1,1</c>
+    /// 呼んだモブの攻撃は武器の DPS（Weapons.csv の強さ ＋ 基礎攻撃力）から出すので、ここには書かない。
+    /// 例: <c>Weapon_AncientSoldierHorn,artillery_golem,2,1</c>
     /// 空行・# で始まる行は飛ばす。読めない行は飛ばして、行番号付きでエラーに積む。
     /// </summary>
     public static class SummonCsv
@@ -21,7 +21,6 @@ namespace TpsDungeon.Items
         public const string EnemyColumn = "enemy";
         public const string CountColumn = "count";
         public const string HpScaleColumn = "hp_scale";
-        public const string DamageScaleColumn = "damage_scale";
 
         public readonly struct Row
         {
@@ -33,16 +32,14 @@ namespace TpsDungeon.Items
 
             public readonly int Count;
             public readonly float HpScale;
-            public readonly float DamageScale;
 
-            public Row(int line, string weapon, string enemy, int count, float hpScale, float damageScale)
+            public Row(int line, string weapon, string enemy, int count, float hpScale)
             {
                 Line = line;
                 Weapon = weapon;
                 Enemy = enemy ?? "";
                 Count = count;
                 HpScale = hpScale;
-                DamageScale = damageScale;
             }
         }
 
@@ -96,19 +93,13 @@ namespace TpsDungeon.Items
                     continue;
                 }
 
-                if (!TryScale(Cell(DamageScaleColumn), true, out float damageScale))
-                {
-                    errors?.Add($"{line} 行目: {weapon} の damage_scale は 0 以上の数「{Cell(DamageScaleColumn)}」");
-                    continue;
-                }
-
                 if (!seen.Add(weapon))
                 {
                     errors?.Add($"{line} 行目: 武器「{weapon}」の行が重複している");
                     continue;
                 }
 
-                rows.Add(new Row(line, weapon, Cell(EnemyColumn), count, hpScale, damageScale));
+                rows.Add(new Row(line, weapon, Cell(EnemyColumn), count, hpScale));
             }
 
             return rows;

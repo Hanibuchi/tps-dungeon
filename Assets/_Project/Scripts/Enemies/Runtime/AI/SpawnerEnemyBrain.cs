@@ -456,6 +456,11 @@ namespace TpsDungeon.Enemies
             return pool[Random.Range(0, pool.Length)];
         }
 
+        protected override float AttackWindup => windup;
+
+        /// <summary>主な攻撃は叩きつけ（damage × slamDamageScale）。</summary>
+        protected override float DamageMultiplier => slamDamageScale;
+
         public override string StateLabel
         {
             get

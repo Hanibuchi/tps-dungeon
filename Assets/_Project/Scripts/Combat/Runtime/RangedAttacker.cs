@@ -696,7 +696,7 @@ namespace TpsDungeon.Combat
                 Prefab = heldWeapon != null ? heldWeapon.SummonEnemy : null,
                 Duration = shot.SummonDuration,
                 HpScale = heldWeapon != null ? heldWeapon.SummonHpScale : 1f,
-                DamageScale = heldWeapon != null ? heldWeapon.SummonDamageScale : 1f,
+                Dps = shot.SummonDpsPerUnit,
                 SpawnEffect = type.SummonEffect,
                 SpawnEffectScale = type.SummonEffectScale,
                 DismissEffect = type.DismissEffect,

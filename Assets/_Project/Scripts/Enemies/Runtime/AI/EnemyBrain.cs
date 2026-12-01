@@ -135,11 +135,26 @@ namespace TpsDungeon.Enemies
         /// <summary>召喚した味方として動いているか（敵を狙い、敵にだけ当てる）。</summary>
         public bool AllySide => Health != null && Health.IsAlly;
 
-        /// <summary>攻撃のダメージに scale を掛ける（召喚した味方の強さの倍率）。出した直後に 1 回呼ぶ。</summary>
-        public void SetDamageScale(float scale)
+        /// <summary>
+        /// 召喚した味方の攻撃を、dps（1 体の DPS）が出るように決める。出した直後に 1 回呼ぶ。lifetime は居る時間（秒）。
+        /// 1 撃 ＝ dps × <see cref="AttackPeriod"/> ÷ <see cref="DamageMultiplier"/>（叩きつけのように 1 撃に倍率が掛かる攻撃はその分割る）。
+        /// 1 回で消える攻撃（自爆）は <see cref="AttackPeriod"/> を lifetime にして、居る間の分をまとめて 1 撃にする。
+        /// </summary>
+        public void SetDamageForDps(float dps, float lifetime)
         {
-            damage = Mathf.Max(0, Mathf.RoundToInt(damage * Mathf.Max(0f, scale)));
+            float period = AttackPeriod(lifetime);
+            float perHit = Mathf.Max(0f, dps) * period / Mathf.Max(0.01f, DamageMultiplier);
+            damage = Mathf.Max(1, Mathf.RoundToInt(perHit));
         }
+
+        /// <summary>1 撃ごとの間の目安（秒）。既定は攻撃の後の間 ＋ 溜め。lifetime は居る時間（1 回で消える攻撃が使う）。</summary>
+        protected virtual float AttackPeriod(float lifetime) => cooldown + AttackWindup;
+
+        /// <summary>攻撃の溜め（秒）。種類ごとの欄を返す。</summary>
+        protected virtual float AttackWindup => 0f;
+
+        /// <summary>主な攻撃の 1 撃で <see cref="damage"/> に掛かる倍率（叩きつけなら slamDamageScale）。</summary>
+        protected virtual float DamageMultiplier => 1f;
 
         /// <summary>体の中心（当たり判定の中心、無ければ足元から 1 m 上）。</summary>
         protected Vector3 Center => body != null && body.enabled ? body.bounds.center : transform.position + Vector3.up;

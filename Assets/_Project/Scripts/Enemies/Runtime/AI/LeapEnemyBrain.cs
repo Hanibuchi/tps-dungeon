@@ -201,6 +201,8 @@ namespace TpsDungeon.Enemies
             Motor.Resume();
         }
 
+        protected override float AttackWindup => crouchTime;
+
         public override string StateLabel => phase switch
         {
             Phase.Crouch => $"屈む {timer:0.0}s",

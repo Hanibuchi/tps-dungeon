@@ -52,6 +52,6 @@ Weapon_ThrowingKnife,Throw,D,28,投げナイフ,投げやすく加工された�
 Weapon_HandAxe,Throw,A,78.3,手斧,回転しながら飛び、重さのまま食い込む。,0
 Weapon_ThunderJavelin,Throw,S,78.3,雷鳴の投槍,投げ放つと同時に、空気が裂ける。,0
 Weapon_WoodenDollWhistle,Summon,C,22,木偶の呼び笛,吹くと、木でできた人形が地面から立ち上がる。,0
-Weapon_StoneStatueTalisman,Summon,A,41,石像の護符,指定した場所に石の守り手が現れ、敵を引きつける。,0
-Weapon_AncientSoldierHorn,Summon,S,60,古代兵の角笛,音に応え、朽ちぬ鎧をまとった兵が地から起き上がる。,0
-Weapon_HeroicSpiritHorn,Summon,U,60,英霊の号笛,呼び声に応え、いにしえの軍勢が列をなして現れる。,0
+Weapon_StoneStatueTalisman,Summon,A,78.3,石像の護符,指定した場所に石の守り手が現れ、敵を引きつける。,0
+Weapon_AncientSoldierHorn,Summon,S,106.3,古代兵の角笛,音に応え、朽ちぬ鎧をまとった兵が地から起き上がる。,0
+Weapon_HeroicSpiritHorn,Summon,U,106.3,英霊の号笛,呼び声に応え、いにしえの軍勢が列をなして現れる。,0

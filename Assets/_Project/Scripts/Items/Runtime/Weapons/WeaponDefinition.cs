@@ -16,7 +16,7 @@ namespace TpsDungeon.Items
     {
         [SerializeField] private WeaponRank rank = WeaponRank.E;
 
-        [SerializeField, Min(0f), Tooltip("強さ。近接・遠距離の武器種なら DPS、治癒持続なら毎秒の回復量、召喚ならおとりの体力の元、盾なら防御力。")]
+        [SerializeField, Min(0f), Tooltip("強さ。近接・遠距離の武器種なら DPS、治癒持続なら毎秒の回復量、召喚は呼ぶのがモブなら DPS（呼ぶ数で割り振る）・置物ならおとりの体力の元、盾なら防御力。")]
         private float strength;
 
         [SerializeField] private WeaponTypeDefinition weaponType;
@@ -45,9 +45,6 @@ namespace TpsDungeon.Items
         [SerializeField, Min(0f), Tooltip("呼んだモブの最大 HP に掛ける倍率（元は敵のプレハブの値）。正は CSV（Summons.csv の hp_scale）。")]
         private float summonHpScale = 1f;
 
-        [SerializeField, Min(0f), Tooltip("呼んだモブの攻撃のダメージに掛ける倍率（元は敵のプレハブの値）。正は CSV（Summons.csv の damage_scale）。")]
-        private float summonDamageScale = 1f;
-
         [SerializeField, Tooltip("ダメージ軽減の武器種で張る加護の種類（膜の色もこれで決まる）。ダメージ軽減でなければ使わない。")]
         private BlessingKind blessingKind;
 
@@ -65,7 +62,6 @@ namespace TpsDungeon.Items
         public GameObject SummonEnemy => summonEnemy;
         public int SummonCount => Mathf.Max(1, summonCount);
         public float SummonHpScale => summonHpScale;
-        public float SummonDamageScale => summonDamageScale;
 
         /// <summary>召喚で味方のモブ（敵のプレハブ）を呼ぶか。偽なら置物。</summary>
         public bool SummonsAlly => summonEnemy != null;

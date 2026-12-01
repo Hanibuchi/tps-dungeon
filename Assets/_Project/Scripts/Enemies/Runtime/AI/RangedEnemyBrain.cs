@@ -226,6 +226,8 @@ namespace TpsDungeon.Enemies
             });
         }
 
+        protected override float AttackWindup => windup;
+
         public override string StateLabel
         {
             get

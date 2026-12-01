@@ -657,17 +657,17 @@ namespace TpsDungeon.Items.Editor
             goddessTear.Glow = new Color(0.4f, 3.2f, 0.6f, 1f);
             yield return goddessTear;
 
-            // 30 召喚。木偶は置物（強さはおとりの体力の元 × 武器種の係数）。ほかは敵のプレハブを味方として呼ぶ（Summons.csv。強さは使わない）。持つ見た目は仮。
+            // 30 召喚。木偶は置物（強さはおとりの体力の元 × 武器種の係数）。ほかは敵のプレハブを味方として呼ぶ（Summons.csv。強さは DPS で、同じランクの標準の武器と同じ）。持つ見た目は仮。
             // ユニークの固定エンチャント（連射 ×2・持続時間 ×1）は仮（正は UniqueEnchantments.csv）。英霊はいつも 1 体なので数は付けない。
             GameObject woodenDoll = summonModels.WoodenDoll;
             // 見た目はどれも Books Essentials の閉じた本。ランクが上がるほど角金具や宝石の付いた装丁にする（木偶は飾りの無い茶、石像は青、古代兵は緑、英霊は赤）。
             yield return Summoner("Weapon_WoodenDollWhistle", "木偶の呼び笛", WeaponRank.C, 22f, "吹くと、木でできた人形が地面から立ち上がる。",
                 "Book.prefab", woodenDoll);
-            yield return Summoner("Weapon_StoneStatueTalisman", "石像の護符", WeaponRank.A, 41f, "指定した場所に石の守り手が現れ、敵を引きつける。",
+            yield return Summoner("Weapon_StoneStatueTalisman", "石像の護符", WeaponRank.A, 78.3f, "指定した場所に石の守り手が現れ、敵を引きつける。",
                 "Book3_2.prefab", null);
-            yield return Summoner("Weapon_AncientSoldierHorn", "古代兵の角笛", WeaponRank.S, 60f, "音に応え、朽ちぬ鎧をまとった兵が地から起き上がる。",
+            yield return Summoner("Weapon_AncientSoldierHorn", "古代兵の角笛", WeaponRank.S, 106.3f, "音に応え、朽ちぬ鎧をまとった兵が地から起き上がる。",
                 "Book4_3.prefab", null);
-            yield return Summoner("Weapon_HeroicSpiritHorn", "英霊の号笛", WeaponRank.Unique, 60f, "呼び声に応え、いにしえの軍勢が列をなして現れる。",
+            yield return Summoner("Weapon_HeroicSpiritHorn", "英霊の号笛", WeaponRank.Unique, 106.3f, "呼び声に応え、いにしえの軍勢が列をなして現れる。",
                 "Book1_4.prefab", null,
                 EnchantmentKind.RapidFire, EnchantmentKind.RapidFire, EnchantmentKind.Duration);
         }
@@ -1441,8 +1441,9 @@ namespace TpsDungeon.Items.Editor
         }
 
         /// <summary>
-        /// 召喚（Summon）。腕を振り切る瞬間（押して 0.22 秒）に、狙った地面へ呼び出す。武器に呼ぶ敵があれば味方のモブ（SummonedAlly。自分で敵を攻撃する）、
-        /// 無ければ置物（SummonedDecoy。攻撃せず、敵を引きつける的（DecoyTarget）として立つ。おとりの体力 ＝ 強さ × 10）。どちらも 12 秒居る。
+        /// 召喚（Summon）。腕を振り切る瞬間（押して 0.22 秒）に、狙った地面へ呼び出す。武器に呼ぶ敵があれば味方のモブ（SummonedAlly。自分で敵を攻撃する。
+        /// 強さ ＋ 基礎攻撃力 を DPS として、呼ぶ数で割って 1 体ずつの攻撃に割り振る）、無ければ置物（SummonedDecoy。攻撃せず、敵を引きつける的（DecoyTarget）
+        /// として立つ。おとりの体力 ＝ 強さ × 10）。どちらも 30 秒居る（正は WeaponTypes.csv の duration）。
         /// 武器の数と数のエンチャントの分だけ、狙った所から 1.2〜2.5 m のランダムな所に増え（互いに 1 m 以上離す）、持続時間で長く居る。
         /// 呼び直すと前の分は消える。撃つ間隔（呼び直しの待ち）8 秒。値は仮。手に持つ本は右手。
         /// 出るときの魔法陣（Magic circle）は自分では消えない素材なので、SummonedDecoy が少し見せてから薄くして消す。消えるときの煙は小さめ。
@@ -1457,8 +1458,10 @@ namespace TpsDungeon.Items.Editor
             }, enchantments, roll); // 7 = CharacterAnimatorBuilder.Weapon.Throw（腕を前へ振って呼ぶ所を指す）
 
             WriteSupportCommon(serialized, RangedAttackKind.Summon, 8f, ring);
+            // 呼んだモブの攻撃は武器の DPS（強さ ＋ 基礎攻撃力）から出すので、ほかの攻撃する武器種と同じく基礎攻撃力を足す。
+            serialized.FindProperty("characterAttackWeight").floatValue = 1f;
             serialized.FindProperty("aimMaxDistance").floatValue = 15f;
-            serialized.FindProperty("summonDuration").floatValue = 12f;
+            serialized.FindProperty("summonDuration").floatValue = 30f;
             serialized.FindProperty("summonScatterMin").floatValue = 1.2f;
             serialized.FindProperty("summonScatterMax").floatValue = 2.5f;
             serialized.FindProperty("summonMinGap").floatValue = 1f;

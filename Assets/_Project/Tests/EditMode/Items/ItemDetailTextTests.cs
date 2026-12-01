@@ -165,12 +165,13 @@ namespace TpsDungeon.Items.Tests
                 StringAssert.DoesNotContain("攻撃力", summonText);
                 StringAssert.Contains("呼び直すと前の分は消える", summonText);
 
-                // 味方のモブを呼ぶ武器は、おとりの体力の代わりに呼ぶ数を出す。
+                // 味方のモブを呼ぶ武器は、おとりの体力の代わりに DPS（強さ）と呼ぶ数を出す。
                 mob = new GameObject("Mob");
                 typeof(WeaponDefinition).GetField("summonEnemy", Private).SetValue(summon, mob);
                 typeof(WeaponDefinition).GetField("summonCount", Private).SetValue(summon, 3);
                 string allyText = new ItemInstance(summon).DetailText();
-                Assert.AreEqual("呼ぶ数 3 体", allyText.Split('\n')[1]);
+                Assert.AreEqual("DPS 22", allyText.Split('\n')[1]);
+                Assert.AreEqual("呼ぶ数 3 体", allyText.Split('\n')[2]);
                 StringAssert.Contains("自分で敵を攻撃", allyText);
             }
             finally

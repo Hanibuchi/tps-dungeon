@@ -148,6 +148,8 @@ namespace TpsDungeon.Enemies
             });
         }
 
+        protected override float AttackWindup => windup;
+
         public override string StateLabel => emitting ? $"溜め {timer:0.0}s"
             : CooldownRemaining > 0f ? $"次の霧まで {CooldownRemaining:0.0}s"
             : HasTarget ? "追う" : "待つ";
