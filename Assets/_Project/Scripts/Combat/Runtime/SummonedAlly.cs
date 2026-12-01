@@ -6,7 +6,7 @@ namespace TpsDungeon.Combat
 {
     /// <summary>
     /// 召喚で呼び出した味方のモブ 1 体。敵のプレハブをそのまま出し、味方にして（<see cref="EnemyHealth.MarkAlly"/>）自分で動いて敵を攻撃させる。
-    /// 敵からは置物（<see cref="DecoyTarget"/>、体力は体のもの）に見えるので、メンバーより先に狙われる（敵を引きつける）。
+    /// 敵からは置物（<see cref="DecoyTarget"/>、体力は体のもの）に見えるので、メンバーと同じに、近ければ狙われる（敵を引きつける）。
     /// 普通の敵と見分けられるよう、体に青い霊気（Resources/Summons/SummonAura）を重ね、足元に青い輪を出す。
     /// 強さは敵のプレハブの値に倍率を掛ける。経験値も武器も落とさない。
     /// Duration 秒経つか <see cref="Dismiss"/> されたら（呼び直し）煙を出して縮んで消える。倒れたら普段の敵と同じに倒れる。

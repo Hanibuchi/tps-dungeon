@@ -5,8 +5,8 @@ using UnityEngine;
 namespace TpsDungeon.Enemies
 {
     /// <summary>
-    /// 敵が主人公より先に狙う的（召喚した置物や、召喚した味方のモブ）。有効な間だけ <see cref="All"/> に載り、体力を持つ。
-    /// 敵の頭（EnemyBrain）は <see cref="All"/> から見えている近い物を選んでメンバーより先に狙い、攻撃が当たったら <see cref="TakeDamage"/> を呼ぶ。
+    /// 敵が狙う的（召喚した置物や、召喚した味方のモブ）。有効な間だけ <see cref="All"/> に載り、体力を持つ。
+    /// 敵の頭（EnemyBrain）はメンバーと区別せず、<see cref="All"/> とメンバーのうち見えている一番近い相手を狙い、攻撃が当たったら <see cref="TakeDamage"/> を呼ぶ。
     /// 体力が尽きたら <see cref="Broken"/> を知らせる（消すのは持ち主）。
     /// 召喚した置物（Combat の SummonedDecoy）は自分の体力を持つ。召喚した味方のモブ（Combat の SummonedAlly）は
     /// <see cref="LinkBody"/> で自分の体（EnemyHealth）に結び、体力もダメージもそちらに任せる。
