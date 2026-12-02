@@ -14,8 +14,9 @@ shopkeeper,武器を売る,,武器屋の店主,持っている武器を売れる
 storage_box,倉庫を開く,,倉庫,持ち物を預けておける。預けた物は転生しても失われない。
 vault,金庫を開く,,金庫,ゴールドを預けておける。預けたゴールドは転生しても失われない。
 # チュートリアルの道（地上の南）の区間ごとの案内。prompt・closed_prompt は使わない。description の {アクション名} は今の操作の割り当てになる
-tutorial_move,,,歩く・見回す,{Move} で歩く。\nマウス（右スティック）で見回す。\n道に沿って奥へ進もう。
+# 対応する入力を全部押すと消える（どの入力かはシーンの TutorialZone に書く）
+tutorial_move,,,歩く・見回す,{Move} で歩く。\nマウス（右スティック）で見回す。\n道に沿って進もう。
 tutorial_sprint,,,走る,{Sprint} を押しながら歩くと走れる。
-tutorial_jump,,,跳ぶ,{Jump} で跳ぶ。\n道をふさぐ丸太を跳び越えよう。
-tutorial_attack,,,戦う,{Attack} で攻撃する。\n{HotbarSlot1}〜{HotbarSlot4} かホイールで持つ武器を替えられる。\nかかしで試してみよう。
-tutorial_items,,,持ち物と地図,{Drop} で手に持つ物を落とし、{Interact} で拾う。\n{Inventory} で持ち物と仲間の並びを開く。\n{Map} で地図を広げる。\nこの先が村。
+tutorial_pickup,,,拾う,道に剣が落ちている。\n照準を合わせて {Interact} で拾おう。
+tutorial_attack,,,戦う,魔物が出た。\n{Attack} で攻撃しよう。
+tutorial_items,,,持ち物と地図,{Drop} で手に持つ物を落とし、{Interact} で拾い直せる。\n{Inventory} で持ち物と仲間の並びを開く。\n{Map} で地図を広げる。

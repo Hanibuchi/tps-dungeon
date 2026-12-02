@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TpsDungeon.Items;
 using TpsDungeon.Map.Runtime;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -8,9 +9,11 @@ using UnityEngine.SceneManagement;
 namespace TpsDungeon.Party.Editor
 {
     /// <summary>
-    /// 地上の南（村のスポーンの背後）に、チュートリアルの道（[Surface]/Tutorial）を足す。
-    /// 南端（<see cref="PlayerSpawnPoint.TutorialStart"/>）から北へ村まで、道に沿って区間（<see cref="TutorialZone"/>）を並べ、
-    /// 入ると操作の案内が出る（文言は InteractionTexts.csv の tutorial_* の行）。跳ぶ練習の丸太、攻撃の練習のかかしの場所（<see cref="TutorialDummySpot"/>）も置く。
+    /// 地上の南（村のスポーンの背後の森）に、チュートリアルの道（[Surface]/Tutorial）を足す。
+    /// 南西の端（<see cref="PlayerSpawnPoint.TutorialStart"/>）から村の道まで、森の中を曲がりくねって進む。
+    /// 道に沿って区間（<see cref="TutorialZone"/>）を並べ、入ると操作の案内が出る（文言は InteractionTexts.csv の tutorial_* の行）。
+    /// 途中で剣を拾い（<see cref="TutorialItemSpot"/>）、その先の広場で魔物と戦い（<see cref="TutorialEnemySpot"/>）、森を抜けると城（ダンジョン）が見える。
+    /// 開始地点からは城が見えないよう、城の方向に木を足す。
     /// 無い物だけを足す（置いた物を手で動かしていても戻さない）。道と広場にかかる森の木・藪・岩は脇へずらす。
     /// 足したら歩ける範囲を広げて NavMesh を焼き直す（<see cref="SurfaceScenery.BakeNavMesh"/>。見えない壁と地図も揃う）。
     /// </summary>
@@ -22,53 +25,69 @@ namespace TpsDungeon.Party.Editor
         private const string PathA = TerrainFolder + "rpgpp_lt_terrain_path_01a.prefab";
         private const string PathB = TerrainFolder + "rpgpp_lt_terrain_path_01b.prefab";
         private const string Sand = TerrainFolder + "rpgpp_lt_terrain_sand_01.prefab";
-        private const string Log = "Assets/ThirdParty/3D Model/RPGPP_LT/Prefabs/Props/Wood/rpgpp_lt_log_wood_02a.prefab";
+        private const string Pine = "Assets/ThirdParty/3D Model/RPGPP_LT/Prefabs/Nature/Vegetation/Trees/rpgpp_lt_tree_pine_01.prefab";
+        private const string Sword = "Assets/_Project/Items/Weapons/Weapon_OneHanded_2C_IronSword.asset";
+        private const string Pigeon = "Assets/_Project/Prefabs/Enemies/WildPigeon.prefab";
+        private const string Bee = "Assets/_Project/Prefabs/Enemies/NeedleBee.prefab";
 
-        // 道は x = 0 に沿って、村の道の南端（z ≈ −33.5）から南へ。部品 1 枚は長さ約 11 m。
-        // 村の道と同じく約 8.5 m おきに少し重ねて並べる（11 m おきだと見た目の端が欠けて隙間が空く）。
-        // z ≈ −80 より南は遠景の丘（[Scenery]/Land、当たり無し）の裾が地面を覆うので、道はその手前で終える。
-        private static readonly float[] RoadZ = { -36.5f, -45f, -53.5f, -62f, -70.5f };
-        private const float RoadHalfWidth = 3.2f;
-        private const float RoadSouth = -78f;
-        private const float RoadNorth = -31f;
+        /// <summary>
+        /// 道の中心を通る点（歩く順）。最後は村の道の南端（z ≈ −30）で、森を抜けると正面に城が見えるよう北へ向かって終える。
+        /// z ≈ −76 より南は遠景の丘（[Scenery]/Land、当たり無し）の裾が地面を覆うので、その手前に収める。
+        /// </summary>
+        private static readonly Vector2[] Route =
+        {
+            new Vector2(-24f, -73f), new Vector2(-16f, -70f), new Vector2(-10f, -63f), new Vector2(-13f, -55f),
+            new Vector2(-21f, -49f), new Vector2(-19f, -41f), new Vector2(-9f, -39f), new Vector2(0f, -45f),
+            new Vector2(10f, -48f), new Vector2(16f, -42f), new Vector2(9f, -40f), new Vector2(2f, -37f),
+            new Vector2(0f, -30f),
+        };
+
+        // 道の部品（長さ約 11 m・幅約 4.4 m）を曲線に沿って置く間隔。曲がり目で途切れないよう詰める。
+        private const float TileStep = 6.5f;
+        private const float RoadHalfWidth = 3f;
+
+        // 戦う広場（道の東）。
+        private static readonly Vector2 PlazaCenter = new Vector2(11f, -46f);
+        private const float PlazaRadius = 6.5f;
+
+        private static readonly Vector2 SwordAt = new Vector2(-20.5f, -45.5f);
+
+        private static readonly (string Name, string Prefab, Vector2 At)[] EnemyAt =
+        {
+            ("Enemy_Pigeon_0", Pigeon, new Vector2(12f, -44f)),
+            ("Enemy_Pigeon_1", Pigeon, new Vector2(13.5f, -48f)),
+            ("Enemy_Bee", Bee, new Vector2(15f, -45f)),
+        };
 
         // 道を置く前に当たりを付けておく地面の範囲（道と広場を含む）。
-        private static readonly Rect GroundArea = Rect.MinMaxRect(-8f, -80f, 14f, -31f);
-
-        private static readonly Vector3 Start = new Vector3(0f, 0f, -75f);
-
-        // 跳ぶ練習の丸太。地面に沈めて、跳べる高さ（1.2 m）より十分低くする。
-        private static readonly float[] LogZ = { -57f, -54f };
-        private const float LogSink = 0.3f;
-
-        // 攻撃の練習の広場（道の東）。
-        private static readonly Vector3 PlazaCenter = new Vector3(7f, 0f, -47f);
-        private static readonly Rect PlazaClear = Rect.MinMaxRect(2f, -53f, 11f, -41f);
-        private static readonly Vector3[] DummyAt = { new Vector3(6f, 0f, -44f), new Vector3(8f, 0f, -47f), new Vector3(6f, 0f, -50f) };
+        private static readonly Rect GroundArea = Rect.MinMaxRect(-32f, -80f, 24f, -29f);
 
         private readonly struct Zone
         {
             public readonly string Name;
             public readonly string TextId;
-            public readonly Vector3 Center;
+            public readonly Vector2 Center;
             public readonly Vector2 Size;
+            public readonly string[] Inputs;
 
-            public Zone(string name, string textId, Vector3 center, Vector2 size)
+            public Zone(string name, string textId, Vector2 center, Vector2 size, params string[] inputs)
             {
                 Name = name;
                 TextId = textId;
                 Center = center;
                 Size = size;
+                Inputs = inputs;
             }
         }
 
         private static readonly Zone[] Zones =
         {
-            new Zone("Zone_Move", "tutorial_move", new Vector3(0f, 0f, -72f), new Vector2(14f, 8f)),
-            new Zone("Zone_Sprint", "tutorial_sprint", new Vector3(0f, 0f, -63.5f), new Vector2(14f, 9f)),
-            new Zone("Zone_Jump", "tutorial_jump", new Vector3(0f, 0f, -55.5f), new Vector2(14f, 7f)),
-            new Zone("Zone_Attack", "tutorial_attack", new Vector3(3f, 0f, -47f), new Vector2(22f, 10f)),
-            new Zone("Zone_Items", "tutorial_items", new Vector3(0f, 0f, -37f), new Vector2(14f, 10f)),
+            new Zone("Zone_Move", "tutorial_move", new Vector2(-20f, -71.5f), new Vector2(14f, 10f),
+                "Move:up", "Move:down", "Move:left", "Move:right", "Look"),
+            new Zone("Zone_Sprint", "tutorial_sprint", new Vector2(-11.5f, -60f), new Vector2(12f, 14f), "Sprint"),
+            new Zone("Zone_Pickup", "tutorial_pickup", new Vector2(-20f, -46f), new Vector2(12f, 12f), "Interact"),
+            new Zone("Zone_Attack", "tutorial_attack", new Vector2(9f, -46f), new Vector2(18f, 14f), "Attack"),
+            new Zone("Zone_Items", "tutorial_items", new Vector2(4f, -35f), new Vector2(14f, 6f), "Drop", "Inventory", "Map"),
         };
 
         [MenuItem("Tools/TPS Dungeon/シーン/地上にチュートリアルの道を足す", false, 216)]
@@ -106,13 +125,15 @@ namespace TpsDungeon.Party.Editor
             if (ground > 0) log.Add($"地面のタイル {ground} 枚に当たりを付けた");
             Physics.SyncTransforms();
 
+            List<Vector3> curve = Curve();
             Transform holder = Child(surface.transform, HolderName, log);
-            AddStart(holder, log);
-            AddRoad(Child(holder, "Road", log), log);
-            AddObstacles(Child(holder, "Obstacles", log), log);
-            AddDummies(Child(holder, "Dummies", log), log);
+            AddStart(holder, curve, log);
+            AddRoad(Child(holder, "Road", log), curve, log);
+            AddScreen(Child(holder, "Screen", log), curve, log);
+            AddSword(holder, log);
+            AddEnemies(Child(holder, "Enemies", log), log);
             AddZones(Child(holder, "Zones", log), log);
-            int moved = ClearForest(scene);
+            int moved = ClearForest(scene, curve);
             if (moved > 0) log.Add($"道と広場にかかる森の物 {moved} 個を脇へずらした");
 
             if (log.Count == 0)
@@ -135,6 +156,66 @@ namespace TpsDungeon.Party.Editor
             Debug.Log("地上のチュートリアルの道: " + string.Join(" / ", log));
         }
 
+        // ---- 道の形 ----------------------------------------------------------
+
+        /// <summary><see cref="Route"/> を通る滑らかな曲線（Catmull-Rom）を 0.5 m 刻みの点にする（y は 0）。</summary>
+        private static List<Vector3> Curve()
+        {
+            var points = new List<Vector3>();
+            for (int i = 0; i < Route.Length - 1; i++)
+            {
+                Vector2 p0 = Route[Mathf.Max(i - 1, 0)];
+                Vector2 p1 = Route[i];
+                Vector2 p2 = Route[i + 1];
+                Vector2 p3 = Route[Mathf.Min(i + 2, Route.Length - 1)];
+                int steps = Mathf.Max(2, Mathf.CeilToInt(Vector2.Distance(p1, p2) / 0.5f));
+                for (int s = 0; s < steps; s++)
+                {
+                    float t = s / (float)steps;
+                    Vector2 p = 0.5f * (2f * p1 + (-p0 + p2) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t * t
+                        + (-p0 + 3f * p1 - 3f * p2 + p3) * t * t * t);
+                    points.Add(new Vector3(p.x, 0f, p.y));
+                }
+            }
+            Vector2 last = Route[Route.Length - 1];
+            points.Add(new Vector3(last.x, 0f, last.y));
+            return points;
+        }
+
+        /// <summary>曲線の index 番目の点での進む向き（水平・正規化）。</summary>
+        private static Vector3 Tangent(List<Vector3> curve, int index)
+        {
+            Vector3 a = curve[Mathf.Max(index - 1, 0)];
+            Vector3 b = curve[Mathf.Min(index + 1, curve.Count - 1)];
+            Vector3 d = b - a;
+            d.y = 0f;
+            return d.sqrMagnitude > 1e-6f ? d.normalized : Vector3.forward;
+        }
+
+        /// <summary>水平の点 p から曲線までの距離と、いちばん近い点。</summary>
+        private static float DistanceToCurve(List<Vector3> curve, Vector2 p, out Vector2 nearest)
+        {
+            float best = float.PositiveInfinity;
+            nearest = p;
+            for (int i = 0; i < curve.Count - 1; i++)
+            {
+                var a = new Vector2(curve[i].x, curve[i].z);
+                var b = new Vector2(curve[i + 1].x, curve[i + 1].z);
+                Vector2 ab = b - a;
+                float t = ab.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+                Vector2 q = a + ab * t;
+                float d = Vector2.Distance(p, q);
+                if (d < best)
+                {
+                    best = d;
+                    nearest = q;
+                }
+            }
+            return best;
+        }
+
+        // ---- 置く物 ----------------------------------------------------------
+
         private static Transform Child(Transform parent, string name, List<string> log)
         {
             Transform existing = parent.Find(name);
@@ -147,7 +228,10 @@ namespace TpsDungeon.Party.Editor
             return child;
         }
 
-        private static void AddStart(Transform holder, List<string> log)
+        /// <summary>開始地点は道の端から少し入った所（曲線の 4 番目の点、約 2 m）。</summary>
+        private static int StartIndex(List<Vector3> curve) => Mathf.Min(4, curve.Count - 1);
+
+        private static void AddStart(Transform holder, List<Vector3> curve, List<string> log)
         {
             foreach (PlayerSpawnPoint p in holder.GetComponentsInChildren<PlayerSpawnPoint>(true))
             {
@@ -156,69 +240,132 @@ namespace TpsDungeon.Party.Editor
 
             var go = new GameObject("TutorialStart");
             go.transform.SetParent(holder, false);
-            go.transform.SetPositionAndRotation(OnGround(Start, holder) + Vector3.up * 0.05f, Quaternion.identity);
+            // 道の進む向きを向いて立つ。
+            int index = StartIndex(curve);
+            go.transform.SetPositionAndRotation(OnGround(curve[index], holder) + Vector3.up * 0.05f,
+                Quaternion.LookRotation(Tangent(curve, index), Vector3.up));
             go.AddComponent<PlayerSpawnPoint>().PointId = PlayerSpawnPoint.TutorialStart;
             Undo.RegisterCreatedObjectUndo(go, "チュートリアルの道");
-            log.Add("南端に開始地点を置いた");
+            log.Add("道の端に開始地点を置いた");
         }
 
-        private static void AddRoad(Transform road, List<string> log)
+        private static void AddRoad(Transform road, List<Vector3> curve, List<string> log)
         {
             int added = 0;
-            for (int i = 0; i < RoadZ.Length; i++)
+            float travelled = 0f;
+            float next = 2.5f;
+            int tile = 0;
+            for (int i = 1; i < curve.Count; i++)
             {
-                string name = $"Path_{i}";
+                travelled += Vector3.Distance(curve[i - 1], curve[i]);
+                if (travelled < next) continue;
+                next += TileStep;
+
+                string name = $"Path_{tile}";
+                int count = tile++;
                 if (road.Find(name) != null) continue;
 
-                // 村の道と同じく、部品を縦（z）に寝かせて少しずつ向きを揺らす。
-                float yaw = 90f + (i % 2 == 0 ? -1.5f : 1.8f);
-                GameObject tile = Place(i % 2 == 0 ? PathA : PathB, road, name, new Vector3(0f, 0f, RoadZ[i]), yaw, 0.2f);
-                if (tile != null) added++;
+                // 部品は長い辺がローカルの x。進む向きに長い辺を合わせる。
+                Vector3 t = Tangent(curve, i);
+                float yaw = Mathf.Atan2(-t.z, t.x) * Mathf.Rad2Deg;
+                if (Place(count % 2 == 0 ? PathA : PathB, road, name, curve[i], yaw, 0.2f) != null) added++;
             }
 
             if (road.Find("Plaza") == null)
             {
-                GameObject sand = Place(Sand, road, "Plaza", PlazaCenter, 20f, 0.05f);
+                GameObject sand = Place(Sand, road, "Plaza", new Vector3(PlazaCenter.x, 0f, PlazaCenter.y), 20f, 0.05f);
                 if (sand != null)
                 {
-                    sand.transform.localScale = new Vector3(0.75f, 1f, 0.75f);
+                    sand.transform.localScale = new Vector3(0.85f, 1f, 0.85f);
                     added++;
                 }
             }
             if (added > 0) log.Add($"道の部品 {added} 枚を置いた");
         }
 
-        private static void AddObstacles(Transform obstacles, List<string> log)
+        /// <summary>開始地点から城（ダンジョン）が見えないよう、城の方向に松を並べる。幹には当たりを付ける。</summary>
+        private static void AddScreen(Transform screen, List<Vector3> curve, List<string> log)
         {
+            Vector3 start = curve[StartIndex(curve)];
+            Vector3 toCastle = new Vector3(0f, 0f, 30f) - start;
+            toCastle.y = 0f;
+            toCastle.Normalize();
+            Vector3 side = Vector3.Cross(Vector3.up, toCastle);
+
             int added = 0;
-            for (int i = 0; i < LogZ.Length; i++)
+            int n = 0;
+            float[] distances = { 5f, 8f, 11.5f };
+            float[] offsets = { -4f, -1.3f, 1.3f, 4f };
+            foreach (float d in distances)
             {
-                string name = $"Log_{i}";
-                if (obstacles.Find(name) != null) continue;
-                // 道を横切る向き（丸太の長い辺は x）。1 本目は少し西、2 本目は少し東に寄せる。
-                var at = new Vector3(i % 2 == 0 ? -0.4f : 0.4f, 0f, LogZ[i]);
-                if (Place(Log, obstacles, name, at, i % 2 == 0 ? 3f : -4f, -LogSink) != null) added++;
+                foreach (float o in offsets)
+                {
+                    string name = $"Pine_{n++}";
+                    if (screen.Find(name) != null) continue;
+
+                    // 段ごとに横へずらして隙間を埋める。道の上には置かない。
+                    float shift = d > 6f && d < 10f ? 1.3f : 0f;
+                    Vector3 at = start + toCastle * d + side * (o + shift);
+                    if (DistanceToCurve(curve, new Vector2(at.x, at.z), out _) < RoadHalfWidth + 0.5f) continue;
+
+                    float yaw = Mathf.Repeat(at.x * 37f + at.z * 11f, 360f);
+                    GameObject pine = Place(Pine, screen, name, at, yaw, 0f);
+                    if (pine == null) continue;
+                    float scale = 1.05f + Mathf.Repeat(at.x * 0.37f + at.z * 0.53f, 0.35f);
+                    pine.transform.localScale = Vector3.one * scale;
+                    var trunk = pine.AddComponent<CapsuleCollider>();
+                    trunk.center = new Vector3(0f, 2f, 0f);
+                    trunk.height = 4f;
+                    trunk.radius = 0.35f;
+                    added++;
+                }
             }
-            if (added > 0) log.Add($"丸太 {added} 本を置いた");
+            if (added > 0) log.Add($"開始地点から城を隠す松 {added} 本を置いた");
         }
 
-        private static void AddDummies(Transform dummies, List<string> log)
+        private static void AddSword(Transform holder, List<string> log)
+        {
+            if (holder.GetComponentInChildren<TutorialItemSpot>(true) != null) return;
+
+            var sword = AssetDatabase.LoadAssetAtPath<ItemDefinition>(Sword);
+            if (sword == null)
+            {
+                Debug.LogError($"{Sword} が無いので、拾う剣の場所を置けない");
+                return;
+            }
+
+            var go = new GameObject("Sword");
+            go.transform.SetParent(holder, false);
+            go.transform.position = OnGround(new Vector3(SwordAt.x, 0f, SwordAt.y), holder);
+            go.AddComponent<TutorialItemSpot>().Item = sword;
+            Undo.RegisterCreatedObjectUndo(go, "チュートリアルの道");
+            log.Add("拾う剣の場所を置いた");
+        }
+
+        private static void AddEnemies(Transform enemies, List<string> log)
         {
             int added = 0;
-            for (int i = 0; i < DummyAt.Length; i++)
+            foreach (var (name, prefabPath, at) in EnemyAt)
             {
-                string name = $"Dummy_{i}";
-                if (dummies.Find(name) != null) continue;
+                if (enemies.Find(name) != null) continue;
+
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+                if (prefab == null)
+                {
+                    Debug.LogError($"{prefabPath} が無いので {name} を置けない");
+                    continue;
+                }
 
                 var go = new GameObject(name);
-                go.transform.SetParent(dummies, false);
+                go.transform.SetParent(enemies, false);
                 // 道（西）の方を向く。
-                go.transform.SetPositionAndRotation(OnGround(DummyAt[i], dummies), Quaternion.Euler(0f, 270f, 0f));
-                go.AddComponent<TutorialDummySpot>();
+                go.transform.SetPositionAndRotation(OnGround(new Vector3(at.x, 0f, at.y), enemies) + Vector3.up * 0.1f,
+                    Quaternion.Euler(0f, 270f, 0f));
+                go.AddComponent<TutorialEnemySpot>().Enemy = prefab;
                 Undo.RegisterCreatedObjectUndo(go, "チュートリアルの道");
                 added++;
             }
-            if (added > 0) log.Add($"かかしの場所 {added} つを置いた");
+            if (added > 0) log.Add($"魔物の場所 {added} つを置いた");
         }
 
         private static void AddZones(Transform zones, List<string> log)
@@ -230,10 +377,11 @@ namespace TpsDungeon.Party.Editor
 
                 var go = new GameObject(z.Name);
                 go.transform.SetParent(zones, false);
-                go.transform.position = OnGround(z.Center, zones);
+                go.transform.position = OnGround(new Vector3(z.Center.x, 0f, z.Center.y), zones);
                 var zone = go.AddComponent<TutorialZone>();
                 zone.TextId = z.TextId;
                 zone.Size = z.Size;
+                zone.RequiredInputs = z.Inputs;
                 Undo.RegisterCreatedObjectUndo(go, "チュートリアルの道");
                 added++;
             }
@@ -257,7 +405,7 @@ namespace TpsDungeon.Party.Editor
             return go;
         }
 
-        /// <summary>at の真下の地面（チュートリアルの物は除く）の高さにする。当たらなければそのまま。</summary>
+        /// <summary>at の真下の地面のタイル（チュートリアルの物・森の木や岩は除く）の高さにする。当たらなければそのまま。</summary>
         private static Vector3 OnGround(Vector3 at, Transform inside)
         {
             Transform holder = inside;
@@ -268,17 +416,26 @@ namespace TpsDungeon.Party.Editor
             foreach (RaycastHit hit in hits)
             {
                 if (holder != null && hit.collider.transform.IsChildOf(holder)) continue;
+                if (!hit.collider.name.Contains("terrain_grass")) continue;
                 if (hit.point.y > best) best = hit.point.y;
             }
             if (!float.IsNegativeInfinity(best)) at.y = best;
             return at;
         }
 
+        // ---- 森をよける ------------------------------------------------------
+
+        private static bool InClearing(List<Vector3> curve, Vector2 p)
+        {
+            if (Vector2.Distance(p, PlazaCenter) < PlazaRadius) return true;
+            return DistanceToCurve(curve, p, out _) < RoadHalfWidth;
+        }
+
         /// <summary>
-        /// 森（[Scenery]/Forest）の物のうち、道の帯と攻撃の広場にかかる物を、帯・広場のすぐ外へずらす（消さない）。ずらした数を返す。
-        /// もう外にある物は動かさないので、何度回しても同じ。
+        /// 森（[Scenery]/Forest）の物のうち、道の帯と戦う広場にかかる物を、すぐ外へずらす（消さない）。ずらした数を返す。
+        /// ずらした先がまた道にかかるなら、さらに遠くへ。もう外にある物は動かさないので、何度回しても同じ。
         /// </summary>
-        private static int ClearForest(Scene scene)
+        private static int ClearForest(Scene scene, List<Vector3> curve)
         {
             Transform forest = null;
             foreach (GameObject root in scene.GetRootGameObjects())
@@ -292,19 +449,28 @@ namespace TpsDungeon.Party.Editor
             {
                 Vector3 p = item.position;
                 var flat = new Vector2(p.x, p.z);
-                bool onRoad = Mathf.Abs(p.x) < RoadHalfWidth && p.z > RoadSouth && p.z < RoadNorth;
-                bool onPlaza = PlazaClear.Contains(flat);
-                if (!onRoad && !onPlaza) continue;
+                if (!InClearing(curve, flat)) continue;
 
-                // 置き場所ごとに決まった揺らぎ（何度回しても同じ所へ）。
+                // 道（または広場の真ん中）から離れる向きへ押し出す。置き場所ごとに決まった揺らぎ（何度回しても同じ所へ）。
+                bool inPlaza = Vector2.Distance(flat, PlazaCenter) < PlazaRadius;
+                Vector2 from;
+                if (inPlaza) from = PlazaCenter;
+                else DistanceToCurve(curve, flat, out from);
+                Vector2 away = flat - from;
+                if (away.sqrMagnitude < 1e-4f) away = new Vector2(1f, 0f);
+                away.Normalize();
                 float jitter = Mathf.Repeat(Mathf.Abs(p.z * 7.31f + p.x * 3.17f), 1.5f);
-                bool plazaSide = p.x >= 0f && p.z > PlazaClear.yMin && p.z < PlazaClear.yMax;
-                float x = plazaSide ? PlazaClear.xMax + 0.8f + jitter
-                    : p.x >= 0f ? RoadHalfWidth + 0.8f + jitter
-                    : -(RoadHalfWidth + 0.8f + jitter);
+                float edge = inPlaza ? PlazaRadius : RoadHalfWidth;
+
+                Vector2 to = flat;
+                for (float push = 0.8f + jitter; push < 20f; push += 1.5f)
+                {
+                    to = from + away * (edge + push);
+                    if (!InClearing(curve, to)) break;
+                }
 
                 Undo.RecordObject(item, "チュートリアルの道");
-                item.position = new Vector3(x, p.y, p.z);
+                item.position = new Vector3(to.x, p.y, to.y);
                 moved++;
             }
             return moved;

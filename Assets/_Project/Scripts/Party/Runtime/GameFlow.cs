@@ -156,6 +156,8 @@ namespace TpsDungeon.Party
         {
             yield return null;
             while (BootGate.Held) yield return null;
+            // チュートリアルの武器と敵を出すのは、新しく始めて道の南端に立った回だけ（下の PlaceAtTutorialStart）。
+            TutorialRun.End();
 
             if (bootedOnSurface && RunSaveStore.TryLoad(out bootSave))
             {
@@ -213,6 +215,7 @@ namespace TpsDungeon.Party
             PlayerSpawnPoint start = PlayerSpawnPoint.In(SceneManager.GetSceneByName(SceneTravel.SurfaceScene), PlayerSpawnPoint.TutorialStart);
             if (start == null || start.PointId != PlayerSpawnPoint.TutorialStart) return;
 
+            TutorialRun.Begin();
             party.PlaceLeaderAt(start.transform);
             foreach (CinemachineCamera camera in GetComponentsInChildren<CinemachineCamera>(true)) camera.PreviousStateIsValid = false;
             party.Regroup();

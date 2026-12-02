@@ -67,12 +67,13 @@ namespace TpsDungeon.Party
         /// アクションの割り当ての表示。<see cref="PlayerInteractor.BindingDisplay"/> と同じく空き枠は飛ばすが、
         /// 移動の WASD のような composite はまとめて 1 つ（"W/A/S/D"）として出す。
         /// </summary>
-        private static string Display(InputAction action, string scheme)
+        /// <param name="schemeOnly">scheme に割り当てが無ければ空を返す（ほかの操作方法の割り当てで代えない）。</param>
+        public static string Display(InputAction action, string scheme, bool schemeOnly = false)
         {
             if (!string.IsNullOrEmpty(scheme))
             {
                 string inScheme = Join(action, scheme);
-                if (!string.IsNullOrEmpty(inScheme)) return inScheme;
+                if (!string.IsNullOrEmpty(inScheme) || schemeOnly) return inScheme;
             }
             return Join(action, null);
         }
