@@ -149,7 +149,6 @@ namespace TpsDungeon.Items.Tests
             {
                 typeof(WeaponTypeDefinition).GetField("rangedKind", Private).SetValue(healType, RangedAttackKind.HealField);
                 typeof(WeaponTypeDefinition).GetField("rangedKind", Private).SetValue(summonType, RangedAttackKind.Summon);
-                typeof(WeaponTypeDefinition).GetField("summonHealthPerStrength", Private).SetValue(summonType, 10f);
                 typeof(WeaponDefinition).GetField("strength", Private).SetValue(heal, 30f);
                 typeof(WeaponDefinition).GetField("weaponType", Private).SetValue(heal, healType);
                 typeof(WeaponDefinition).GetField("strength", Private).SetValue(summon, 22f);
@@ -161,7 +160,7 @@ namespace TpsDungeon.Items.Tests
                 StringAssert.Contains("治癒の場を張る", healText);
 
                 string summonText = new ItemInstance(summon).DetailText();
-                Assert.AreEqual("おとりの体力 220", summonText.Split('\n')[1]);
+                Assert.AreEqual("おとりの体力 使った人の最大 HP", summonText.Split('\n')[1]);
                 StringAssert.DoesNotContain("攻撃力", summonText);
                 StringAssert.Contains("呼び直すと前の分は消える", summonText);
 

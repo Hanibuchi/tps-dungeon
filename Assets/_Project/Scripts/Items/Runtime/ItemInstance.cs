@@ -181,7 +181,7 @@ namespace TpsDungeon.Items
             if (type != null && type.IsShield) text.Append($"\n防御力 {weapon.Strength:0.#}");
             else if (type != null && type.IsHealField) text.Append($"\n回復量 {weapon.Strength:0.#}/秒");
             else if (type != null && type.IsSummon && weapon.SummonsAlly) text.Append($"\nDPS {weapon.Strength:0.#}\n呼ぶ数 {weapon.SummonCount} 体");
-            else if (type != null && type.IsSummon) text.Append($"\nおとりの体力 {SummonHealth(weapon)}");
+            else if (type != null && type.IsSummon) text.Append("\nおとりの体力 使った人の最大 HP");
             else if (type != null && type.IsBuff) text.Append("\n").Append(BlessingText(weapon));
             else if (type != null && type.IsHeal) text.Append($"\n回復量 {weapon.Strength:0.#}/秒");
             else if (type == null || !type.IsCharm) text.Append($"\n攻撃力 {HitDamage(weapon)}");
@@ -244,13 +244,6 @@ namespace TpsDungeon.Items
                 RangedAttackKind.Flame => stats.FlameTickDamage.ToString(),
                 _ => stats.ShotDamage.ToString(),
             };
-        }
-
-        /// <summary>召喚した置物 1 体の体力（強さ × 武器種の係数、四捨五入、最低 1）。</summary>
-        public static int SummonHealth(WeaponDefinition weapon)
-        {
-            if (weapon == null || weapon.WeaponType == null) return 1;
-            return Math.Max(1, (int)Math.Round(weapon.Strength * weapon.WeaponType.SummonHealthPerStrength, MidpointRounding.AwayFromZero));
         }
 
         /// <summary>
