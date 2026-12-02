@@ -18,11 +18,15 @@ MonoBehaviour:
   icon: {fileID: 2800000, guid: b6ca00f9dc1b74e35b38b5090fe52deb, type: 3}
   worldPrefab: {fileID: 7470770835126892531, guid: d57ff8f1bcd104d45b3cf72d6dee377a, type: 3}
   rank: 0
-  strength: 6
+  strength: 10.5
   weaponType: {fileID: 11400000, guid: 06c4f5a3557ad4ad1b1002dbd2e26a59, type: 2}
+  basePrice: 0
   heldModel: {fileID: 6814599288918528100, guid: 63ee495df56dc46058d595d3b6319aaf, type: 3}
   thrownSpinRate: 0
   thrownBounces: 0
   summonModel: {fileID: 0}
+  summonEnemy: {fileID: 0}
+  summonCount: 1
+  summonHpScale: 1
   blessingKind: 0
   fixedEnchantments: []
