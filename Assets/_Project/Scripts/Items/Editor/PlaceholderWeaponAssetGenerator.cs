@@ -657,7 +657,7 @@ namespace TpsDungeon.Items.Editor
             goddessTear.Glow = new Color(0.4f, 3.2f, 0.6f, 1f);
             yield return goddessTear;
 
-            // 30 召喚。木偶は置物（強さはおとりの体力の元 × 武器種の係数）。ほかは敵のプレハブを味方として呼ぶ（Summons.csv。強さは DPS で、同じランクの標準の武器と同じ）。持つ見た目は仮。
+            // 30 召喚。木偶は置物（おとりの体力は使った人の最大 HP で、強さは使わない）。ほかは敵のプレハブを味方として呼ぶ（Summons.csv。強さは DPS で、同じランクの標準の武器と同じ）。持つ見た目は仮。
             // ユニークの固定エンチャント（連射 ×2・持続時間 ×1）は仮（正は UniqueEnchantments.csv）。英霊はいつも 1 体なので数は付けない。
             GameObject woodenDoll = summonModels.WoodenDoll;
             // 見た目はどれも Books Essentials の閉じた本。ランクが上がるほど角金具や宝石の付いた装丁にする（木偶は飾りの無い茶、石像は青、古代兵は緑、英霊は赤）。
@@ -1443,7 +1443,7 @@ namespace TpsDungeon.Items.Editor
         /// <summary>
         /// 召喚（Summon）。腕を振り切る瞬間（押して 0.22 秒）に、狙った地面へ呼び出す。武器に呼ぶ敵があれば味方のモブ（SummonedAlly。自分で敵を攻撃する。
         /// 強さ ＋ 基礎攻撃力 を DPS として、呼ぶ数で割って 1 体ずつの攻撃に割り振る）、無ければ置物（SummonedDecoy。攻撃せず、敵を引きつける的（DecoyTarget）
-        /// として立つ。おとりの体力 ＝ 強さ × 10）。どちらも 30 秒居る（正は WeaponTypes.csv の duration）。
+        /// として立つ。おとりの体力 ＝ 使った人の最大 HP）。どちらも 30 秒居る（正は WeaponTypes.csv の duration）。
         /// 武器の数と数のエンチャントの分だけ、狙った所から 1.2〜2.5 m のランダムな所に増え（互いに 1 m 以上離す）、持続時間で長く居る。
         /// 呼び直すと前の分は消える。撃つ間隔（呼び直しの待ち）8 秒。値は仮。手に持つ本は右手。
         /// 出るときの魔法陣（Magic circle）は自分では消えない素材なので、SummonedDecoy が少し見せてから薄くして消す。消えるときの煙は小さめ。
@@ -1465,7 +1465,6 @@ namespace TpsDungeon.Items.Editor
             serialized.FindProperty("summonScatterMin").floatValue = 1.2f;
             serialized.FindProperty("summonScatterMax").floatValue = 2.5f;
             serialized.FindProperty("summonMinGap").floatValue = 1f;
-            serialized.FindProperty("summonHealthPerStrength").floatValue = 10f;
             serialized.FindProperty("summonEffect").objectReferenceValue = LoadEffect(SummonCircleEffectPath);
             serialized.FindProperty("summonEffectScale").floatValue = 0.6f;
             serialized.FindProperty("dismissEffect").objectReferenceValue = LoadEffect(SmokePuffEffectPath);
@@ -1512,7 +1511,7 @@ namespace TpsDungeon.Items.Editor
 
         /// <summary>
         /// 治癒（16、片手杖）。ダメージ軽減と同じく、腕を振り切る瞬間に 20 m 以内の仲間（自分も含む）から体力の割合の低い順
-        /// （同じなら体力の少ない順）に 3 ＋ 数 人を選んで、強さ ×（1 ＋ 回復量増加）だけすぐ回復する。誰も減っていなくても選んで見た目と音は出す。
+        /// （同じなら体力の少ない順）に 3 ＋ 数 人を選んで、強さ × 撃つ間隔 ×（1 ＋ 回復量増加）だけすぐ回復する（強さは毎秒の回復量）。誰も減っていなくても選んで見た目と音は出す。
         /// 多重で 0.5 秒ずつ遅れて選び直してもう一度回復する。撃つ間隔 3 秒。値は仮。片手杖なので盾が効く。
         /// </summary>
         private static WeaponTypeDefinition WriteHealType(Dictionary<EnchantmentKind, EnchantmentDefinition> enchantments,
@@ -1546,7 +1545,7 @@ namespace TpsDungeon.Items.Editor
         }
 
         /// <summary>
-        /// 治癒持続・召喚に共通の値。遠距離の欄を使うが敵には当てないので、矢・命中・弓の音は外し、基礎攻撃力も足さない。
+        /// 治癒持続・召喚に共通の値。遠距離の欄を使うが敵には当てないので、矢・命中・弓の音は外し、基礎攻撃力も足さない（召喚は各自で 1 にする）。
         /// 右手で持ち、投擲と同じく腕を振り切る瞬間に放つ。照準へは体の前を向ける。
         /// </summary>
         private static void WriteSupportCommon(SerializedObject serialized, RangedAttackKind kind, float fireInterval, Material ring)

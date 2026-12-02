@@ -18,7 +18,7 @@ MonoBehaviour:
   icon: {fileID: 2800000, guid: bed41f672ec7442a8ac2c92b01e48d6d, type: 3}
   worldPrefab: {fileID: 6025559188384411503, guid: 1b03f0168ff844410af5fee6e59ee0fb, type: 3}
   rank: 5
-  strength: 106.3
+  strength: 95
   weaponType: {fileID: 11400000, guid: f875a23b229334ff5a809435dc0ad63c, type: 2}
   basePrice: 0
   heldModel: {fileID: 5962559748681474817, guid: 04ee157dafa3f4f8fa716c024f5468cb, type: 3}

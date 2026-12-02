@@ -369,7 +369,7 @@ namespace TpsDungeon.Combat.Editor
                 if (weapon.SummonsAlly)
                     text.AppendLine($"攻撃: DPS {stats.SummonDps:0.#}（1 体 {stats.SummonDpsPerUnit:0.#}。数で増えた分も 1 体ずつ同じ）、体力は敵のプレハブの値 × {weapon.SummonHpScale:0.##}");
                 else
-                    text.AppendLine($"おとりの体力: 1 体 {ItemInstance.SummonHealth(weapon)}（強さ × {type.SummonHealthPerStrength:0.#}）");
+                    text.AppendLine("おとりの体力: 1 体 ＝ 使った人の最大 HP（強さは使わない）");
                 text.AppendLine($"呼び直しの待ち: {stats.FireInterval:0.00} 秒（呼び直すと前の分は消える）");
             }
             else if (type.TargetsAllies)

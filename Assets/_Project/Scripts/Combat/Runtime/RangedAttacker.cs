@@ -667,6 +667,14 @@ namespace TpsDungeon.Combat
 
         // ---- 召喚 ----
 
+        /// <summary>おとりの体力。武器の強さに関わらず、呼んだ人の最大 HP（補正込み）と同じにする。</summary>
+        private int DecoyHealth()
+        {
+            if (progression != null) return Mathf.Max(1, progression.MaxHp);
+            PlayerHealth health = GetComponent<PlayerHealth>();
+            return health != null ? Mathf.Max(1, health.MaxHp) : 1;
+        }
+
         /// <summary>
         /// 今の武器で前に呼んだ物を消してから（別の武器で呼んだ分は残す）、1 体目を target に、残り（武器の数と、数のエンチャントで増えた分）を
         /// target の周り（決めた距離の範囲のランダムな所）に呼び出す。置物どうしや持ち主に近すぎる所と、狙った所との間に壁がある所は引き直す。
@@ -685,7 +693,7 @@ namespace TpsDungeon.Combat
             {
                 Model = heldWeapon != null ? heldWeapon.SummonModel : null,
                 Duration = shot.SummonDuration,
-                Health = ItemInstance.SummonHealth(heldWeapon),
+                Health = DecoyHealth(),
                 SpawnEffect = type.SummonEffect,
                 SpawnEffectScale = type.SummonEffectScale,
                 DismissEffect = type.DismissEffect,

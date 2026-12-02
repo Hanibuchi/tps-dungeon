@@ -289,9 +289,6 @@ namespace TpsDungeon.Items
         [SerializeField, Min(0f), Tooltip("置物どうしと持ち主から、この距離（m）より近くに置かない（ランダムに引き直す）。")]
         private float summonMinGap = 1f;
 
-        [SerializeField, Min(0f), Tooltip("おとりの体力 ＝ 武器の強さ × この値。敵の攻撃はまだ無いので、値を持たせるところまで。")]
-        private float summonHealthPerStrength = 10f;
-
         [SerializeField, Tooltip("置物が出るときに足元へ出す見た目（任意）。")]
         private GameObject summonEffect;
 
@@ -573,7 +570,6 @@ namespace TpsDungeon.Items
         public float SummonScatterMin => summonScatterMin;
         public float SummonScatterMax => summonScatterMax;
         public float SummonMinGap => summonMinGap;
-        public float SummonHealthPerStrength => summonHealthPerStrength;
         public GameObject SummonEffect => summonEffect;
         public float SummonEffectScale => summonEffectScale;
         public GameObject DismissEffect => dismissEffect;

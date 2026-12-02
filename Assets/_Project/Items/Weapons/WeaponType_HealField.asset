@@ -207,6 +207,9 @@ MonoBehaviour:
   critMultiplierEffect: {fileID: 0}
   ailmentResistanceEffect: {fileID: 0}
   blessingEffectScale: 1
+  damageReductionEffectScale: 1
+  critMultiplierEffectScale: 0.8
+  ailmentResistanceEffectScale: 0.6
   supportHitEffect: {fileID: 0}
   supportHitEffectScale: 1
   drawSound: {fileID: 0}

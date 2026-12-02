@@ -16,7 +16,7 @@ namespace TpsDungeon.Items
     {
         [SerializeField] private WeaponRank rank = WeaponRank.E;
 
-        [SerializeField, Min(0f), Tooltip("強さ。近接・遠距離の武器種なら DPS、治癒持続なら毎秒の回復量、召喚は呼ぶのがモブなら DPS（呼ぶ数で割り振る）・置物ならおとりの体力の元、盾なら防御力。")]
+        [SerializeField, Min(0f), Tooltip("強さ。近接・遠距離の武器種なら DPS、治癒持続なら毎秒の回復量、召喚は呼ぶのがモブなら DPS（呼ぶ数で割り振る。基礎攻撃力も足す）・置物なら使わない（おとりの体力は使った人の最大 HP）、盾なら防御力。")]
         private float strength;
 
         [SerializeField] private WeaponTypeDefinition weaponType;

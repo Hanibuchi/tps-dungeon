@@ -63,7 +63,7 @@ namespace TpsDungeon.Items
         public float BlessingPerStrength;
         public float BlessingCap;
 
-        /// <summary>仲間をすぐ回復する武器種（治癒）か。強さを 1 人への回復量と読む。</summary>
+        /// <summary>仲間をすぐ回復する武器種（治癒）か。強さを毎秒の回復量と読み、撃つ間隔を掛けて 1 人への回復量にする。</summary>
         public bool InstantHeal;
 
         public EnchantmentTotals Enchantments;
@@ -97,12 +97,12 @@ namespace TpsDungeon.Items
     /// 速射は刻みの間隔と待ちの両方を縮め、持続時間は吐ける時間を延ばして刻みを増やす。
     ///
     /// 治癒の場（治癒持続）は「強さ」を毎秒の回復量と読み、雨と同じく、場にずっと居た 1 人が回復する合計が
-    /// 強さ × 撃つ間隔 × (1 ＋ 回復量増加) になるよう、補正前の刻みの数で割って毎刻み回復する。持続時間は刻みを増やす。クリティカルは無い。
+    /// (強さ ＋ 基礎攻撃力 × 係数) × 撃つ間隔 × (1 ＋ 回復量増加) になるよう、補正前の刻みの数で割って毎刻み回復する。持続時間は刻みを増やす。クリティカルは無い。
     ///
     /// 召喚は攻撃しないので、ダメージの値は使わない。置物が居る時間（持続時間で延びる）と、数・速射だけを使う。
     ///
     /// ダメージ軽減は「強さ」を加護の強さと読み、武器ごとの種類（被ダメージ軽減・クリティカル倍率・状態異常耐性）の係数を武器種から引いて掛ける。
-    /// 持続時間は加護の続く時間を延ばす。治癒は「強さ」を 1 人への回復量と読み、回復量増加を掛ける。
+    /// 持続時間は加護の続く時間を延ばす。治癒は「強さ」（＋ 基礎攻撃力 × 係数）を毎秒の回復量と読み、撃つ間隔と回復量増加を掛けて 1 人への回復量にする。
     /// どちらも 武器種の人数 ＋ 数 人に掛け、多重で選び直してもう一度掛ける。クリティカルは無い。
     /// </summary>
     public sealed class RangedWeaponStats
@@ -229,7 +229,7 @@ namespace TpsDungeon.Items
         /// </summary>
         public float BlessingAmount { get; private set; }
 
-        /// <summary>治癒の 1 人への回復量（回復量増加の補正後）。四捨五入、最低 1。すぐ回復しない武器種では 0。</summary>
+        /// <summary>治癒の 1 人への回復量（(強さ ＋ 基礎攻撃力 × 係数) × 補正前の撃つ間隔 × (1 ＋ 回復量増加)）。四捨五入、最低 1。すぐ回復しない武器種では 0。</summary>
         public int HealAmount { get; private set; }
 
         /// <summary>ダメージ軽減・治癒で 1 回に掛ける人数（武器種の人数 ＋ 数、最低 1）。</summary>
@@ -337,7 +337,7 @@ namespace TpsDungeon.Items
                 flameTicks = TickCount(flameDuration, flameInterval);
             }
 
-            // 治癒の場は 強さ × 撃つ間隔 × (1 ＋ 回復量増加) を補正前の刻みで割る。
+            // 治癒の場は (強さ ＋ 基礎攻撃力 × 係数) × 撃つ間隔 × (1 ＋ 回復量増加) を補正前の刻みで割る。
             double healTick = 0;
             int baseHealTicks = TickCount(inputs.HealDuration, inputs.HealTickInterval);
             if (baseHealTicks > 0)
@@ -349,11 +349,14 @@ namespace TpsDungeon.Items
             // 加護は武器の強さだけで決まる（基礎攻撃力は足さない）。
             float blessingDuration = Math.Max(0f, inputs.BlessingDuration) * durationScale;
             float blessingStrength = blessingDuration > 0f ? Math.Max(0f, inputs.Strength) : 0f;
+
+            // 治癒は 強さ（毎秒の回復量）× 撃つ間隔 × (1 ＋ 回復量増加) を 1 人ずつにすぐ回復する。
+            // 攻撃と同じく、速射は間隔を縮めるだけで 1 回の量は変えない。
             int healAmount = 0;
             if (inputs.InstantHeal)
             {
                 float healUp = Math.Max(0f, 1f + enchant.Amount(EnchantmentKind.HealUp));
-                healAmount = Math.Max(1, RoundToInt((double)Math.Max(0f, inputs.Strength) * healUp));
+                healAmount = Math.Max(1, RoundToInt((double)source * baseInterval * healUp));
             }
 
             float sizeScale = Math.Max(0.1f, 1f + enchant.Amount(EnchantmentKind.Size));

@@ -177,6 +177,9 @@ MonoBehaviour:
   critMultiplierEffect: {fileID: 0}
   ailmentResistanceEffect: {fileID: 0}
   blessingEffectScale: 1
+  damageReductionEffectScale: 1
+  critMultiplierEffectScale: 0.8
+  ailmentResistanceEffectScale: 0.6
   supportHitEffect: {fileID: 9017484664307500583, guid: 1245b8d2997d5b34fb1637be70a7eb05, type: 3}
   supportHitEffectScale: 0.6
   drawSound: {fileID: 0}
