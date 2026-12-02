@@ -106,6 +106,15 @@ namespace TpsDungeon.Party
 
         private void Update()
         {
+            // タイトル画面が出ている間は何もしない。HP はセーブを戻す前に読み込まれるので、減っていると治癒の場を張り、
+            // その円や見た目（パーティーの子ではない）がタイトルの背景に映ってしまう。
+            if (BootGate.Held)
+            {
+                StopAiming();
+                target = null;
+                return;
+            }
+
             if (Time.time >= nextScan)
             {
                 nextScan = Time.time + scanInterval;
