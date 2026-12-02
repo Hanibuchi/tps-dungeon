@@ -52,14 +52,14 @@ namespace TpsDungeon.Items.Tests
             });
         }
 
-        // 治癒持続の仮の値: 撃つ間隔 4 秒、場は 5 秒を 0.5 秒ごと（10 刻み）。基礎攻撃力は足さない。
-        private static RangedWeaponStats Heal(float strength, EnchantmentTotals enchantments = null)
+        // 治癒持続の仮の値: 撃つ間隔 4 秒、場は 5 秒を 0.5 秒ごと（10 刻み）。既定は基礎攻撃力を足さない（係数 0）。
+        private static RangedWeaponStats Heal(float strength, EnchantmentTotals enchantments = null, float characterAttackWeight = 0f)
         {
             return RangedWeaponStats.Compute(new RangedWeaponInputs
             {
                 Strength = strength,
                 CharacterAttack = 50f,
-                CharacterAttackWeight = 0f,
+                CharacterAttackWeight = characterAttackWeight,
                 FireInterval = 4f,
                 HealDuration = 5f,
                 HealTickInterval = 0.5f,
@@ -97,13 +97,14 @@ namespace TpsDungeon.Items.Tests
             });
         }
 
-        // 治癒の仮の値: 撃つ間隔 3 秒。強さは 1 人への回復量。
-        private static RangedWeaponStats InstantHeal(float strength, EnchantmentTotals enchantments = null)
+        // 治癒の仮の値: 撃つ間隔 3 秒。強さは毎秒の回復量。既定は基礎攻撃力を足さない（係数 0）。
+        private static RangedWeaponStats InstantHeal(float strength, EnchantmentTotals enchantments = null, float characterAttackWeight = 0f)
         {
             return RangedWeaponStats.Compute(new RangedWeaponInputs
             {
                 Strength = strength,
                 CharacterAttack = 50f,
+                CharacterAttackWeight = characterAttackWeight,
                 FireInterval = 3f,
                 InstantHeal = true,
                 SupportTargetCount = 3,
@@ -324,6 +325,14 @@ namespace TpsDungeon.Items.Tests
         }
 
         [Test]
+        public void 治癒持続は係数があれば基礎攻撃力を強さに足す()
+        {
+            // (30 ＋ 50 × 1) × 4 秒 ÷ 10 刻み ＝ 32
+            Assert.AreEqual(32, Heal(30f, characterAttackWeight: 1f).HealTickAmount);
+            Assert.AreEqual(320, Heal(30f, characterAttackWeight: 1f).HealPerField);
+        }
+
+        [Test]
         public void 持続時間は治癒の場の刻みを増やして1刻みは変えない()
         {
             RangedWeaponStats stats = Heal(30f, With(EnchantmentKind.Duration, 0.2f));
@@ -417,11 +426,13 @@ namespace TpsDungeon.Items.Tests
         }
 
         [Test]
-        public void 治癒は強さを1人への回復量と読み_回復量増加を掛ける()
+        public void 治癒は強さを毎秒の回復量と読み_撃つ間隔と回復量増加を掛けて1人への回復量にする()
         {
-            Assert.AreEqual(25, InstantHeal(25f).HealAmount);
-            Assert.AreEqual(30, InstantHeal(25f, With(EnchantmentKind.HealUp, 0.2f)).HealAmount);
-            Assert.AreEqual(25, InstantHeal(25f, With(EnchantmentKind.DamageUp, 0.5f)).HealAmount, "ダメージ増加は効かない");
+            Assert.AreEqual(75, InstantHeal(25f).HealAmount, "25 × 3 秒");
+            Assert.AreEqual(90, InstantHeal(25f, With(EnchantmentKind.HealUp, 0.2f)).HealAmount);
+            Assert.AreEqual(75, InstantHeal(25f, With(EnchantmentKind.DamageUp, 0.5f)).HealAmount, "ダメージ増加は効かない");
+            Assert.AreEqual(75, InstantHeal(25f, With(EnchantmentKind.RapidFire, 0.5f)).HealAmount, "速射は間隔を縮めるだけで 1 回の量は変えない");
+            Assert.AreEqual(225, InstantHeal(25f, characterAttackWeight: 1f).HealAmount, "(25 ＋ 50 × 1) × 3 秒");
             Assert.IsTrue(InstantHeal(25f).IsSupport);
             Assert.AreEqual(0f, InstantHeal(25f).AverageDps);
         }
@@ -444,8 +455,9 @@ namespace TpsDungeon.Items.Tests
         [Test]
         public void 回復の毎秒の量は治癒は人数と多重_治癒持続は場の合計と数と多重を撃つ間隔で割る()
         {
-            Assert.AreEqual(25f * 3f / 3f, InstantHeal(25f).HealPerSecond, 1e-3f);
-            Assert.AreEqual(25f * 3f * 2f / 3f, InstantHeal(25f, With(EnchantmentKind.Multishot, 1f)).HealPerSecond, 1e-3f);
+            // 1 人 75（25 × 3 秒）× 3 人 × (1 ＋ 多重) ÷ 3 秒
+            Assert.AreEqual(75f * 3f / 3f, InstantHeal(25f).HealPerSecond, 1e-3f);
+            Assert.AreEqual(75f * 3f * 2f / 3f, InstantHeal(25f, With(EnchantmentKind.Multishot, 1f)).HealPerSecond, 1e-3f);
 
             RangedWeaponStats field = Heal(30f);
             Assert.AreEqual(field.HealPerField / 4f, field.HealPerSecond, 1e-3f);

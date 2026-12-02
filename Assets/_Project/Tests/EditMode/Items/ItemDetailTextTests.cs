@@ -218,7 +218,7 @@ namespace TpsDungeon.Items.Tests
                 Assert.AreEqual("状態異常耐性 80%（12 秒）", new ItemInstance(seal).DetailText().Split('\n')[1]);
 
                 string healText = new ItemInstance(heal).DetailText();
-                Assert.AreEqual("回復量 25", healText.Split('\n')[1]);
+                Assert.AreEqual("回復量 25/秒", healText.Split('\n')[1]);
                 StringAssert.DoesNotContain("攻撃力", healText);
                 StringAssert.Contains("体力の割合が低い人から選んで回復する", healText);
             }

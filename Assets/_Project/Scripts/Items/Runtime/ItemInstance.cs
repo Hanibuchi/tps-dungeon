@@ -183,7 +183,7 @@ namespace TpsDungeon.Items
             else if (type != null && type.IsSummon && weapon.SummonsAlly) text.Append($"\nDPS {weapon.Strength:0.#}\n呼ぶ数 {weapon.SummonCount} 体");
             else if (type != null && type.IsSummon) text.Append($"\nおとりの体力 {SummonHealth(weapon)}");
             else if (type != null && type.IsBuff) text.Append("\n").Append(BlessingText(weapon));
-            else if (type != null && type.IsHeal) text.Append($"\n回復量 {weapon.Strength:0.#}");
+            else if (type != null && type.IsHeal) text.Append($"\n回復量 {weapon.Strength:0.#}/秒");
             else if (type == null || !type.IsCharm) text.Append($"\n攻撃力 {HitDamage(weapon)}");
             if (appraisal >= 1) AppendAppraisedRate(text, weapon);
             if (appraisal >= 2) text.Append($"\n売値 {SellPrice(sellMultiplier)}");

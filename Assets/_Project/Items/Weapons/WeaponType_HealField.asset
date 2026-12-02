@@ -98,7 +98,7 @@ MonoBehaviour:
     rank: 5
   enchantmentRoll: {fileID: 11400000, guid: ae4ff83fa4f7a4266a45b36745fd2a2c, type: 2}
   minEnchantments: 0
-  characterAttackWeight: 0
+  characterAttackWeight: 1
   baseCritChance: 0
   baseCritMultiplier: 1.5
   comboSteps: []
@@ -207,6 +207,9 @@ MonoBehaviour:
   critMultiplierEffect: {fileID: 0}
   ailmentResistanceEffect: {fileID: 0}
   blessingEffectScale: 1
+  damageReductionEffectScale: 1
+  critMultiplierEffectScale: 0.8
+  ailmentResistanceEffectScale: 0.6
   supportHitEffect: {fileID: 0}
   supportHitEffectScale: 1
   drawSound: {fileID: 0}
