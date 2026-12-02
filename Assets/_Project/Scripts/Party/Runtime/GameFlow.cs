@@ -167,6 +167,8 @@ namespace TpsDungeon.Party
             {
                 restoring = false;
                 save.Ready = true;
+                // 地上で新しく始めたら、南のチュートリアルの道の端から。
+                if (bootedOnSurface) PlaceAtTutorialStart();
                 yield break;
             }
 
@@ -198,6 +200,22 @@ namespace TpsDungeon.Party
             }
             quietLeave = true;
             Travel(scene);
+        }
+
+        /// <summary>
+        /// パーティーをチュートリアルの道の南端（PointId が <see cref="PlayerSpawnPoint.TutorialStart"/> のスポーン地点）に並べる。
+        /// その地点が無ければ（道をまだ足していないシーン）シーンに置いた位置のまま。
+        /// </summary>
+        private void PlaceAtTutorialStart()
+        {
+            if (party == null) return;
+            // 自分は Awake で DontDestroyOnLoad へ移っているので、地上のシーンから探す。
+            PlayerSpawnPoint start = PlayerSpawnPoint.In(SceneManager.GetSceneByName(SceneTravel.SurfaceScene), PlayerSpawnPoint.TutorialStart);
+            if (start == null || start.PointId != PlayerSpawnPoint.TutorialStart) return;
+
+            party.PlaceLeaderAt(start.transform);
+            foreach (CinemachineCamera camera in GetComponentsInChildren<CinemachineCamera>(true)) camera.PreviousStateIsValid = false;
+            party.Regroup();
         }
 
         /// <summary>

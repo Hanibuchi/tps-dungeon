@@ -127,6 +127,9 @@ namespace TpsDungeon.Hud
 
         // 見出しを退かせる予約。続けて出したら前の予約は捨てる。
         private IVisualElementScheduledItem bannerHide;
+        private VisualElement tutorialHint;
+        private Label tutorialHintTitle;
+        private Label tutorialHintBody;
         private SaveIndicator saveIndicator;
         private BossBar bossBar;
 
@@ -215,6 +218,10 @@ namespace TpsDungeon.Hud
             UiTransitions.HideImmediately(monsterHouseBanner);
             UiTransitions.HideImmediately(monsterHouseCount);
             shownRemaining = -1;
+            tutorialHint = root.Q<VisualElement>("tutorial-hint");
+            tutorialHintTitle = root.Q<Label>("tutorial-hint-title");
+            tutorialHintBody = root.Q<Label>("tutorial-hint-body");
+            UiTransitions.HideImmediately(tutorialHint);
             floorRoot = root.Q<VisualElement>("floor");
             floorValue = root.Q<Label>("floor-value");
             if (floorRoot != null) floorRoot.style.display = DisplayStyle.None;
@@ -231,6 +238,8 @@ namespace TpsDungeon.Hud
             saveIndicator = new SaveIndicator(root);
             bossBar = new BossBar(root);
             GameSave.AutoSaved += OnAutoSaved;
+            TutorialHint.Changed += OnTutorialHintChanged;
+            OnTutorialHintChanged();
             RefreshCharacter();
             RefreshMapOverlay();
         }
@@ -248,6 +257,7 @@ namespace TpsDungeon.Hud
             WipeSequence.Ended -= OnWipeEnded;
             SoulUpgradeWorld.FloorClearBonusGranted -= OnFloorClearBonus;
             GameSave.AutoSaved -= OnAutoSaved;
+            TutorialHint.Changed -= OnTutorialHintChanged;
             saveIndicator?.Stop();
             saveIndicator = null;
             bossBar = null;
@@ -738,6 +748,21 @@ namespace TpsDungeon.Hud
                 monsterHouseBanner.AddToClassList("monster-house__banner--leaving");
                 UiTransitions.Hide(monsterHouseBanner);
             }).StartingIn(durationMs);
+        }
+
+        /// <summary>チュートリアルの案内が変わった。出ていれば文字を差し替えて出し、消えたら引っ込める。</summary>
+        private void OnTutorialHintChanged()
+        {
+            if (tutorialHint == null) return;
+            if (!TutorialHint.Visible)
+            {
+                UiTransitions.Hide(tutorialHint);
+                return;
+            }
+
+            if (tutorialHintTitle != null) tutorialHintTitle.text = TutorialHint.Title;
+            if (tutorialHintBody != null) tutorialHintBody.text = TutorialHint.Body;
+            UiTransitions.Show(tutorialHint);
         }
 
         /// <summary>オートセーブで書いた。右上に「セーブ中」を出す。</summary>
