@@ -68,7 +68,7 @@ MonoBehaviour:
     rank: 5
   enchantmentRoll: {fileID: 11400000, guid: ae4ff83fa4f7a4266a45b36745fd2a2c, type: 2}
   minEnchantments: 0
-  characterAttackWeight: 1
+  characterAttackWeight: 0
   baseCritChance: 0
   baseCritMultiplier: 1.5
   comboSteps: []

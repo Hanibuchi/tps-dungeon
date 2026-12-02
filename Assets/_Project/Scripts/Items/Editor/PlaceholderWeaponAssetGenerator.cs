@@ -1403,7 +1403,7 @@ namespace TpsDungeon.Items.Editor
         /// <summary>
         /// 治癒持続（17、片手杖）。右手に杖を持ち、腕を振り切る瞬間（押して 0.22 秒）に狙った地面へ種を放物線で投げ、
         /// 落ちた所に半径 2 m の治癒の場を 5 秒張る（0.5 秒ごと 10 刻み、最初の刻みは張った瞬間）。値は仮。
-        /// 強さ（＋ 基礎攻撃力）は毎秒の回復量で、撃つ間隔 4 秒なので、場にずっと居れば 1 つの場から その 4 倍 回復する。
+        /// 強さは毎秒の回復量で、撃つ間隔 4 秒なので、場にずっと居れば 1 つの場から 強さ × 4 回復する。
         /// 数で付近に場が増え、多重で 1.5 秒遅れて同じ所にもう一度張り、サイズで広がる。片手杖なので盾が効く。
         /// </summary>
         private static WeaponTypeDefinition WriteHealFieldType(Dictionary<EnchantmentKind, EnchantmentDefinition> enchantments,
@@ -1417,8 +1417,6 @@ namespace TpsDungeon.Items.Editor
             }, enchantments, roll); // 7 = CharacterAnimatorBuilder.Weapon.Throw（腕を前へ振る）
 
             WriteSupportCommon(serialized, RangedAttackKind.HealField, 4f, ring);
-            // 回復量も攻撃の DPS と同じく、強さ ＋ 基礎攻撃力 を毎秒の量とする。
-            serialized.FindProperty("characterAttackWeight").floatValue = 1f;
             serialized.FindProperty("aimMaxDistance").floatValue = 15f;
             serialized.FindProperty("healRadius").floatValue = 2f;
             serialized.FindProperty("healHeight").floatValue = 2f;
@@ -1514,7 +1512,7 @@ namespace TpsDungeon.Items.Editor
 
         /// <summary>
         /// 治癒（16、片手杖）。ダメージ軽減と同じく、腕を振り切る瞬間に 20 m 以内の仲間（自分も含む）から体力の割合の低い順
-        /// （同じなら体力の少ない順）に 3 ＋ 数 人を選んで、(強さ ＋ 基礎攻撃力) × 撃つ間隔 ×（1 ＋ 回復量増加）だけすぐ回復する（強さは毎秒の回復量）。誰も減っていなくても選んで見た目と音は出す。
+        /// （同じなら体力の少ない順）に 3 ＋ 数 人を選んで、強さ × 撃つ間隔 ×（1 ＋ 回復量増加）だけすぐ回復する（強さは毎秒の回復量）。誰も減っていなくても選んで見た目と音は出す。
         /// 多重で 0.5 秒ずつ遅れて選び直してもう一度回復する。撃つ間隔 3 秒。値は仮。片手杖なので盾が効く。
         /// </summary>
         private static WeaponTypeDefinition WriteHealType(Dictionary<EnchantmentKind, EnchantmentDefinition> enchantments,
@@ -1527,8 +1525,6 @@ namespace TpsDungeon.Items.Editor
             }, enchantments, roll); // 7 = CharacterAnimatorBuilder.Weapon.Throw（腕を前へ振る）
 
             WriteSupportCommon(serialized, RangedAttackKind.Heal, 3f, ring);
-            // 回復量も攻撃の DPS と同じく、強さ ＋ 基礎攻撃力 を毎秒の量とする。
-            serialized.FindProperty("characterAttackWeight").floatValue = 1f;
             WriteAllySupport(serialized);
             // Healing は足元から大きな煙と光が立つ素材。足元に収まるくらいに縮める。
             serialized.FindProperty("supportHitEffect").objectReferenceValue = LoadEffect(HealBurstEffectPath);
@@ -1550,7 +1546,7 @@ namespace TpsDungeon.Items.Editor
         }
 
         /// <summary>
-        /// 治癒持続・召喚に共通の値。遠距離の欄を使うが敵には当てないので、矢・命中・弓の音は外し、基礎攻撃力も足さない（回復と召喚は各自で 1 にする）。
+        /// 治癒持続・召喚に共通の値。遠距離の欄を使うが敵には当てないので、矢・命中・弓の音は外し、基礎攻撃力も足さない（召喚は各自で 1 にする）。
         /// 右手で持ち、投擲と同じく腕を振り切る瞬間に放つ。照準へは体の前を向ける。
         /// </summary>
         private static void WriteSupportCommon(SerializedObject serialized, RangedAttackKind kind, float fireInterval, Material ring)
