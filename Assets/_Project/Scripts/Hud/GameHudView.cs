@@ -130,6 +130,7 @@ namespace TpsDungeon.Hud
         private VisualElement tutorialHint;
         private Label tutorialHintTitle;
         private Label tutorialHintBody;
+        private VisualElement tutorialHintKeys;
         private SaveIndicator saveIndicator;
         private BossBar bossBar;
 
@@ -221,6 +222,7 @@ namespace TpsDungeon.Hud
             tutorialHint = root.Q<VisualElement>("tutorial-hint");
             tutorialHintTitle = root.Q<Label>("tutorial-hint-title");
             tutorialHintBody = root.Q<Label>("tutorial-hint-body");
+            tutorialHintKeys = root.Q<VisualElement>("tutorial-hint-keys");
             UiTransitions.HideImmediately(tutorialHint);
             floorRoot = root.Q<VisualElement>("floor");
             floorValue = root.Q<Label>("floor-value");
@@ -762,7 +764,35 @@ namespace TpsDungeon.Hud
 
             if (tutorialHintTitle != null) tutorialHintTitle.text = TutorialHint.Title;
             if (tutorialHintBody != null) tutorialHintBody.text = TutorialHint.Body;
+            ShowTutorialKeys();
             UiTransitions.Show(tutorialHint);
+        }
+
+        /// <summary>
+        /// 案内の下に押すべき入力を並べる。数が同じならチップを使い回し、印の切り替えに色の遷移が付くようにする。
+        /// </summary>
+        private void ShowTutorialKeys()
+        {
+            if (tutorialHintKeys == null) return;
+            IReadOnlyList<TutorialHint.Key> keys = TutorialHint.Keys;
+            if (tutorialHintKeys.childCount != keys.Count)
+            {
+                tutorialHintKeys.Clear();
+                for (int i = 0; i < keys.Count; i++)
+                {
+                    var chip = new Label { pickingMode = PickingMode.Ignore };
+                    chip.AddToClassList("tutorial-hint__key");
+                    chip.AddToClassList("rpg-deco");
+                    tutorialHintKeys.Add(chip);
+                }
+            }
+            tutorialHintKeys.style.display = keys.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            for (int i = 0; i < keys.Count; i++)
+            {
+                var chip = (Label)tutorialHintKeys[i];
+                chip.text = keys[i].Done ? "✓ " + keys[i].Label : keys[i].Label;
+                chip.EnableInClassList("is-done", keys[i].Done);
+            }
         }
 
         /// <summary>オートセーブで書いた。右上に「セーブ中」を出す。</summary>

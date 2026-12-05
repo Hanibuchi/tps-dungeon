@@ -104,10 +104,19 @@ MonoBehaviour:
     closedPrompt: 
     title: "\u6226\u3046"
     description: "\u9B54\u7269\u304C\u51FA\u305F\u3002\n{Attack} \u3067\u653B\u6483\u3057\u3088\u3046\u3002"
-  - id: tutorial_items
+  - id: tutorial_drop
     prompt: 
     closedPrompt: 
-    title: "\u6301\u3061\u7269\u3068\u5730\u56F3"
-    description: "{Drop} \u3067\u624B\u306B\u6301\u3064\u7269\u3092\u843D\u3068\u3057\u3001{Interact}
-      \u3067\u62FE\u3044\u76F4\u305B\u308B\u3002\n{Inventory} \u3067\u6301\u3061\u7269\u3068\u4EF2\u9593\u306E\u4E26\u3073\u3092\u958B\u304F\u3002\n{Map}
-      \u3067\u5730\u56F3\u3092\u5E83\u3052\u308B\u3002"
+    title: "\u843D\u3068\u3059\u30FB\u62FE\u3044\u76F4\u3059"
+    description: "{Drop} \u3067\u624B\u306B\u6301\u3064\u7269\u3092\u843D\u3068\u3059\u3002\n{Interact}
+      \u3067\u62FE\u3044\u76F4\u305B\u308B\u3002"
+  - id: tutorial_inventory
+    prompt: 
+    closedPrompt: 
+    title: "\u6301\u3061\u7269"
+    description: "{Inventory} \u3067\u6301\u3061\u7269\u3068\u4EF2\u9593\u306E\u4E26\u3073\u3092\u958B\u304F\u3002"
+  - id: tutorial_map
+    prompt: 
+    closedPrompt: 
+    title: "\u5730\u56F3"
+    description: "{Map} \u3067\u5730\u56F3\u3092\u5E83\u3052\u308B\u3002"

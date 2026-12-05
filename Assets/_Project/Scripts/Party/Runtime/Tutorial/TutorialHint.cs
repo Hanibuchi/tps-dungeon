@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 using System.Text.RegularExpressions;
 using TpsDungeon.Interaction;
@@ -11,12 +12,27 @@ namespace TpsDungeon.Party
     /// 画面に出すチュートリアルの案内（見出しと本文）の受け渡し口。<see cref="TutorialZone"/> が出し、HUD（GameHudView）が見て描く。
     /// 文言は InteractionTexts.csv の行（title・description）から引く。本文の {Jump} のような {アクション名} は、今の操作の割り当て（キー設定の変更込み）に置き換える。
     /// 出しているのは 1 つだけ。別の区間が出したら差し替わり、出した区間が引っ込めたときだけ消える。
+    /// 本文の下には、押すべき入力の一覧（<see cref="Keys"/>。押したものに印）を並べる。
     /// </summary>
     public static class TutorialHint
     {
         private static readonly Regex Placeholder = new Regex(@"\{([A-Za-z0-9]+)\}");
 
         private static object owner;
+        private static readonly List<Key> keys = new List<Key>();
+
+        /// <summary>押すべき入力 1 つ。Label はキーの表示（W・左クリックなど）。</summary>
+        public readonly struct Key
+        {
+            public readonly string Label;
+            public readonly bool Done;
+
+            public Key(string label, bool done)
+            {
+                Label = label;
+                Done = done;
+            }
+        }
 
         /// <summary>案内が変わった（出た・差し替わった・消えた）。</summary>
         public static event Action Changed;
@@ -24,6 +40,7 @@ namespace TpsDungeon.Party
         public static bool Visible => owner != null;
         public static string Title { get; private set; } = string.Empty;
         public static string Body { get; private set; } = string.Empty;
+        public static IReadOnlyList<Key> Keys => keys;
 
         /// <summary>textId の行を出す。表にその行が無ければ何もしない。</summary>
         public static void Show(object by, string textId)
@@ -33,6 +50,17 @@ namespace TpsDungeon.Party
             owner = by;
             Title = entry.title ?? string.Empty;
             Body = ResolveKeys(entry.description ?? string.Empty);
+            keys.Clear();
+            Changed?.Invoke();
+        }
+
+        /// <summary>押すべき入力の一覧を差し替える。by が出しているときだけ。</summary>
+        public static void SetKeys(object by, IEnumerable<Key> list)
+        {
+            if (owner == null || owner != by) return;
+
+            keys.Clear();
+            if (list != null) keys.AddRange(list);
             Changed?.Invoke();
         }
 
@@ -42,6 +70,7 @@ namespace TpsDungeon.Party
             if (owner == null || owner != by) return;
 
             owner = null;
+            keys.Clear();
             Changed?.Invoke();
         }
 
@@ -105,14 +134,17 @@ namespace TpsDungeon.Party
             return result.ToString();
         }
 
-        /// <summary>マウスのボタンの略号（LMB など）は案内の文の中で読みにくいので言い換える。キーの名前はそのまま。</summary>
-        private static string Readable(string text)
+        /// <summary>マウスのボタン・動き・スティックの略号（LMB・Delta など）は案内の中で読みにくいので言い換える。キーの名前はそのまま。</summary>
+        public static string Readable(string text)
         {
             switch (text)
             {
                 case "LMB": return "左クリック";
                 case "RMB": return "右クリック";
                 case "MMB": return "ホイールクリック";
+                case "Delta": return "マウス";
+                case "LS": return "左スティック";
+                case "RS": return "右スティック";
                 default: return text;
             }
         }
@@ -143,6 +175,7 @@ namespace TpsDungeon.Party
             owner = null;
             Title = string.Empty;
             Body = string.Empty;
+            keys.Clear();
             Changed = null;
         }
     }

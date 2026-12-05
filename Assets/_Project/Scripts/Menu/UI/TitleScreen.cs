@@ -305,6 +305,8 @@ namespace TpsDungeon.Menu.UI
             float until = Time.unscaledTime + bootWaitTimeout;
             while (flow != null && flow.IsBooting && Time.unscaledTime < until) yield return null;
             yield return null;
+            // タイトルで外したカーソルは読み直しても外れたままなので、ここで固定する（Leave の ReleaseGameplayInput と同じ）。
+            LockCursor();
             UiTransitions.Hide(blackout, Close);
         }
 
@@ -384,7 +386,7 @@ namespace TpsDungeon.Menu.UI
             controls?.Flush();
             GameAudio.Instance?.Volumes?.Flush();
             if (playerInput != null) playerInput.SwitchCurrentActionMap(gameplayMapName);
-            Cursor.lockState = CursorLockMode.Locked;
+            LockCursor();
         }
 
         /// <summary>ほかの画面（HUD・地図・案内など）を見えなくする。閉じるときに元の濃さへ戻す。</summary>
@@ -431,6 +433,12 @@ namespace TpsDungeon.Menu.UI
                 if (renderer != null) renderer.enabled = true;
             }
             hiddenRenderers.Clear();
+        }
+
+        private static void LockCursor()
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
         }
 
         private static void UnlockCursor()

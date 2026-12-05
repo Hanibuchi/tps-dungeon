@@ -69,25 +69,43 @@ namespace TpsDungeon.Party.Editor
             public readonly Vector2 Center;
             public readonly Vector2 Size;
             public readonly string[] Inputs;
+            public readonly string After;
 
             public Zone(string name, string textId, Vector2 center, Vector2 size, params string[] inputs)
+                : this(name, textId, null, center, size, inputs)
+            {
+            }
+
+            public Zone(string name, string textId, string after, Vector2 center, Vector2 size, params string[] inputs)
             {
                 Name = name;
                 TextId = textId;
+                After = after;
                 Center = center;
                 Size = size;
                 Inputs = inputs;
             }
         }
 
+        // 最後の区間（森を抜ける手前）。落とす → 持ち物 → 地図 の案内を同じ所に重ね、1 つずつ順に出す。
+        private static readonly Vector2 LastCenter = new Vector2(3f, -34.5f);
+        private static readonly Vector2 LastSize = new Vector2(14f, 9f);
+
+        // 前は 1 つの区間（Zone_Items・tutorial_items）にまとめて出していた。足すときにこれを落とすの区間へ変える。
+        private const string OldItemsZone = "Zone_Items";
+        private static readonly Vector2 OldItemsCenter = new Vector2(4f, -35f);
+        private static readonly Vector2 OldItemsSize = new Vector2(14f, 6f);
+
         private static readonly Zone[] Zones =
         {
             new Zone("Zone_Move", "tutorial_move", new Vector2(-20f, -71.5f), new Vector2(14f, 10f),
-                "Move:up", "Move:down", "Move:left", "Move:right", "Look"),
+                "Move:up", "Move:left", "Move:down", "Move:right", "Look"),
             new Zone("Zone_Sprint", "tutorial_sprint", new Vector2(-11.5f, -60f), new Vector2(12f, 14f), "Sprint"),
             new Zone("Zone_Pickup", "tutorial_pickup", new Vector2(-20f, -46f), new Vector2(12f, 12f), "Interact"),
             new Zone("Zone_Attack", "tutorial_attack", new Vector2(9f, -46f), new Vector2(18f, 14f), "Attack"),
-            new Zone("Zone_Items", "tutorial_items", new Vector2(4f, -35f), new Vector2(14f, 6f), "Drop", "Inventory", "Map"),
+            new Zone("Zone_Drop", "tutorial_drop", LastCenter, LastSize, "Drop", "Interact"),
+            new Zone("Zone_Inventory", "tutorial_inventory", "tutorial_drop", LastCenter, LastSize, "Inventory"),
+            new Zone("Zone_Map", "tutorial_map", "tutorial_inventory", LastCenter, LastSize, "Map"),
         };
 
         [MenuItem("Tools/TPS Dungeon/シーン/地上にチュートリアルの道を足す", false, 216)]
@@ -128,11 +146,15 @@ namespace TpsDungeon.Party.Editor
             List<Vector3> curve = Curve();
             Transform holder = Child(surface.transform, HolderName, log);
             AddStart(holder, curve, log);
-            AddRoad(Child(holder, "Road", log), curve, log);
+            Transform road = Child(holder, "Road", log);
+            AddRoad(road, curve, log);
+            SolidifyRoad(road, log);
             AddScreen(Child(holder, "Screen", log), curve, log);
             AddSword(holder, log);
             AddEnemies(Child(holder, "Enemies", log), log);
-            AddZones(Child(holder, "Zones", log), log);
+            Transform zones = Child(holder, "Zones", log);
+            SplitItemsZone(zones, log);
+            AddZones(zones, log);
             int moved = ClearForest(scene, curve);
             if (moved > 0) log.Add($"道と広場にかかる森の物 {moved} 個を脇へずらした");
 
@@ -283,6 +305,32 @@ namespace TpsDungeon.Party.Editor
             if (added > 0) log.Add($"道の部品 {added} 枚を置いた");
         }
 
+        /// <summary>
+        /// 道の部品と広場のうち当たりの無い物に、見た目どおりの当たりを付ける。
+        /// 部品は地面から少し上げて置いてあるので、当たりが無いと足も落とした物も下の地面まで沈んで、道に埋もれる。
+        /// </summary>
+        private static void SolidifyRoad(Transform road, List<string> log)
+        {
+            int count = 0;
+            foreach (Transform piece in road)
+            {
+                if (piece.GetComponentInChildren<Collider>(true) != null) continue;
+                bool added = false;
+                foreach (MeshFilter filter in piece.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (filter.sharedMesh == null) continue;
+                    Undo.AddComponent<MeshCollider>(filter.gameObject).sharedMesh = filter.sharedMesh;
+                    added = true;
+                }
+                if (added) count++;
+            }
+            if (count > 0)
+            {
+                Physics.SyncTransforms();
+                log.Add($"道の部品と広場 {count} 枚に当たりを付けた");
+            }
+        }
+
         /// <summary>開始地点から城（ダンジョン）が見えないよう、城の方向に松を並べる。幹には当たりを付ける。</summary>
         private static void AddScreen(Transform screen, List<Vector3> curve, List<string> log)
         {
@@ -368,8 +416,49 @@ namespace TpsDungeon.Party.Editor
             if (added > 0) log.Add($"魔物の場所 {added} つを置いた");
         }
 
+        /// <summary>
+        /// 前の「持ち物と地図」の区間（<see cref="OldItemsZone"/>）を、落とすの区間に変える。後の 2 つは <see cref="AddZones"/> が同じ所に足す。
+        /// 置いたままの位置・広さなら新しい位置・広さにし、手で動かしていればそれを保つ（後の 2 つもそこへ揃える）。
+        /// </summary>
+        private static void SplitItemsZone(Transform zones, List<string> log)
+        {
+            Transform old = zones.Find(OldItemsZone);
+            if (old == null || !old.TryGetComponent(out TutorialZone zone)) return;
+
+            Vector3 p = old.position;
+            bool untouched = Vector2.Distance(new Vector2(p.x, p.z), OldItemsCenter) < 0.01f
+                && Vector2.Distance(zone.Size, OldItemsSize) < 0.01f && old.rotation == Quaternion.identity;
+
+            Zone drop = Zones[0];
+            foreach (Zone z in Zones)
+            {
+                if (z.TextId == "tutorial_drop") drop = z;
+            }
+
+            Undo.RecordObject(old.gameObject, "チュートリアルの道");
+            Undo.RecordObject(old, "チュートリアルの道");
+            Undo.RecordObject(zone, "チュートリアルの道");
+            old.name = drop.Name;
+            zone.TextId = drop.TextId;
+            zone.RequiredInputs = drop.Inputs;
+            zone.After = drop.After;
+            if (untouched)
+            {
+                old.position = OnGround(new Vector3(drop.Center.x, 0f, drop.Center.y), zones);
+                zone.Size = drop.Size;
+            }
+            EditorUtility.SetDirty(zone);
+            splitFrom = untouched ? null : old;
+            log.Add($"{OldItemsZone} を {drop.Name} に変えた（落とす・持ち物・地図を順に出す）");
+        }
+
+        // 手で動かした前の区間。後の区間をそこへ揃えるため（AddZones で使う）。
+        private static Transform splitFrom;
+
         private static void AddZones(Transform zones, List<string> log)
         {
+            Transform alignTo = splitFrom;
+            splitFrom = null;
             int added = 0;
             foreach (Zone z in Zones)
             {
@@ -382,6 +471,13 @@ namespace TpsDungeon.Party.Editor
                 zone.TextId = z.TextId;
                 zone.Size = z.Size;
                 zone.RequiredInputs = z.Inputs;
+                zone.After = z.After;
+                // 最後の区間を手で動かしていたら、後に続く区間もそこへ重ねる。
+                if (alignTo != null && z.After != null && z.Center == LastCenter)
+                {
+                    go.transform.SetPositionAndRotation(alignTo.position, alignTo.rotation);
+                    zone.Size = alignTo.GetComponent<TutorialZone>().Size;
+                }
                 Undo.RegisterCreatedObjectUndo(go, "チュートリアルの道");
                 added++;
             }

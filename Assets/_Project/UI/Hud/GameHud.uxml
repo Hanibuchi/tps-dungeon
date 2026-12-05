@@ -79,6 +79,7 @@
             <kit:OrnateFrame class="hud-frame" />
             <ui:Label name="tutorial-hint-title" text="操作の練習" class="tutorial-hint__title rpg-deco-bold" picking-mode="Ignore" />
             <ui:Label name="tutorial-hint-body" text="W/A/S/D で歩く" class="tutorial-hint__body rpg-deco" picking-mode="Ignore" />
+            <ui:VisualElement name="tutorial-hint-keys" class="tutorial-hint__keys" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:VisualElement name="monster-house" class="monster-house" picking-mode="Ignore">
             <ui:VisualElement name="monster-house-banner" class="monster-house__banner" picking-mode="Ignore">
