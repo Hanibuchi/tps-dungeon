@@ -83,3 +83,45 @@ MonoBehaviour:
     closedPrompt: 
     title: "\u91D1\u5EAB"
     description: "\u30B4\u30FC\u30EB\u30C9\u3092\u9810\u3051\u3066\u304A\u3051\u308B\u3002\u9810\u3051\u305F\u30B4\u30FC\u30EB\u30C9\u306F\u8EE2\u751F\u3057\u3066\u3082\u5931\u308F\u308C\u306A\u3044\u3002"
+  - id: tutorial_move
+    prompt: 
+    closedPrompt: 
+    title: "\u6B69\u304F\u30FB\u898B\u56DE\u3059"
+    description: "{Move} \u3067\u6B69\u304F\u3002\n\u30DE\u30A6\u30B9\uFF08\u53F3\u30B9\u30C6\u30A3\u30C3\u30AF\uFF09\u3067\u898B\u56DE\u3059\u3002\n\u9053\u306B\u6CBF\u3063\u3066\u9032\u3082\u3046\u3002"
+  - id: tutorial_sprint
+    prompt: 
+    closedPrompt: 
+    title: "\u8D70\u308B"
+    description: "{Sprint} \u3092\u62BC\u3057\u306A\u304C\u3089\u6B69\u304F\u3068\u8D70\u308C\u308B\u3002"
+  - id: tutorial_jump
+    prompt: 
+    closedPrompt: 
+    title: "\u8DF3\u3076"
+    description: "{Jump} \u3067\u8DF3\u3076\u3002\n\u6BB5\u5DEE\u3084\u5012\u308C\u305F\u6728\u306F\u8DF3\u3073\u8D8A\u3048\u3089\u308C\u308B\u3002"
+  - id: tutorial_pickup
+    prompt: 
+    closedPrompt: 
+    title: "\u62FE\u3046"
+    description: "\u9053\u306B\u5263\u304C\u843D\u3061\u3066\u3044\u308B\u3002\n\u7167\u6E96\u3092\u5408\u308F\u305B\u3066
+      {Interact} \u3067\u62FE\u304A\u3046\u3002"
+  - id: tutorial_attack
+    prompt: 
+    closedPrompt: 
+    title: "\u6226\u3046"
+    description: "\u9B54\u7269\u304C\u51FA\u305F\u3002\n{Attack} \u3067\u653B\u6483\u3057\u3088\u3046\u3002"
+  - id: tutorial_drop
+    prompt: 
+    closedPrompt: 
+    title: "\u843D\u3068\u3059\u30FB\u62FE\u3044\u76F4\u3059"
+    description: "{Drop} \u3067\u624B\u306B\u6301\u3064\u7269\u3092\u843D\u3068\u3059\u3002\n{Interact}
+      \u3067\u62FE\u3044\u76F4\u305B\u308B\u3002"
+  - id: tutorial_inventory
+    prompt: 
+    closedPrompt: 
+    title: "\u6301\u3061\u7269"
+    description: "{Inventory} \u3067\u6301\u3061\u7269\u3068\u4EF2\u9593\u306E\u4E26\u3073\u3092\u958B\u304F\u3002"
+  - id: tutorial_map
+    prompt: 
+    closedPrompt: 
+    title: "\u5730\u56F3"
+    description: "{Map} \u3067\u5730\u56F3\u3092\u5E83\u3052\u308B\u3002"

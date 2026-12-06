@@ -28,6 +28,9 @@ namespace TpsDungeon.Map.Runtime
         /// <summary>地上のガチャ屋の前。</summary>
         public const string GachaFront = "Gacha";
 
+        /// <summary>地上の南のチュートリアルの道の南端。新しく始めたときに立つ。</summary>
+        public const string TutorialStart = "TutorialStart";
+
         private static readonly List<PlayerSpawnPoint> Active = new List<PlayerSpawnPoint>();
 
         [SerializeField, Tooltip("この地点の名前。空なら既定の地点。移るときにこの名前を頼まれたらここに立つ。")]

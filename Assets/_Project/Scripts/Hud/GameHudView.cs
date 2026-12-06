@@ -127,6 +127,10 @@ namespace TpsDungeon.Hud
 
         // 見出しを退かせる予約。続けて出したら前の予約は捨てる。
         private IVisualElementScheduledItem bannerHide;
+        private VisualElement tutorialHint;
+        private Label tutorialHintTitle;
+        private Label tutorialHintBody;
+        private VisualElement tutorialHintKeys;
         private SaveIndicator saveIndicator;
         private BossBar bossBar;
 
@@ -215,6 +219,11 @@ namespace TpsDungeon.Hud
             UiTransitions.HideImmediately(monsterHouseBanner);
             UiTransitions.HideImmediately(monsterHouseCount);
             shownRemaining = -1;
+            tutorialHint = root.Q<VisualElement>("tutorial-hint");
+            tutorialHintTitle = root.Q<Label>("tutorial-hint-title");
+            tutorialHintBody = root.Q<Label>("tutorial-hint-body");
+            tutorialHintKeys = root.Q<VisualElement>("tutorial-hint-keys");
+            UiTransitions.HideImmediately(tutorialHint);
             floorRoot = root.Q<VisualElement>("floor");
             floorValue = root.Q<Label>("floor-value");
             if (floorRoot != null) floorRoot.style.display = DisplayStyle.None;
@@ -231,6 +240,8 @@ namespace TpsDungeon.Hud
             saveIndicator = new SaveIndicator(root);
             bossBar = new BossBar(root);
             GameSave.AutoSaved += OnAutoSaved;
+            TutorialHint.Changed += OnTutorialHintChanged;
+            OnTutorialHintChanged();
             RefreshCharacter();
             RefreshMapOverlay();
         }
@@ -248,6 +259,7 @@ namespace TpsDungeon.Hud
             WipeSequence.Ended -= OnWipeEnded;
             SoulUpgradeWorld.FloorClearBonusGranted -= OnFloorClearBonus;
             GameSave.AutoSaved -= OnAutoSaved;
+            TutorialHint.Changed -= OnTutorialHintChanged;
             saveIndicator?.Stop();
             saveIndicator = null;
             bossBar = null;
@@ -738,6 +750,49 @@ namespace TpsDungeon.Hud
                 monsterHouseBanner.AddToClassList("monster-house__banner--leaving");
                 UiTransitions.Hide(monsterHouseBanner);
             }).StartingIn(durationMs);
+        }
+
+        /// <summary>チュートリアルの案内が変わった。出ていれば文字を差し替えて出し、消えたら引っ込める。</summary>
+        private void OnTutorialHintChanged()
+        {
+            if (tutorialHint == null) return;
+            if (!TutorialHint.Visible)
+            {
+                UiTransitions.Hide(tutorialHint);
+                return;
+            }
+
+            if (tutorialHintTitle != null) tutorialHintTitle.text = TutorialHint.Title;
+            if (tutorialHintBody != null) tutorialHintBody.text = TutorialHint.Body;
+            ShowTutorialKeys();
+            UiTransitions.Show(tutorialHint);
+        }
+
+        /// <summary>
+        /// 案内の下に押すべき入力を並べる。数が同じならチップを使い回し、印の切り替えに色の遷移が付くようにする。
+        /// </summary>
+        private void ShowTutorialKeys()
+        {
+            if (tutorialHintKeys == null) return;
+            IReadOnlyList<TutorialHint.Key> keys = TutorialHint.Keys;
+            if (tutorialHintKeys.childCount != keys.Count)
+            {
+                tutorialHintKeys.Clear();
+                for (int i = 0; i < keys.Count; i++)
+                {
+                    var chip = new Label { pickingMode = PickingMode.Ignore };
+                    chip.AddToClassList("tutorial-hint__key");
+                    chip.AddToClassList("rpg-deco");
+                    tutorialHintKeys.Add(chip);
+                }
+            }
+            tutorialHintKeys.style.display = keys.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            for (int i = 0; i < keys.Count; i++)
+            {
+                var chip = (Label)tutorialHintKeys[i];
+                chip.text = keys[i].Done ? "✓ " + keys[i].Label : keys[i].Label;
+                chip.EnableInClassList("is-done", keys[i].Done);
+            }
         }
 
         /// <summary>オートセーブで書いた。右上に「セーブ中」を出す。</summary>

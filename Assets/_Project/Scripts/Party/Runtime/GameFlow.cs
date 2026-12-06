@@ -156,6 +156,8 @@ namespace TpsDungeon.Party
         {
             yield return null;
             while (BootGate.Held) yield return null;
+            // チュートリアルの武器と敵を出すのは、新しく始めて道の南端に立った回だけ（下の PlaceAtTutorialStart）。
+            TutorialRun.End();
 
             if (bootedOnSurface && RunSaveStore.TryLoad(out bootSave))
             {
@@ -167,6 +169,8 @@ namespace TpsDungeon.Party
             {
                 restoring = false;
                 save.Ready = true;
+                // 地上で新しく始めたら、南のチュートリアルの道の端から。
+                if (bootedOnSurface) PlaceAtTutorialStart();
                 yield break;
             }
 
@@ -198,6 +202,23 @@ namespace TpsDungeon.Party
             }
             quietLeave = true;
             Travel(scene);
+        }
+
+        /// <summary>
+        /// パーティーをチュートリアルの道の南端（PointId が <see cref="PlayerSpawnPoint.TutorialStart"/> のスポーン地点）に並べる。
+        /// その地点が無ければ（道をまだ足していないシーン）シーンに置いた位置のまま。
+        /// </summary>
+        private void PlaceAtTutorialStart()
+        {
+            if (party == null) return;
+            // 自分は Awake で DontDestroyOnLoad へ移っているので、地上のシーンから探す。
+            PlayerSpawnPoint start = PlayerSpawnPoint.In(SceneManager.GetSceneByName(SceneTravel.SurfaceScene), PlayerSpawnPoint.TutorialStart);
+            if (start == null || start.PointId != PlayerSpawnPoint.TutorialStart) return;
+
+            TutorialRun.Begin();
+            party.PlaceLeaderAt(start.transform);
+            foreach (CinemachineCamera camera in GetComponentsInChildren<CinemachineCamera>(true)) camera.PreviousStateIsValid = false;
+            party.Regroup();
         }
 
         /// <summary>

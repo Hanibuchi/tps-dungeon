@@ -21,6 +21,9 @@ namespace TpsDungeon.Party.Editor
         /// <summary>ショートカットのまわりに空けておく広さ（m）。</summary>
         private const float ShortcutMargin = 7f;
 
+        /// <summary>チュートリアルの道の物のまわりに空けておく広さ（m）。</summary>
+        private const float TutorialMargin = 3f;
+
         private const float BoundsHeight = 30f;
         private const float BoundsThickness = 2f;
         // NavMesh を焼く高さの範囲。塔の上の方の床を拾わないよう低く抑える。
@@ -32,6 +35,7 @@ namespace TpsDungeon.Party.Editor
         {
             Rect area = Area(surfaceRoot.transform);
             RebuildBounds(surfaceRoot.scene, area);
+            int ground = SolidifyGround(surfaceRoot.scene, area);
             int solid = SolidifyForest(surfaceRoot.scene, area);
             if (surfaceRoot.TryGetComponent(out NavMeshSurface surface))
             {
@@ -42,14 +46,15 @@ namespace TpsDungeon.Party.Editor
             }
             // 地図の絵も、この範囲で撮り直す。
             SurfaceMapCapture.Capture(surfaceRoot, area);
-            Debug.Log($"地上の歩ける範囲: x {area.xMin:0}〜{area.xMax:0}、z {area.yMin:0}〜{area.yMax:0}（森の木と岩 {solid} 個に当たりを付けた。地図を撮り直した）");
+            Debug.Log($"地上の歩ける範囲: x {area.xMin:0}〜{area.xMax:0}、z {area.yMin:0}〜{area.yMax:0}（地面のタイル {ground} 枚・森の木と岩 {solid} 個に当たりを付けた。地図を撮り直した）");
             return area;
         }
 
-        /// <summary>村の四角と、ショートカットのまわりを全部含む四角。</summary>
+        /// <summary>村の四角と、ショートカットのまわりと、チュートリアルの道（[Surface]/Tutorial）を全部含む四角。</summary>
         public static Rect Area(Transform surface)
         {
             Rect area = BaseArea;
+            IncludeTutorial(surface, ref area);
             var shortcuts = surface.Find("Shortcuts");
             if (shortcuts == null) return area;
             foreach (Transform marker in shortcuts)
@@ -62,6 +67,33 @@ namespace TpsDungeon.Party.Editor
                 area.yMax = Mathf.Max(area.yMax, p.z + ShortcutMargin);
             }
             return area;
+        }
+
+        /// <summary>チュートリアルの道の区間（<see cref="TutorialZone"/>）と、道の見た目の物を全部含むよう広げる。</summary>
+        private static void IncludeTutorial(Transform surface, ref Rect area)
+        {
+            Transform tutorial = surface.Find(SurfaceTutorial.HolderName);
+            if (tutorial == null) return;
+
+            foreach (TutorialZone zone in tutorial.GetComponentsInChildren<TutorialZone>(true))
+            {
+                Vector3 p = zone.transform.position;
+                Vector2 half = zone.Size * 0.5f;
+                Encapsulate(ref area, p.x - half.x, p.x + half.x, p.z - half.y, p.z + half.y, 0f);
+            }
+            foreach (Renderer r in tutorial.GetComponentsInChildren<Renderer>(true))
+            {
+                Bounds b = r.bounds;
+                Encapsulate(ref area, b.min.x, b.max.x, b.min.z, b.max.z, TutorialMargin);
+            }
+        }
+
+        private static void Encapsulate(ref Rect area, float xMin, float xMax, float zMin, float zMax, float margin)
+        {
+            area.xMin = Mathf.Min(area.xMin, xMin - margin);
+            area.xMax = Mathf.Max(area.xMax, xMax + margin);
+            area.yMin = Mathf.Min(area.yMin, zMin - margin);
+            area.yMax = Mathf.Max(area.yMax, zMax + margin);
         }
 
         /// <summary>
@@ -93,6 +125,38 @@ namespace TpsDungeon.Party.Editor
                 wall.AddComponent<BoxCollider>().size = size;
                 GameObjectUtility.SetStaticEditorFlags(wall, StaticEditorFlags.BatchingStatic);
             }
+        }
+
+        /// <summary>
+        /// 四角にかかる地面のタイル（[Scenery]/Ground）のうち、当たりの無い物に見た目どおりの当たりを付ける。付けた数を返す。
+        /// 村の外の地面は飾りとして当たり無しで置いてあり、その下の大きな地面の当たりは見た目より低い。
+        /// 当たりが無いままだと、歩ける範囲を広げた所で足と道が見た目の地面に埋もれる。
+        /// </summary>
+        internal static int SolidifyGround(UnityEngine.SceneManagement.Scene scene, Rect area)
+        {
+            Transform ground = null;
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                if (root.name == "[Scenery]") ground = root.transform.Find("Ground");
+            }
+            if (ground == null) return 0;
+
+            int count = 0;
+            foreach (Transform tile in ground)
+            {
+                if (tile.GetComponentInChildren<Collider>() != null) continue;
+                bool added = false;
+                foreach (MeshFilter filter in tile.GetComponentsInChildren<MeshFilter>())
+                {
+                    if (filter.sharedMesh == null || !filter.TryGetComponent(out Renderer renderer)) continue;
+                    Bounds b = renderer.bounds;
+                    if (!area.Overlaps(Rect.MinMaxRect(b.min.x, b.min.z, b.max.x, b.max.z))) continue;
+                    Undo.AddComponent<MeshCollider>(filter.gameObject).sharedMesh = filter.sharedMesh;
+                    added = true;
+                }
+                if (added) count++;
+            }
+            return count;
         }
 
         /// <summary>
