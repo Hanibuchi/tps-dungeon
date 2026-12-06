@@ -5,7 +5,8 @@ namespace TpsDungeon.Party
 {
     /// <summary>
     /// チュートリアルの道の進み具合（実行中だけ。セーブには書かない）。
-    /// - <see cref="Active"/>: 新しく始めて道の南端に立った回か。拾う武器（<see cref="TutorialItemSpot"/>）と敵（<see cref="TutorialEnemySpot"/>）はこの回だけ出す。
+    /// - <see cref="Active"/>: 新しく始めて道の南端に立った回か。敵（<see cref="TutorialEnemySpot"/>）はこの回だけ出す
+    ///   （拾う武器 <see cref="TutorialItemSpot"/> は、この生で拾うまで地上に来るたびに出す）。
     /// - 済んだ案内（対応する入力を全部押した区間）の id。もう出さない。
     /// </summary>
     public static class TutorialRun

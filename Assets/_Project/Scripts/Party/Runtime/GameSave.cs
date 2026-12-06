@@ -173,6 +173,7 @@ namespace TpsDungeon.Party
             data.shopStocked = WeaponShopStock.Stocked;
             data.shopStock = WeaponShopStock.Capture();
             data.gachaPending = GachaPending.Capture();
+            data.pickedSpots = PickedItemSpots.Capture();
             return data;
         }
 
@@ -206,6 +207,7 @@ namespace TpsDungeon.Party
             party.SetGold(data.gold);
             WeaponShopStock.Restore(data.shopStocked, data.shopStock, catalog);
             GachaPending.Restore(data.gachaPending, catalog);
+            PickedItemSpots.Restore(data.pickedSpots);
             dirty = false;
         }
     }

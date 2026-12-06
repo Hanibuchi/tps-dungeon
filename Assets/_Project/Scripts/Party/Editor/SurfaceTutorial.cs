@@ -600,7 +600,9 @@ namespace TpsDungeon.Party.Editor
             var go = new GameObject("Sword");
             go.transform.SetParent(holder, false);
             go.transform.position = OnGround(new Vector3(SwordAt.x, 0f, SwordAt.y), holder);
-            go.AddComponent<TutorialItemSpot>().Item = sword;
+            var spot = go.AddComponent<TutorialItemSpot>();
+            spot.Item = sword;
+            spot.Id = "tutorial_sword";
             Undo.RegisterCreatedObjectUndo(go, "チュートリアルの道");
             log.Add("拾う剣の場所を置いた");
         }
