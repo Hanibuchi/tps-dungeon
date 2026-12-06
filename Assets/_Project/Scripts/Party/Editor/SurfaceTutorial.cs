@@ -121,7 +121,7 @@ namespace TpsDungeon.Party.Editor
         private static readonly Zone[] Zones =
         {
             new Zone("Zone_Move", "tutorial_move", new Vector2(-20f, -71.5f), new Vector2(14f, 10f),
-                "Move:up", "Move:left", "Move:down", "Move:right", "Look"),
+                "Move:up", "Move:left", "Move:down", "Move:right"),
             new Zone("Zone_Sprint", "tutorial_sprint", new Vector2(-11.5f, -62f), new Vector2(12f, 10f), "Sprint"),
             new Zone("Zone_Jump", "tutorial_jump", new Vector2(-13f, -54f), new Vector2(12f, 6f), "Jump"),
             new Zone("Zone_Pickup", "tutorial_pickup", new Vector2(-20f, -45.5f), new Vector2(12f, 11f), "Interact"),

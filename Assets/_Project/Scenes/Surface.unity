@@ -72918,7 +72918,6 @@ MonoBehaviour:
   - Move:left
   - Move:down
   - Move:right
-  - Look
   after: 
 --- !u!1001 &603656494
 PrefabInstance:
