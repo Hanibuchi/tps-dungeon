@@ -167,8 +167,6 @@ namespace TpsDungeon.Menu.UI
             fx = new SoulFx(root.Q<VisualElement>("fx"));
             harvest = new SoulHarvestView(root.Q<VisualElement>("harvest"), fx, SetCounter, () => counter);
 
-            var centerButton = root.Q<Button>("center-button");
-            if (centerButton != null) centerButton.clicked += Recenter;
             UiSoundHooks.Attach(root);
 
             if (viewport != null)
@@ -721,12 +719,6 @@ namespace TpsDungeon.Menu.UI
             targetPan = ClampPan(cursor - under * next, next);
             targetZoom = next;
             e.StopPropagation();
-        }
-
-        private void Recenter()
-        {
-            targetPan = Vector2.zero;
-            targetZoom = FitZoom();
         }
 
         private Vector2 ClampPan(Vector2 value, float scale)

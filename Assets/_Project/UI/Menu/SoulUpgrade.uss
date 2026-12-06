@@ -488,13 +488,6 @@
     color: var(--soul-dim);
 }
 
-.soul-footer__buttons {
-    position: absolute;
-    right: 36px;
-    bottom: 0;
-    flex-direction: row;
-}
-
 /* ---- 飛ぶ光 ---- */
 
 .soul-fx {
