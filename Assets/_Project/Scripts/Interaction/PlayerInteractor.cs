@@ -170,9 +170,30 @@ namespace TpsDungeon.Interaction
                 if (!IsWithinReach(reachOrigin, hits[i].point, interactRange)) return null;
                 if (!interactable.CanInteract(gameObject)) return null;
 
-                return interactable as Component;
+                Component found = interactable as Component;
+                return KeepCurrentIfClose(found, hits[i].distance, i + 1, count, reachOrigin) ?? found;
             }
 
+            return null;
+        }
+
+        // 重なって落ちている武器などはほぼ同じ距離で当たるので、並べ替え（安定しない）やカメラの小さな揺れで毎フレーム入れ替わり、
+        // 説明がちらつく。最初の候補から少し先までに今狙っている物があれば、そちらを狙い続ける。
+        private const float KeepTargetMargin = 0.15f;
+
+        private Component KeepCurrentIfClose(Component found, float foundDistance, int from, int count, Vector3 reachOrigin)
+        {
+            if (currentComponent == null || ReferenceEquals(currentComponent, found)) return null;
+
+            for (int i = from; i < count; i++)
+            {
+                if (hits[i].distance > foundDistance + KeepTargetMargin) break;
+
+                var interactable = hits[i].collider.GetComponentInParent<IInteractable>();
+                if (!ReferenceEquals(interactable as Component, currentComponent)) continue;
+                if (!IsWithinReach(reachOrigin, hits[i].point, interactRange)) return null;
+                return interactable.CanInteract(gameObject) ? currentComponent : null;
+            }
             return null;
         }
 
