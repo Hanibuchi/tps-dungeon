@@ -90,6 +90,8 @@ namespace TpsDungeon.Menu
             if (playerInput != null) playerInput.SwitchCurrentActionMap(gameplayMapName);
             Time.timeScale = timeScaleBeforePause > 0f ? timeScaleBeforePause : 1f;
             Cursor.lockState = CursorLockMode.Locked;
+            // 固定し直すとカーソルが中央へ戻り、その分が視点の動きとして届くので、しばらく捨てさせる。
+            if (playerInput != null) playerInput.gameObject.SendMessage("SuppressLook", SendMessageOptions.DontRequireReceiver);
         }
 
         /// <summary>
