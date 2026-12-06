@@ -180031,6 +180031,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.TutorialItemSpot
   item: {fileID: 11400000, guid: 5e65edb7a2bd04e5f9072a82d25e037c, type: 2}
+  onlyInTutorial: 1
   keepRotation: 0
 --- !u!1001 &1467714081
 PrefabInstance:
@@ -227455,6 +227456,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.TutorialItemSpot
   item: {fileID: 11400000, guid: 08150c0ff71a34cd692ba56181fd3b57, type: 2}
+  onlyInTutorial: 0
   keepRotation: 1
 --- !u!1001 &1754946054
 PrefabInstance:
