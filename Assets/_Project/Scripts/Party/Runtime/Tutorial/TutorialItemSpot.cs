@@ -14,6 +14,9 @@ namespace TpsDungeon.Party
         [SerializeField, Tooltip("落とす物。")]
         private ItemDefinition item;
 
+        [SerializeField, Tooltip("この置き場所の向きのまま落とす（ベンチの上など）。外すと向きはばらばら。")]
+        private bool keepRotation;
+
         private bool dropped;
 
         public ItemDefinition Item
@@ -22,12 +25,21 @@ namespace TpsDungeon.Party
             set => item = value;
         }
 
+        public bool KeepRotation
+        {
+            get => keepRotation;
+            set => keepRotation = value;
+        }
+
         private void Update()
         {
             if (dropped || !TutorialRun.Active || item == null) return;
 
             dropped = true;
-            ItemDropper.Drop(ItemInstance.Create(item, new System.Random()), transform.position + Vector3.up * 0.5f);
+            ItemInstance instance = ItemInstance.Create(item, new System.Random());
+            Vector3 at = transform.position + Vector3.up * 0.5f;
+            if (keepRotation) ItemDropper.Drop(instance, at, Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
+            else ItemDropper.Drop(instance, at);
         }
 
         private void OnDrawGizmos()
