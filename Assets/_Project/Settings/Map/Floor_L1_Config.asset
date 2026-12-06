@@ -15,6 +15,8 @@ MonoBehaviour:
   layoutShape: 0
   bossBlueprint: 
   boss: {fileID: 0}
+  bgm: {fileID: 8300000, guid: 815372c60b4cf6b48935e6822b62113f, type: 3}
+  bgmVolume: 1
   bossBgm: {fileID: 0}
   bossBgmVolume: 1
   widthInCells: 64

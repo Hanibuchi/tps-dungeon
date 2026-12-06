@@ -190,5 +190,27 @@ namespace TpsDungeon.Map.Tests
             Assert.IsFalse(rows[1].HasGachaChance);
             Assert.IsFalse(rows[1].HasShortcutChance);
         }
+    
+        [Test]
+        public void 曲と音量は列が無いか空なら変えない()
+        {
+            const string text =
+                "layer,area,bgm,bgm_volume\n" +
+                "1,20,Album/01. Curious.wav,0.5\n" +
+                "2,30,,\n";
+            var errors = new List<string>();
+            List<FloorLayerCsv.Row> rows = FloorLayerCsv.Parse(text, errors);
+
+            Assert.IsEmpty(errors);
+            Assert.IsTrue(rows[0].HasBgm);
+            Assert.AreEqual("Album/01. Curious.wav", rows[0].Bgm);
+            Assert.AreEqual(0.5f, rows[0].BgmVolume);
+            Assert.IsFalse(rows[1].HasBgm);
+            Assert.IsFalse(rows[1].HasBgmVolume);
+
+            FloorLayerCsv.Parse("layer,area,bgm_volume\n1,20,1.5\n", errors);
+            Assert.AreEqual(1, errors.Count, "音量は 0〜1");
+        }
     }
+
 }

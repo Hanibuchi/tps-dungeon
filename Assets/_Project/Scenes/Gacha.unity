@@ -853,6 +853,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.GachaChest
   tier: 1
+  dungeon: 0
   lid: {fileID: 683744596}
   openAxis: {x: 0, y: 0, z: 1}
   openAngle: -110
@@ -6493,6 +6494,53 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7351582664866073371, guid: 92fe009807167474d90f38287541d152, type: 3}
   m_PrefabInstance: {fileID: 1173120406}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1183896966
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1183896968}
+  - component: {fileID: 1183896967}
+  m_Layer: 0
+  m_Name: BGM
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1183896967
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1183896966}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0eae9897b9c544250a897a60b4038b75, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TpsDungeon.Audio::TpsDungeon.Audio.Runtime.SceneBgm
+  clip: {fileID: 8300000, guid: 748ec2508c05d2942a7632a78a4347e3, type: 3}
+  fadeInSeconds: 3
+  fadeOutSeconds: 1
+--- !u!4 &1183896968
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1183896966}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1190844582
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7040,6 +7088,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.GachaChest
   tier: 2
+  dungeon: 0
   lid: {fileID: 1414518336}
   openAxis: {x: 0, y: 0, z: 1}
   openAngle: -110
@@ -8158,6 +8207,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.GachaChest
   tier: 3
+  dungeon: 0
   lid: {fileID: 1656665768}
   openAxis: {x: 0, y: 0, z: 1}
   openAngle: -110
@@ -12298,3 +12348,4 @@ SceneRoots:
   m_Roots:
   - {fileID: 2073283481}
   - {fileID: 311290548}
+  - {fileID: 1183896968}

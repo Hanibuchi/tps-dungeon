@@ -44,6 +44,8 @@ namespace TpsDungeon.Audio.Runtime
         private Coroutine bgmFade;
         // 今流している曲の音量（0〜1）。曲ごとに大きさが違うので、流すときに渡された値まで上げる（BGM のスライダーはミキサー側で掛かる）。
         private float bgmVolume = 1f;
+        // StopBgm で止めている途中か。止めきる前に同じ曲を頼まれたら（同じ曲のシーンが続くとき）、止めるのをやめて戻す。
+        private bool bgmStopping;
 
         /// <summary>唯一のインスタンス。起動前や終了後は null。</summary>
         public static GameAudio Instance { get; private set; }
@@ -135,12 +137,14 @@ namespace TpsDungeon.Audio.Runtime
             volume = Mathf.Clamp01(volume);
             if (CurrentBgm == clip && bgmSources[activeBgmIndex].isPlaying)
             {
-                if (Mathf.Approximately(bgmVolume, volume)) return;
+                if (!bgmStopping && Mathf.Approximately(bgmVolume, volume)) return;
+                bgmStopping = false;
                 bgmVolume = volume;
                 StartFade(FadeSecondsOr(fadeSeconds), activeBgmIndex);
                 return;
             }
 
+            bgmStopping = false;
             bgmVolume = volume;
             int nextIndex = 1 - activeBgmIndex;
             AudioSource next = bgmSources[nextIndex];
@@ -156,6 +160,7 @@ namespace TpsDungeon.Audio.Runtime
         public void StopBgm(float fadeSeconds = -1f)
         {
             if (bgmSources == null) return;
+            bgmStopping = true;
             StartFade(FadeSecondsOr(fadeSeconds), -1);
         }
 

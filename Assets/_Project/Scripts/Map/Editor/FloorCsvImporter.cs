@@ -140,6 +140,7 @@ namespace TpsDungeon.Map.Editor
                 bool propsChanged = ApplyProps(route.Layers[i], row) | chancesChanged;
                 if (ApplyElevation(route.Layers[i], row, elevationChanges)) elevationChanged.Add(layer);
                 if (ApplyWallHeight(route.Layers[i], row, wallChanged)) wallChangedLayers.Add(layer);
+                propsChanged |= ApplyBgm(route.Layers[i], row, errors);
 
                 if (config.minRoomCount == min && config.maxRoomCount == max)
                 {
@@ -227,6 +228,45 @@ namespace TpsDungeon.Map.Editor
                 changed = true;
             }
             if (changed) EditorUtility.SetDirty(config);
+            return changed;
+        }
+
+        /// <summary>曲のパス（bgm 列）の前に付ける所。</summary>
+        public const string SoundRoot = "Assets/ThirdParty/Sound/";
+
+        /// <summary>row に曲・音量があれば、層のランダムな階とボス階の両方に入れる。変わったら真。</summary>
+        private static bool ApplyBgm(DungeonRoute.Layer layer, FloorLayerCsv.Row row, List<string> errors)
+        {
+            AudioClip clip = null;
+            if (row.HasBgm)
+            {
+                clip = AssetDatabase.LoadAssetAtPath<AudioClip>(SoundRoot + row.Bgm);
+                if (clip == null)
+                {
+                    errors.Add($"{row.Line} 行目: 層 {row.Layer} の bgm「{row.Bgm}」が {SoundRoot} の下に無い");
+                    return false;
+                }
+            }
+
+            bool changed = false;
+            foreach (FloorConfig config in new[] { layer.randomConfig, layer.bossConfig })
+            {
+                if (config == null) continue;
+                bool dirty = false;
+                if (row.HasBgm && config.bgm != clip)
+                {
+                    config.bgm = clip;
+                    dirty = true;
+                }
+                if (row.HasBgmVolume && !Mathf.Approximately(config.bgmVolume, row.BgmVolume))
+                {
+                    config.bgmVolume = row.BgmVolume;
+                    dirty = true;
+                }
+                if (!dirty) continue;
+                EditorUtility.SetDirty(config);
+                changed = true;
+            }
             return changed;
         }
 
