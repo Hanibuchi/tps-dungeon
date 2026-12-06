@@ -26,12 +26,12 @@ namespace TpsDungeon.Party.Editor
         private const string PathB = TerrainFolder + "rpgpp_lt_terrain_path_01b.prefab";
         private const string Sand = TerrainFolder + "rpgpp_lt_terrain_sand_01.prefab";
         private const string Pine = "Assets/ThirdParty/3D Model/RPGPP_LT/Prefabs/Nature/Vegetation/Trees/rpgpp_lt_tree_pine_01.prefab";
-        private const string Sword = "Assets/_Project/Items/Weapons/Weapon_OneHanded_2C_IronSword.asset";
-        // 敵は第 0 層（Enemies.csv の layers が 0）から選ぶ。空を飛んで遠くから撃つ針蜂 1 体と、地面を歩くとげサボテン 2 体。
-        private const string Cactus = "Assets/_Project/Prefabs/Enemies/ThornCactus.prefab";
+        private const string Sword = "Assets/_Project/Items/Weapons/Weapon_OneHanded_0E_RustySword.asset";
+        private const string Tree01 = "Assets/ThirdParty/3D Model/RPGPP_LT/Prefabs/Nature/Vegetation/Trees/rpgpp_lt_tree_01.prefab";
+        private const string Tree02 = "Assets/ThirdParty/3D Model/RPGPP_LT/Prefabs/Nature/Vegetation/Trees/rpgpp_lt_tree_02.prefab";
+        // 敵は第 0 層（Enemies.csv の layers が 0）から選ぶ。野鳩 2 体と、遠くから撃つ針蜂 1 体。
+        private const string Pigeon = "Assets/_Project/Prefabs/Enemies/WildPigeon.prefab";
         private const string Bee = "Assets/_Project/Prefabs/Enemies/NeedleBee.prefab";
-        // 前に置いていた敵（野鳩）。足すときにとげサボテンへ替える。
-        private const string OldPigeon = "Assets/_Project/Prefabs/Enemies/WildPigeon.prefab";
 
         /// <summary>
         /// 道の中心を通る点（歩く順）。剣を拾い、広場で魔物を倒すまでは城（ダンジョン）が見えないよう森の中を通し、
@@ -64,8 +64,8 @@ namespace TpsDungeon.Party.Editor
 
         private static readonly (string Name, string Prefab, Vector2 At)[] EnemyAt =
         {
-            ("Enemy_Cactus_0", Cactus, new Vector2(12f, -44f)),
-            ("Enemy_Cactus_1", Cactus, new Vector2(13.5f, -48f)),
+            ("Enemy_Pigeon_0", Pigeon, new Vector2(12f, -44f)),
+            ("Enemy_Pigeon_1", Pigeon, new Vector2(13.5f, -48f)),
             ("Enemy_Bee", Bee, new Vector2(15f, -45f)),
         };
 
@@ -178,7 +178,6 @@ namespace TpsDungeon.Party.Editor
             AddCastleScreen(screen, curve, scene, log);
             AddSword(holder, log);
             Transform enemies = Child(holder, "Enemies", log);
-            ReplacePigeons(enemies, log);
             AddEnemies(enemies, log);
             Transform zones = Child(holder, "Zones", log);
             SplitItemsZone(zones, log);
@@ -442,15 +441,18 @@ namespace TpsDungeon.Party.Editor
         }
 
         /// <summary>
-        /// 剣を拾って広場で魔物を倒すまで城（ダンジョン）が見えないよう、広場の出口までの道の城の側に松を並べる（[Tutorial]/Screen/Block_x_z）。
-        /// 道から 4〜11 m、道と広場には掛けず、森の木や岩・ほかの松とは重ねない。幹には当たりを付ける。
+        /// 道の城の側に木を植える（[Tutorial]/Screen）。
+        /// - 広場の出口まで（Block_x_z、松）: 剣を拾って広場で魔物を倒すまで城（ダンジョン）が見えないよう、道から 4〜11 m に並べる。
+        /// - 広場の出口から先（Tail_x_z、森と同じ広葉樹と松を混ぜる）: 森を抜ける最後の区間も城の側が森に見えるよう、道から 4〜8.5 m に植える。
+        ///   村の道・小物・スポーン地点など当たりのある物には掛けない。
+        /// 道と広場には掛けず、森の木や岩・ほかの植えた木とは重ねない。幹には当たりを付ける。
         /// 置き場所は格子で決まるので、何度回しても同じ所（もうある物は足さない）。
         /// </summary>
         private static void AddCastleScreen(Transform screen, List<Vector3> curve, Scene scene, List<string> log)
         {
-            List<Vector3> before = curve.GetRange(0, Mathf.Min(CurveIndexOf(PlazaExit) + 1, curve.Count));
+            int exit = Mathf.Min(CurveIndexOf(PlazaExit), curve.Count - 1);
 
-            // 重ねない相手: 森の木と岩、もう置いてある松。
+            // 重ねない相手: 森の木と岩、もう植えてある木。
             var taken = new List<Vector2>();
             foreach (GameObject root in scene.GetRootGameObjects())
             {
@@ -462,13 +464,24 @@ namespace TpsDungeon.Party.Editor
                     if (item.name.Contains("_tree_") || item.name.Contains("_rock_")) taken.Add(new Vector2(item.position.x, item.position.z));
                 }
             }
-            foreach (Transform pine in screen) taken.Add(new Vector2(pine.position.x, pine.position.z));
+            foreach (Transform tree in screen) taken.Add(new Vector2(tree.position.x, tree.position.z));
 
+            int blocks = Plant(screen, curve, curve.GetRange(0, exit + 1), taken, "Block", 11f, mixed: false, avoidSolids: false);
+            if (blocks > 0) log.Add($"広場を出るまで城を隠す松 {blocks} 本を置いた");
+            int tail = Plant(screen, curve, curve.GetRange(exit, curve.Count - exit), taken, "Tail", 8.5f, mixed: true, avoidSolids: true);
+            if (tail > 0) log.Add($"道の最後の区間の城の側に木 {tail} 本を植えた");
+        }
+
+        /// <summary>segment（曲線の一部）の城の側、道から near〜far m に木を植える。植えた数を返す。</summary>
+        /// <param name="mixed">森と同じ広葉樹 2 種と松を混ぜる。false なら松だけ。</param>
+        /// <param name="avoidSolids">当たりのある物（村の道・小物・スポーン地点のキャラなど。地面と道は除く）の近くには植えない。</param>
+        private static int Plant(Transform screen, List<Vector3> curve, List<Vector3> segment, List<Vector2> taken,
+            string prefix, float far, bool mixed, bool avoidSolids)
+        {
             const float spacing = 2.6f;
             const float near = RoadHalfWidth + 1.2f;
-            const float far = 11f;
             float xMin = float.PositiveInfinity, xMax = float.NegativeInfinity, zMin = float.PositiveInfinity, zMax = float.NegativeInfinity;
-            foreach (Vector3 p in before)
+            foreach (Vector3 p in segment)
             {
                 xMin = Mathf.Min(xMin, p.x);
                 xMax = Mathf.Max(xMax, p.x);
@@ -481,7 +494,7 @@ namespace TpsDungeon.Party.Editor
             {
                 for (int iz = Mathf.FloorToInt((zMin - far) / spacing); iz <= Mathf.CeilToInt((zMax + far) / spacing); iz++)
                 {
-                    string name = $"Block_{ix}_{iz}";
+                    string name = $"{prefix}_{ix}_{iz}";
                     if (screen.Find(name) != null) continue;
 
                     // 格子の点を少し揺らして、並木に見えないようにする（何度回しても同じ揺れ）。
@@ -489,7 +502,7 @@ namespace TpsDungeon.Party.Editor
                     float jz = Mathf.Repeat(ix * 39.346f + iz * 11.135f, 1f) - 0.5f;
                     var at = new Vector2(ix * spacing + jx * spacing * 0.6f, iz * spacing + jz * spacing * 0.6f);
 
-                    float d = DistanceToCurve(before, at, out Vector2 nearest);
+                    float d = DistanceToCurve(segment, at, out Vector2 nearest);
                     if (d < near || d > far) continue;
                     if (DistanceToCurve(curve, at, out _) < near) continue;
                     if (Vector2.Distance(at, PlazaCenter) < PlazaRadius + 1f) continue;
@@ -506,12 +519,15 @@ namespace TpsDungeon.Party.Editor
                         }
                     }
                     if (crowded) continue;
+                    if (avoidSolids && NearSolid(screen, at)) continue;
 
                     float yaw = Mathf.Repeat(at.x * 37f + at.y * 11f, 360f);
-                    GameObject pine = Place(Pine, screen, name, new Vector3(at.x, 0f, at.y), yaw, 0f);
-                    if (pine == null) continue;
-                    pine.transform.localScale = Vector3.one * (1.15f + Mathf.Repeat(at.x * 0.37f + at.y * 0.53f, 0.45f));
-                    var trunk = pine.AddComponent<CapsuleCollider>();
+                    float pick = Mathf.Repeat(at.x * 0.731f + at.y * 0.417f, 1f);
+                    string prefab = !mixed || pick < 0.34f ? Pine : pick < 0.67f ? Tree01 : Tree02;
+                    GameObject tree = Place(prefab, screen, name, new Vector3(at.x, 0f, at.y), yaw, 0f);
+                    if (tree == null) continue;
+                    tree.transform.localScale = Vector3.one * (1.15f + Mathf.Repeat(at.x * 0.37f + at.y * 0.53f, 0.45f));
+                    var trunk = tree.AddComponent<CapsuleCollider>();
                     trunk.center = new Vector3(0f, 2f, 0f);
                     trunk.height = 4f;
                     trunk.radius = 0.35f;
@@ -519,31 +535,30 @@ namespace TpsDungeon.Party.Editor
                     added++;
                 }
             }
-            if (added > 0) log.Add($"広場を出るまで城を隠す松 {added} 本を置いた");
+            return added;
         }
 
-        /// <summary>前に置いた野鳩の場所（Enemy_Pigeon_n）を、同じ位置のままとげサボテン（Enemy_Cactus_n）に替える。</summary>
-        private static void ReplacePigeons(Transform enemies, List<string> log)
+        /// <summary>
+        /// at のまわりに、当たりのある物があるか。地面のタイルとチュートリアルの物は数えない。
+        /// 村の道（[Scenery]/Roads）は広め（3.5 m）に避け、入口をふさがない。
+        /// </summary>
+        private static bool NearSolid(Transform inside, Vector2 at)
         {
-            var cactus = AssetDatabase.LoadAssetAtPath<GameObject>(Cactus);
-            var pigeon = AssetDatabase.LoadAssetAtPath<GameObject>(OldPigeon);
-            if (cactus == null) return;
+            Transform holder = inside;
+            while (holder != null && holder.name != HolderName) holder = holder.parent;
 
-            int replaced = 0;
-            foreach (TutorialEnemySpot spot in enemies.GetComponentsInChildren<TutorialEnemySpot>(true))
+            Vector3 center = OnGround(new Vector3(at.x, 0f, at.y), inside) + Vector3.up * 1.2f;
+            foreach (Collider c in Physics.OverlapSphere(center, 3.5f, ~0, QueryTriggerInteraction.Ignore))
             {
-                if (!spot.name.StartsWith("Enemy_Pigeon_") || (pigeon != null && spot.Enemy != pigeon)) continue;
-                string name = "Enemy_Cactus_" + spot.name.Substring("Enemy_Pigeon_".Length);
-                if (enemies.Find(name) != null) continue;
-
-                Undo.RecordObject(spot.gameObject, "チュートリアルの道");
-                Undo.RecordObject(spot, "チュートリアルの道");
-                spot.name = name;
-                spot.Enemy = cactus;
-                EditorUtility.SetDirty(spot);
-                replaced++;
+                if (c.transform.parent != null && c.transform.parent.name == "Roads") return true;
             }
-            if (replaced > 0) log.Add($"野鳩 {replaced} 体をとげサボテンに替えた");
+            foreach (Collider c in Physics.OverlapSphere(center, 1.6f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (holder != null && c.transform.IsChildOf(holder)) continue;
+                if (c.name.Contains("terrain_grass") || (c.transform.parent != null && c.transform.parent.name == "Roads")) continue;
+                return true;
+            }
+            return false;
         }
 
         /// <summary>区間が前の位置・広さ（<see cref="OldLayout"/>）のままなら、今の位置・広さへ移す。手で動かしていれば触らない。</summary>
