@@ -13,7 +13,7 @@ namespace TpsDungeon.Party
     /// インタラクトでゴールドを払って引くと、ふたが開いて中から武器がせり上がる。武器にインタラクトすると拾え（手持ち、埋まっていればバッグへ）、
     /// 拾われるとふたが閉まってまた引ける。持ちきれないときは払う前に断る。
     /// 引いたまままだ拾っていない武器は <see cref="GachaPending"/> に持つので、店を出て戻っても宝箱は開いたまま同じ武器が入っている。
-    /// 台は魂の強化「ガチャ」でその番号（tier）を解放するまで引けない。値段と重みは店の表（GachaMachines.csv）の台 tier の行。
+    /// 台は魂の強化「ガチャ」でその番号（tier）を解放するまで出てこない（台ごと隠す）。値段と重みは店の表（GachaMachines.csv）の台 tier の行。
     /// ダンジョンの台（dungeon）も地上と同じく tier を開放するまで引けない。階は出ると作り直しなので、引いたままの武器は保存しない
     /// （<see cref="GachaPending"/> は地上の台のもので、同じ tier を触らない）。
     /// </summary>
@@ -91,6 +91,10 @@ namespace TpsDungeon.Party
         /// <summary>この台を解放してあるか。</summary>
         public bool IsUnlocked => MetaUpgrades.GachaTiers.Contains(tier);
 
+        /// <summary>隠すときの単位。生成器は台ごとに Machine_{tier} の下へ宝箱・ろうそく・明かりを置く。無ければ宝箱だけ。</summary>
+        private Transform Stand =>
+            transform.parent != null && transform.parent.name.StartsWith("Machine_") ? transform.parent : transform;
+
         private ShopTable.Machine Machine => ShopTable.Default != null ? ShopTable.Default.MachineOf(tier) : null;
 
         private static long Gold => Party.Current != null ? Party.Current.Gold : 0;
@@ -102,6 +106,14 @@ namespace TpsDungeon.Party
 
         private void Start()
         {
+            // まだ解放していない台は並べない（台ごと、ろうそくや明かりも含めて隠す）。
+            // 解放は死後の世界でしか起きないので、部屋に入ったときに 1 回見れば足りる。
+            if (!IsUnlocked)
+            {
+                Stand.gameObject.SetActive(false);
+                return;
+            }
+
             if (dungeon) return;
 
             // 前に引いたまま拾わずに出ていった武器があれば、開いたまま置いておく。
