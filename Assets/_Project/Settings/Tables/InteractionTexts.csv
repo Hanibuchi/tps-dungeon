@@ -17,6 +17,7 @@ vault,金庫を開く,,金庫,ゴールドを預けておける。預けたゴ�
 # 対応する入力を全部押すと消える（どの入力かはシーンの TutorialZone に書く）
 tutorial_move,,,歩く・見回す,{Move} で歩く。\nマウス（右スティック）で見回す。\n道に沿って進もう。
 tutorial_sprint,,,走る,{Sprint} を押しながら歩くと走れる。
+tutorial_jump,,,跳ぶ,{Jump} で跳ぶ。\n段差や倒れた木は跳び越えられる。
 tutorial_pickup,,,拾う,道に剣が落ちている。\n照準を合わせて {Interact} で拾おう。
 tutorial_attack,,,戦う,魔物が出た。\n{Attack} で攻撃しよう。
 tutorial_drop,,,落とす・拾い直す,{Drop} で手に持つ物を落とす。\n{Interact} で拾い直せる。

@@ -12,8 +12,8 @@ namespace TpsDungeon.Party.Editor
     /// 地上の南（村のスポーンの背後の森）に、チュートリアルの道（[Surface]/Tutorial）を足す。
     /// 南西の端（<see cref="PlayerSpawnPoint.TutorialStart"/>）から村の道まで、森の中を曲がりくねって進む。
     /// 道に沿って区間（<see cref="TutorialZone"/>）を並べ、入ると操作の案内が出る（文言は InteractionTexts.csv の tutorial_* の行）。
-    /// 途中で剣を拾い（<see cref="TutorialItemSpot"/>）、その先の広場で魔物と戦い（<see cref="TutorialEnemySpot"/>）、森を抜けると城（ダンジョン）が見える。
-    /// 開始地点からは城が見えないよう、城の方向に木を足す。
+    /// 途中で剣を拾い（<see cref="TutorialItemSpot"/>）、その先の広場で魔物と戦い（<see cref="TutorialEnemySpot"/>）、広場を出て北へ折れると城（ダンジョン）が見える。
+    /// 見る所が 1 つになるよう、広場を出るまでは城が見えないように、道の城の側に松を並べる。
     /// 無い物だけを足す（置いた物を手で動かしていても戻さない）。道と広場にかかる森の木・藪・岩は脇へずらす。
     /// 足したら歩ける範囲を広げて NavMesh を焼き直す（<see cref="SurfaceScenery.BakeNavMesh"/>。見えない壁と地図も揃う）。
     /// </summary>
@@ -27,20 +27,30 @@ namespace TpsDungeon.Party.Editor
         private const string Sand = TerrainFolder + "rpgpp_lt_terrain_sand_01.prefab";
         private const string Pine = "Assets/ThirdParty/3D Model/RPGPP_LT/Prefabs/Nature/Vegetation/Trees/rpgpp_lt_tree_pine_01.prefab";
         private const string Sword = "Assets/_Project/Items/Weapons/Weapon_OneHanded_2C_IronSword.asset";
-        private const string Pigeon = "Assets/_Project/Prefabs/Enemies/WildPigeon.prefab";
+        // 敵は第 0 層（Enemies.csv の layers が 0）から選ぶ。空を飛んで遠くから撃つ針蜂 1 体と、地面を歩くとげサボテン 2 体。
+        private const string Cactus = "Assets/_Project/Prefabs/Enemies/ThornCactus.prefab";
         private const string Bee = "Assets/_Project/Prefabs/Enemies/NeedleBee.prefab";
+        // 前に置いていた敵（野鳩）。足すときにとげサボテンへ替える。
+        private const string OldPigeon = "Assets/_Project/Prefabs/Enemies/WildPigeon.prefab";
 
         /// <summary>
-        /// 道の中心を通る点（歩く順）。最後は村の道の南端（z ≈ −30）で、森を抜けると正面に城が見えるよう北へ向かって終える。
+        /// 道の中心を通る点（歩く順）。剣を拾い、広場で魔物を倒すまでは城（ダンジョン）が見えないよう森の中を通し、
+        /// 広場を出て東から北へ折れたところで正面に城が見える。最後は西へ向かって村の道の南端（z ≈ −30）につなぐ。
         /// z ≈ −76 より南は遠景の丘（[Scenery]/Land、当たり無し）の裾が地面を覆うので、その手前に収める。
         /// </summary>
         private static readonly Vector2[] Route =
         {
             new Vector2(-24f, -73f), new Vector2(-16f, -70f), new Vector2(-10f, -63f), new Vector2(-13f, -55f),
             new Vector2(-21f, -49f), new Vector2(-19f, -41f), new Vector2(-9f, -39f), new Vector2(0f, -45f),
-            new Vector2(10f, -48f), new Vector2(16f, -42f), new Vector2(9f, -40f), new Vector2(2f, -37f),
-            new Vector2(0f, -30f),
+            new Vector2(10f, -48f), new Vector2(16f, -42f), new Vector2(20f, -37f), new Vector2(17f, -32.5f),
+            new Vector2(9f, -31f), new Vector2(0f, -30f),
         };
+
+        /// <summary>広場の出口（<see cref="Route"/> の番号）。ここまでの道からは城が見えないよう、城の側に松を並べる。</summary>
+        private const int PlazaExit = 9;
+
+        /// <summary>城（ダンジョン）の方向を測る点。城の正面の少し手前。</summary>
+        private static readonly Vector2 CastleAt = new Vector2(2f, 45f);
 
         // 道の部品（長さ約 11 m・幅約 4.4 m）を曲線に沿って置く間隔。曲がり目で途切れないよう詰める。
         private const float TileStep = 6.5f;
@@ -54,13 +64,13 @@ namespace TpsDungeon.Party.Editor
 
         private static readonly (string Name, string Prefab, Vector2 At)[] EnemyAt =
         {
-            ("Enemy_Pigeon_0", Pigeon, new Vector2(12f, -44f)),
-            ("Enemy_Pigeon_1", Pigeon, new Vector2(13.5f, -48f)),
+            ("Enemy_Cactus_0", Cactus, new Vector2(12f, -44f)),
+            ("Enemy_Cactus_1", Cactus, new Vector2(13.5f, -48f)),
             ("Enemy_Bee", Bee, new Vector2(15f, -45f)),
         };
 
         // 道を置く前に当たりを付けておく地面の範囲（道と広場を含む）。
-        private static readonly Rect GroundArea = Rect.MinMaxRect(-32f, -80f, 24f, -29f);
+        private static readonly Rect GroundArea = Rect.MinMaxRect(-32f, -80f, 27f, -29f);
 
         private readonly struct Zone
         {
@@ -87,9 +97,21 @@ namespace TpsDungeon.Party.Editor
             }
         }
 
-        // 最後の区間（森を抜ける手前）。落とす → 持ち物 → 地図 の案内を同じ所に重ね、1 つずつ順に出す。
-        private static readonly Vector2 LastCenter = new Vector2(3f, -34.5f);
-        private static readonly Vector2 LastSize = new Vector2(14f, 9f);
+        // 最後の区間（城が見えてから村へ向かう所）。落とす → 持ち物 → 地図 の案内を同じ所に重ね、1 つずつ順に出す。
+        private static readonly Vector2 LastCenter = new Vector2(9f, -31.5f);
+        private static readonly Vector2 LastSize = new Vector2(16f, 6f);
+
+        /// <summary>
+        /// 前に置いていた区間の位置・広さ。今のシーンの区間がこのままなら（手で動かしていなければ）、今の位置・広さへ移す。
+        /// </summary>
+        private static readonly (string Name, Vector2 Center, Vector2 Size)[] OldLayout =
+        {
+            ("Zone_Sprint", new Vector2(-11.5f, -60f), new Vector2(12f, 14f)),
+            ("Zone_Pickup", new Vector2(-20f, -46f), new Vector2(12f, 12f)),
+            ("Zone_Drop", new Vector2(3f, -34.5f), new Vector2(14f, 9f)),
+            ("Zone_Inventory", new Vector2(3f, -34.5f), new Vector2(14f, 9f)),
+            ("Zone_Map", new Vector2(3f, -34.5f), new Vector2(14f, 9f)),
+        };
 
         // 前は 1 つの区間（Zone_Items・tutorial_items）にまとめて出していた。足すときにこれを落とすの区間へ変える。
         private const string OldItemsZone = "Zone_Items";
@@ -100,8 +122,9 @@ namespace TpsDungeon.Party.Editor
         {
             new Zone("Zone_Move", "tutorial_move", new Vector2(-20f, -71.5f), new Vector2(14f, 10f),
                 "Move:up", "Move:left", "Move:down", "Move:right", "Look"),
-            new Zone("Zone_Sprint", "tutorial_sprint", new Vector2(-11.5f, -60f), new Vector2(12f, 14f), "Sprint"),
-            new Zone("Zone_Pickup", "tutorial_pickup", new Vector2(-20f, -46f), new Vector2(12f, 12f), "Interact"),
+            new Zone("Zone_Sprint", "tutorial_sprint", new Vector2(-11.5f, -62f), new Vector2(12f, 10f), "Sprint"),
+            new Zone("Zone_Jump", "tutorial_jump", new Vector2(-13f, -54f), new Vector2(12f, 6f), "Jump"),
+            new Zone("Zone_Pickup", "tutorial_pickup", new Vector2(-20f, -45.5f), new Vector2(12f, 11f), "Interact"),
             new Zone("Zone_Attack", "tutorial_attack", new Vector2(9f, -46f), new Vector2(18f, 14f), "Attack"),
             new Zone("Zone_Drop", "tutorial_drop", LastCenter, LastSize, "Drop", "Interact"),
             new Zone("Zone_Inventory", "tutorial_inventory", "tutorial_drop", LastCenter, LastSize, "Inventory"),
@@ -147,13 +170,19 @@ namespace TpsDungeon.Party.Editor
             Transform holder = Child(surface.transform, HolderName, log);
             AddStart(holder, curve, log);
             Transform road = Child(holder, "Road", log);
+            RelayRoad(road, curve, log);
             AddRoad(road, curve, log);
             SolidifyRoad(road, log);
-            AddScreen(Child(holder, "Screen", log), curve, log);
+            Transform screen = Child(holder, "Screen", log);
+            AddScreen(screen, curve, log);
+            AddCastleScreen(screen, curve, scene, log);
             AddSword(holder, log);
-            AddEnemies(Child(holder, "Enemies", log), log);
+            Transform enemies = Child(holder, "Enemies", log);
+            ReplacePigeons(enemies, log);
+            AddEnemies(enemies, log);
             Transform zones = Child(holder, "Zones", log);
             SplitItemsZone(zones, log);
+            MoveOldZones(zones, log);
             AddZones(zones, log);
             int moved = ClearForest(scene, curve);
             if (moved > 0) log.Add($"道と広場にかかる森の物 {moved} 個を脇へずらした");
@@ -271,26 +300,56 @@ namespace TpsDungeon.Party.Editor
             log.Add("道の端に開始地点を置いた");
         }
 
-        private static void AddRoad(Transform road, List<Vector3> curve, List<string> log)
+        /// <summary>道の部品を置く所（名前・位置・向き）。曲線に沿って <see cref="TileStep"/> おき。</summary>
+        private static List<(string Name, Vector3 At, float Yaw, string Prefab)> RoadTiles(List<Vector3> curve)
         {
-            int added = 0;
+            var tiles = new List<(string, Vector3, float, string)>();
             float travelled = 0f;
             float next = 2.5f;
-            int tile = 0;
             for (int i = 1; i < curve.Count; i++)
             {
                 travelled += Vector3.Distance(curve[i - 1], curve[i]);
                 if (travelled < next) continue;
                 next += TileStep;
 
-                string name = $"Path_{tile}";
-                int count = tile++;
-                if (road.Find(name) != null) continue;
-
                 // 部品は長い辺がローカルの x。進む向きに長い辺を合わせる。
                 Vector3 t = Tangent(curve, i);
                 float yaw = Mathf.Atan2(-t.z, t.x) * Mathf.Rad2Deg;
-                if (Place(count % 2 == 0 ? PathA : PathB, road, name, curve[i], yaw, 0.2f) != null) added++;
+                int n = tiles.Count;
+                tiles.Add(($"Path_{n}", curve[i], yaw, n % 2 == 0 ? PathA : PathB));
+            }
+            return tiles;
+        }
+
+        /// <summary>
+        /// 道の形を変えたあと、もう道の上に無い部品（置くはずの所から 1.5 m より離れた Path_n）を消す。<see cref="AddRoad"/> が今の形で置き直す。
+        /// 今の形のまま置いてある部品は触らない。
+        /// </summary>
+        private static void RelayRoad(Transform road, List<Vector3> curve, List<string> log)
+        {
+            var expected = new Dictionary<string, Vector3>();
+            foreach (var tile in RoadTiles(curve)) expected[tile.Name] = tile.At;
+
+            var stale = new List<GameObject>();
+            foreach (Transform piece in road)
+            {
+                if (!piece.name.StartsWith("Path_")) continue;
+                Vector3 p = piece.position;
+                bool fits = expected.TryGetValue(piece.name, out Vector3 at)
+                    && Vector2.Distance(new Vector2(p.x, p.z), new Vector2(at.x, at.z)) < 1.5f;
+                if (!fits) stale.Add(piece.gameObject);
+            }
+            foreach (GameObject go in stale) Undo.DestroyObjectImmediate(go);
+            if (stale.Count > 0) log.Add($"道の形が変わったので、外れた部品 {stale.Count} 枚を置き直す");
+        }
+
+        private static void AddRoad(Transform road, List<Vector3> curve, List<string> log)
+        {
+            int added = 0;
+            foreach (var tile in RoadTiles(curve))
+            {
+                if (road.Find(tile.Name) != null) continue;
+                if (Place(tile.Prefab, road, tile.Name, tile.At, tile.Yaw, 0.2f) != null) added++;
             }
 
             if (road.Find("Plaza") == null)
@@ -369,6 +428,147 @@ namespace TpsDungeon.Party.Editor
                 }
             }
             if (added > 0) log.Add($"開始地点から城を隠す松 {added} 本を置いた");
+        }
+
+        /// <summary>曲線のうち、<see cref="Route"/> の routeIndex 番目の点に当たる番号。</summary>
+        private static int CurveIndexOf(int routeIndex)
+        {
+            int index = 0;
+            for (int i = 0; i < routeIndex && i < Route.Length - 1; i++)
+            {
+                index += Mathf.Max(2, Mathf.CeilToInt(Vector2.Distance(Route[i], Route[i + 1]) / 0.5f));
+            }
+            return index;
+        }
+
+        /// <summary>
+        /// 剣を拾って広場で魔物を倒すまで城（ダンジョン）が見えないよう、広場の出口までの道の城の側に松を並べる（[Tutorial]/Screen/Block_x_z）。
+        /// 道から 4〜11 m、道と広場には掛けず、森の木や岩・ほかの松とは重ねない。幹には当たりを付ける。
+        /// 置き場所は格子で決まるので、何度回しても同じ所（もうある物は足さない）。
+        /// </summary>
+        private static void AddCastleScreen(Transform screen, List<Vector3> curve, Scene scene, List<string> log)
+        {
+            List<Vector3> before = curve.GetRange(0, Mathf.Min(CurveIndexOf(PlazaExit) + 1, curve.Count));
+
+            // 重ねない相手: 森の木と岩、もう置いてある松。
+            var taken = new List<Vector2>();
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                if (root.name != "[Scenery]") continue;
+                Transform forest = root.transform.Find("Forest");
+                if (forest == null) continue;
+                foreach (Transform item in forest)
+                {
+                    if (item.name.Contains("_tree_") || item.name.Contains("_rock_")) taken.Add(new Vector2(item.position.x, item.position.z));
+                }
+            }
+            foreach (Transform pine in screen) taken.Add(new Vector2(pine.position.x, pine.position.z));
+
+            const float spacing = 2.6f;
+            const float near = RoadHalfWidth + 1.2f;
+            const float far = 11f;
+            float xMin = float.PositiveInfinity, xMax = float.NegativeInfinity, zMin = float.PositiveInfinity, zMax = float.NegativeInfinity;
+            foreach (Vector3 p in before)
+            {
+                xMin = Mathf.Min(xMin, p.x);
+                xMax = Mathf.Max(xMax, p.x);
+                zMin = Mathf.Min(zMin, p.z);
+                zMax = Mathf.Max(zMax, p.z);
+            }
+
+            int added = 0;
+            for (int ix = Mathf.FloorToInt((xMin - far) / spacing); ix <= Mathf.CeilToInt((xMax + far) / spacing); ix++)
+            {
+                for (int iz = Mathf.FloorToInt((zMin - far) / spacing); iz <= Mathf.CeilToInt((zMax + far) / spacing); iz++)
+                {
+                    string name = $"Block_{ix}_{iz}";
+                    if (screen.Find(name) != null) continue;
+
+                    // 格子の点を少し揺らして、並木に見えないようにする（何度回しても同じ揺れ）。
+                    float jx = Mathf.Repeat(ix * 12.9898f + iz * 78.233f, 1f) - 0.5f;
+                    float jz = Mathf.Repeat(ix * 39.346f + iz * 11.135f, 1f) - 0.5f;
+                    var at = new Vector2(ix * spacing + jx * spacing * 0.6f, iz * spacing + jz * spacing * 0.6f);
+
+                    float d = DistanceToCurve(before, at, out Vector2 nearest);
+                    if (d < near || d > far) continue;
+                    if (DistanceToCurve(curve, at, out _) < near) continue;
+                    if (Vector2.Distance(at, PlazaCenter) < PlazaRadius + 1f) continue;
+                    // 城の側だけ（道のいちばん近い所から見て、城の方へ 70° 以内）。
+                    Vector2 toCastle = (CastleAt - nearest).normalized;
+                    if (Vector2.Dot((at - nearest).normalized, toCastle) < 0.35f) continue;
+                    bool crowded = false;
+                    foreach (Vector2 other in taken)
+                    {
+                        if ((other - at).sqrMagnitude < 1.7f * 1.7f)
+                        {
+                            crowded = true;
+                            break;
+                        }
+                    }
+                    if (crowded) continue;
+
+                    float yaw = Mathf.Repeat(at.x * 37f + at.y * 11f, 360f);
+                    GameObject pine = Place(Pine, screen, name, new Vector3(at.x, 0f, at.y), yaw, 0f);
+                    if (pine == null) continue;
+                    pine.transform.localScale = Vector3.one * (1.15f + Mathf.Repeat(at.x * 0.37f + at.y * 0.53f, 0.45f));
+                    var trunk = pine.AddComponent<CapsuleCollider>();
+                    trunk.center = new Vector3(0f, 2f, 0f);
+                    trunk.height = 4f;
+                    trunk.radius = 0.35f;
+                    taken.Add(at);
+                    added++;
+                }
+            }
+            if (added > 0) log.Add($"広場を出るまで城を隠す松 {added} 本を置いた");
+        }
+
+        /// <summary>前に置いた野鳩の場所（Enemy_Pigeon_n）を、同じ位置のままとげサボテン（Enemy_Cactus_n）に替える。</summary>
+        private static void ReplacePigeons(Transform enemies, List<string> log)
+        {
+            var cactus = AssetDatabase.LoadAssetAtPath<GameObject>(Cactus);
+            var pigeon = AssetDatabase.LoadAssetAtPath<GameObject>(OldPigeon);
+            if (cactus == null) return;
+
+            int replaced = 0;
+            foreach (TutorialEnemySpot spot in enemies.GetComponentsInChildren<TutorialEnemySpot>(true))
+            {
+                if (!spot.name.StartsWith("Enemy_Pigeon_") || (pigeon != null && spot.Enemy != pigeon)) continue;
+                string name = "Enemy_Cactus_" + spot.name.Substring("Enemy_Pigeon_".Length);
+                if (enemies.Find(name) != null) continue;
+
+                Undo.RecordObject(spot.gameObject, "チュートリアルの道");
+                Undo.RecordObject(spot, "チュートリアルの道");
+                spot.name = name;
+                spot.Enemy = cactus;
+                EditorUtility.SetDirty(spot);
+                replaced++;
+            }
+            if (replaced > 0) log.Add($"野鳩 {replaced} 体をとげサボテンに替えた");
+        }
+
+        /// <summary>区間が前の位置・広さ（<see cref="OldLayout"/>）のままなら、今の位置・広さへ移す。手で動かしていれば触らない。</summary>
+        private static void MoveOldZones(Transform zones, List<string> log)
+        {
+            int moved = 0;
+            foreach (var (name, oldCenter, oldSize) in OldLayout)
+            {
+                Transform t = zones.Find(name);
+                if (t == null || !t.TryGetComponent(out TutorialZone zone)) continue;
+                Vector3 p = t.position;
+                if (Vector2.Distance(new Vector2(p.x, p.z), oldCenter) > 0.01f || Vector2.Distance(zone.Size, oldSize) > 0.01f) continue;
+
+                foreach (Zone z in Zones)
+                {
+                    if (z.Name != name) continue;
+                    Undo.RecordObject(t, "チュートリアルの道");
+                    Undo.RecordObject(zone, "チュートリアルの道");
+                    t.position = OnGround(new Vector3(z.Center.x, 0f, z.Center.y), zones);
+                    zone.Size = z.Size;
+                    EditorUtility.SetDirty(zone);
+                    moved++;
+                }
+            }
+            if (moved > 0) log.Add($"区間 {moved} つを今の位置・広さへ移した");
         }
 
         private static void AddSword(Transform holder, List<string> log)

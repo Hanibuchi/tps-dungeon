@@ -93,6 +93,11 @@ MonoBehaviour:
     closedPrompt: 
     title: "\u8D70\u308B"
     description: "{Sprint} \u3092\u62BC\u3057\u306A\u304C\u3089\u6B69\u304F\u3068\u8D70\u308C\u308B\u3002"
+  - id: tutorial_jump
+    prompt: 
+    closedPrompt: 
+    title: "\u8DF3\u3076"
+    description: "{Jump} \u3067\u8DF3\u3076\u3002\n\u6BB5\u5DEE\u3084\u5012\u308C\u305F\u6728\u306F\u8DF3\u3073\u8D8A\u3048\u3089\u308C\u308B\u3002"
   - id: tutorial_pickup
     prompt: 
     closedPrompt: 
