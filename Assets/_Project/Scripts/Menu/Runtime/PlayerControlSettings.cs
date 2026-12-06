@@ -111,13 +111,19 @@ namespace TpsDungeon.Menu
             ApplyScroll();
         }
 
-        /// <summary>操作タブの設定（感度・上下反転・なめらかスクロールの無視・ホイール反転）を既定に戻す。</summary>
+        /// <summary>地図をカメラの向きに回すか（<see cref="MapViewSettings"/>）。</summary>
+        public bool RotateMapWithCamera => MapViewSettings.RotateWithCamera;
+
+        public void SetRotateMapWithCamera(bool value) => MapViewSettings.RotateWithCamera = value;
+
+        /// <summary>操作タブの設定（感度・上下反転・なめらかスクロールの無視・ホイール反転・地図の向き）を既定に戻す。</summary>
         public void ResetControls()
         {
             SetMouseSensitivity(LookSettings.DefaultSensitivity);
             SetInvertY(false);
             SetDiscreteScroll(false);
             SetInvertScroll(false);
+            SetRotateMapWithCamera(MapViewSettings.DefaultRotateWithCamera);
         }
 
         /// <summary>今のキー設定を覚える。ディスクへの書き出しは <see cref="Flush"/>。</summary>

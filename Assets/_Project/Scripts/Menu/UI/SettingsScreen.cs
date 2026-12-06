@@ -41,6 +41,7 @@ namespace TpsDungeon.Menu.UI
         private readonly Toggle invertY;
         private readonly Toggle discreteScroll;
         private readonly Toggle invertScroll;
+        private readonly Toggle mapRotate;
         private Tab current;
 
         /// <summary>「戻る」が押された。</summary>
@@ -75,6 +76,7 @@ namespace TpsDungeon.Menu.UI
             invertY = root.Q<Toggle>("invert-y");
             discreteScroll = root.Q<Toggle>("discrete-scroll");
             invertScroll = root.Q<Toggle>("invert-scroll");
+            mapRotate = root.Q<Toggle>("map-rotate");
             if (sensitivity != null)
             {
                 sensitivity.lowValue = LookSettings.MinSensitivity;
@@ -91,6 +93,7 @@ namespace TpsDungeon.Menu.UI
             invertY?.RegisterValueChangedCallback(evt => controls?.SetInvertY(evt.newValue));
             discreteScroll?.RegisterValueChangedCallback(evt => controls?.SetDiscreteScroll(evt.newValue));
             invertScroll?.RegisterValueChangedCallback(evt => controls?.SetInvertScroll(evt.newValue));
+            mapRotate?.RegisterValueChangedCallback(evt => controls?.SetRotateMapWithCamera(evt.newValue));
             Clicked(root, "controls-reset", () =>
             {
                 controls?.ResetControls();
@@ -217,6 +220,7 @@ namespace TpsDungeon.Menu.UI
             invertY?.SetValueWithoutNotify(controls.InvertY);
             discreteScroll?.SetValueWithoutNotify(controls.DiscreteScroll);
             invertScroll?.SetValueWithoutNotify(controls.InvertScroll);
+            mapRotate?.SetValueWithoutNotify(controls.RotateMapWithCamera);
         }
 
         private void ShowSensitivity(float value)

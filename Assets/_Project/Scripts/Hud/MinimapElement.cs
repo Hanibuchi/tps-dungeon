@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 namespace TpsDungeon.Hud
 {
     /// <summary>
-    /// 入った部屋だけを俯瞰で描く小さな地図。北（ワールド +Z）が常に上で、プレイヤーを中心に据える。
+    /// 入った部屋だけを俯瞰で描く小さな地図。ふだんは北（ワールド +Z）が上で、プレイヤーを中心に据える。<see cref="SetViewRotation"/> でカメラの向きを上にできる。
     /// 部屋・ドア・プレイヤーの向きを Painter2D で描く。階の印（上り・下り階段・ショップ・ボス部屋・ショートカットの井戸）は、地上の印と同じ金縁の丸い札に記号を描く（井戸は層のローマ数字）。
     /// 地上では、真上から撮った地上の絵（<see cref="SurfaceMapSource"/>）を下に敷き、城の土台と、ダンジョンの入口・武器屋・銀行・解放したショートカット（層のローマ数字）の印を重ねる。
     /// 色と縮尺は USS のカスタムプロパティ（--map-*）で変えられる。--map-fit-surface を 1 にすると、地上では地上全体を収めて描く。--map-show-names を 1 にすると、建物・入口の印の下に名前を出す（どちらも大きな地図）。
@@ -48,6 +48,7 @@ namespace TpsDungeon.Hud
         private Color markerRimColor = new Color32(212, 172, 96, 255);
         private Color markerGlyphColor = new Color32(240, 226, 196, 255);
 
+        private readonly VisualElement rotor;
         private readonly VisualElement backdrop;
         private readonly VisualElement canvas;
         private readonly VisualElement labels;
@@ -61,10 +62,20 @@ namespace TpsDungeon.Hud
         private Vector2 playerCell;
         private float playerYaw;
         private bool hasPlayer;
+        private float viewRotation;
 
         public MinimapElement()
         {
             pickingMode = PickingMode.Ignore;
+            // 絵・図形・文字をまとめて回す入れ物（地図をカメラの向きに合わせるとき）。真ん中を軸に回す。
+            rotor = new VisualElement { pickingMode = PickingMode.Ignore };
+            rotor.AddToClassList("minimap__rotor");
+            rotor.style.position = Position.Absolute;
+            rotor.style.left = 0;
+            rotor.style.top = 0;
+            rotor.style.right = 0;
+            rotor.style.bottom = 0;
+            Add(rotor);
             backdrop = Layer("minimap__backdrop");
             backdrop.style.display = DisplayStyle.None;
             canvas = Layer("minimap__shapes");
@@ -87,7 +98,7 @@ namespace TpsDungeon.Hud
             var layer = new VisualElement { pickingMode = PickingMode.Ignore };
             layer.AddToClassList(className);
             layer.style.position = Position.Absolute;
-            Add(layer);
+            rotor.Add(layer);
             return layer;
         }
 
@@ -148,6 +159,18 @@ namespace TpsDungeon.Hud
             playerYaw = yawDegrees;
             hasPlayer = true;
             Repaint();
+        }
+
+        /// <summary>
+        /// 画面の上に向ける向き（ワールドの Y 回転、度）。0 なら北（+Z）が上。カメラの向きを渡すと、カメラの前が常に上になる。
+        /// 地図は表示の真ん中を軸に回す。文字（番号・名前）は立てたまま。
+        /// </summary>
+        public void SetViewRotation(float yawDegrees)
+        {
+            if (Mathf.Abs(Mathf.DeltaAngle(yawDegrees, viewRotation)) < 0.25f) return;
+            viewRotation = yawDegrees;
+            rotor.style.rotate = new Rotate(-viewRotation);
+            foreach (var label in labelPool) label.style.rotate = new Rotate(viewRotation);
         }
 
         public void ClearPlayer()
@@ -260,6 +283,7 @@ namespace TpsDungeon.Hud
             {
                 var created = new Label { pickingMode = PickingMode.Ignore };
                 created.style.position = Position.Absolute;
+                created.style.rotate = new Rotate(viewRotation);
                 labels.Add(created);
                 labelPool.Add(created);
             }

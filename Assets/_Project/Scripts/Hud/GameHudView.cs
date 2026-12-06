@@ -694,7 +694,12 @@ namespace TpsDungeon.Hud
                 var at = surfaceMap != null
                     ? new Vector2(player.position.x, player.position.z) / MinimapElement.SurfaceMetersPerCell
                     : Vector2.zero;
-                foreach (var m in maps) m.SetPlayer(at, player.eulerAngles.y);
+                float surfaceView = ViewYaw(0f);
+                foreach (var m in maps)
+                {
+                    m.SetPlayer(at, player.eulerAngles.y);
+                    m.SetViewRotation(surfaceView);
+                }
                 return;
             }
 
@@ -710,7 +715,23 @@ namespace TpsDungeon.Hud
             float cellSize = floorBuilder.CellSize;
             var cell = new Vector2(local.x / cellSize, local.z / cellSize);
             float yaw = player.eulerAngles.y - floorBuilder.transform.eulerAngles.y;
-            foreach (var m in maps) m.SetPlayer(cell, yaw);
+            float view = ViewYaw(floorBuilder.transform.eulerAngles.y);
+            foreach (var m in maps)
+            {
+                m.SetPlayer(cell, yaw);
+                m.SetViewRotation(view);
+            }
+        }
+
+        /// <summary>
+        /// 地図の上に向ける向き（地図の座標での Y 回転、度）。設定（<see cref="MapViewSettings.RotateWithCamera"/>）が入なら、
+        /// カメラの向き（地図の基準の回転 baseYaw を引いた分）。切なら 0（北が上）。
+        /// </summary>
+        private static float ViewYaw(float baseYaw)
+        {
+            if (!MapViewSettings.RotateWithCamera) return 0f;
+            Camera camera = Camera.main;
+            return camera != null ? camera.transform.eulerAngles.y - baseYaw : 0f;
         }
 
         private void OnTrapped(int _) => ShowBanner(TrappedTitle, TrappedNote, gold: false, TrappedBannerMs);
