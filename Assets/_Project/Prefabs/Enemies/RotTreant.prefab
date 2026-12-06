@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 7635378783088900125}
   - component: {fileID: 6847497755805218005}
   - component: {fileID: 4333776245421866113}
+  - component: {fileID: 3068352682691118676}
   m_Layer: 0
   m_Name: RotTreant
   m_TagString: Untagged
@@ -111,6 +112,7 @@ MonoBehaviour:
   stunDuration: 0.5
   faintDuration: 3
   faintPush: 2.5
+  knockbackScale: 1
   knockbackDuration: 0.2
   knockbackBlockers:
     serializedVersion: 2
@@ -280,6 +282,27 @@ MonoBehaviour:
   cloudEffect: {fileID: 6112500879855133090, guid: 7cd1504d167e4724eb33f762e81ccb5a, type: 3}
   cloudEffectRadius: 6
   cloudTint: {r: 0.45, g: 1, b: 0.3, a: 0.85}
+  bigCloudStage: 0
+  bigCloudRadiusScale: 1.35
+  bigCloudDurationScale: 1.5
+  trailStage: 0
+  trailInterval: 0.8
+  trailRadius: 1.4
+  trailDuration: 4
+--- !u!114 &3068352682691118676
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3861111510383041326}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba5aaaa7c03054545bcc81f8826dd024, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.EnemyGoldDrop
+  gold: 850
+  spawnLift: 0.6
 --- !u!1001 &8872844946177045180
 PrefabInstance:
   m_ObjectHideFlags: 0

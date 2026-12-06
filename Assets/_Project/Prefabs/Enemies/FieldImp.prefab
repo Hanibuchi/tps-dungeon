@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 8115166762643896288}
   - component: {fileID: 4825732466971180784}
   - component: {fileID: 7247198061112053368}
+  - component: {fileID: 3000556026759141389}
   m_Layer: 0
   m_Name: FieldImp
   m_TagString: Untagged
@@ -284,6 +285,20 @@ MonoBehaviour:
   wallMask:
     serializedVersion: 2
     m_Bits: 4294967295
+--- !u!114 &3000556026759141389
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6503416025420198645}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba5aaaa7c03054545bcc81f8826dd024, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.EnemyGoldDrop
+  gold: 5
+  spawnLift: 0.6
 --- !u!1001 &9126419495758147748
 PrefabInstance:
   m_ObjectHideFlags: 0

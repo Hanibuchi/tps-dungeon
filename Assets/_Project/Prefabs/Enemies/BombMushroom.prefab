@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 7329991509428466372}
   - component: {fileID: 5307164374499030991}
   - component: {fileID: 3692251294075240384}
+  - component: {fileID: 2275453606778156959}
   m_Layer: 0
   m_Name: BombMushroom
   m_TagString: Untagged
@@ -111,6 +112,7 @@ MonoBehaviour:
   stunDuration: 0.5
   faintDuration: 3
   faintPush: 2.5
+  knockbackScale: 1
   knockbackDuration: 0.2
   knockbackBlockers:
     serializedVersion: 2
@@ -267,6 +269,20 @@ MonoBehaviour:
   explosionEffectScale: 0.5
   flashColor: {r: 1, g: 0.15, b: 0.05, a: 1}
   swell: 0.3
+--- !u!114 &2275453606778156959
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5095790672517539498}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba5aaaa7c03054545bcc81f8826dd024, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.EnemyGoldDrop
+  gold: 4
+  spawnLift: 0.6
 --- !u!1001 &3535772247090510164
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using TpsDungeon.Party;
 using TpsDungeon.Progression;
 using UnityEditor;
 using UnityEngine;
@@ -13,6 +14,7 @@ namespace TpsDungeon.Enemies.Editor
     /// 列ごとの書き込み先（敵種は付いている EnemyBrain で決まる）:
     ///   hp → EnemyHealth.maxHp / damage → EnemyBrain.damage / move_speed → EnemyMotor.moveSpeed /
     ///   attack_interval → EnemyBrain.cooldown / detect_range → EnemyBrain.detectRadius / exp → EnemyExpReward.exp
+    ///   gold → EnemyGoldDrop.gold（プレハブに無ければ付ける）
     ///   windup       … 近距離・遠距離・毒霧は windup、飛びつきは crouchTime、自爆は fuseTime
     ///   attack_range … 近距離 attackRange、飛びつき leapRange、自爆 fuseRange、毒霧 emitRange、遠距離・スポナー maxRange
     ///   area_radius  … 自爆 blastRadius、毒霧 cloudRadius
@@ -75,6 +77,13 @@ namespace TpsDungeon.Enemies.Editor
                 CheckKind(row, prefab, where, errors);
 
                 var changes = new List<string>();
+                if (row.Stats.Gold.HasValue && prefab.GetComponent<EnemyGoldDrop>() == null)
+                {
+                    prefab = AddGoldDrop(prefab);
+                    prefabs[row.Id] = prefab;
+                    changes.Add("EnemyGoldDrop を付けた");
+                }
+
                 var writer = new PrefabWriter(prefab, where, changes, errors, warnings);
                 writer.Apply(row.Stats);
                 if (changes.Count == 0) continue;
@@ -85,6 +94,24 @@ namespace TpsDungeon.Enemies.Editor
             }
 
             return changedPrefabs;
+        }
+
+        /// <summary>プレハブのルートに EnemyGoldDrop を付けて保存し、読み直したプレハブを返す。</summary>
+        private static GameObject AddGoldDrop(GameObject prefab)
+        {
+            string path = AssetDatabase.GetAssetPath(prefab);
+            GameObject contents = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                if (contents.GetComponent<EnemyGoldDrop>() == null) contents.AddComponent<EnemyGoldDrop>();
+                PrefabUtility.SaveAsPrefabAsset(contents, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(contents);
+            }
+
+            return AssetDatabase.LoadAssetAtPath<GameObject>(path);
         }
 
         /// <summary>kind 列とプレハブの EnemyBrain の型が食い違えばエラーを積む。kind が空欄なら何もしない。</summary>
@@ -109,7 +136,7 @@ namespace TpsDungeon.Enemies.Editor
 
         private static bool HasAny(EnemyCsv.Stats s) =>
             s.Hp.HasValue || s.Damage.HasValue || s.MoveSpeed.HasValue || s.AttackInterval.HasValue || s.Windup.HasValue ||
-            s.AttackRange.HasValue || s.AreaRadius.HasValue || s.DetectRange.HasValue || s.Exp.HasValue;
+            s.AttackRange.HasValue || s.AreaRadius.HasValue || s.DetectRange.HasValue || s.Exp.HasValue || s.Gold.HasValue;
 
         private sealed class PrefabWriter
         {
@@ -133,6 +160,7 @@ namespace TpsDungeon.Enemies.Editor
                 if (stats.Hp.HasValue) SetInt<EnemyHealth>(EnemyCsv.HpColumn, "maxHp", stats.Hp.Value);
                 if (stats.MoveSpeed.HasValue) SetFloat<EnemyMotor>(EnemyCsv.MoveSpeedColumn, "moveSpeed", stats.MoveSpeed.Value);
                 if (stats.Exp.HasValue) SetInt<EnemyExpReward>(EnemyCsv.ExpColumn, "exp", stats.Exp.Value);
+                if (stats.Gold.HasValue) SetInt<EnemyGoldDrop>(EnemyCsv.GoldColumn, "gold", stats.Gold.Value);
 
                 bool needsBrain = stats.Damage.HasValue || stats.AttackInterval.HasValue || stats.DetectRange.HasValue ||
                                   stats.Windup.HasValue || stats.AttackRange.HasValue || stats.AreaRadius.HasValue;

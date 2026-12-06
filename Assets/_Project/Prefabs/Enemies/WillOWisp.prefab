@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 1025224706504830284}
   - component: {fileID: 8103712130992994613}
   - component: {fileID: 3249693108051686536}
+  - component: {fileID: 61493421368457454}
   m_Layer: 0
   m_Name: WillOWisp
   m_TagString: Untagged
@@ -111,6 +112,7 @@ MonoBehaviour:
   stunDuration: 0.5
   faintDuration: 3
   faintPush: 2.5
+  knockbackScale: 1
   knockbackDuration: 0.2
   knockbackBlockers:
     serializedVersion: 2
@@ -275,6 +277,28 @@ MonoBehaviour:
   impactEffect: {fileID: 7105975018429309799, guid: a1e8e892f5d57498ea7d1ae5a6904e2b, type: 3}
   impactEffectScale: 1
   muzzleForward: 0.5
+  spreadStage: 0
+  spreadCount: 3
+  wideSpreadStage: 0
+  wideSpreadCount: 5
+  spreadAngle: 14
+  burstStage: 0
+  burstCount: 3
+  burstInterval: 0.22
+--- !u!114 &61493421368457454
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8378275289127162891}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba5aaaa7c03054545bcc81f8826dd024, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.EnemyGoldDrop
+  gold: 16
+  spawnLift: 0.6
 --- !u!1001 &6411993167701820121
 PrefabInstance:
   m_ObjectHideFlags: 0

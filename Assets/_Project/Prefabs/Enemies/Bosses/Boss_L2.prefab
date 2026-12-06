@@ -21,6 +21,7 @@ GameObject:
   - component: {fileID: 4799491731431768839}
   - component: {fileID: 7891665796642466734}
   - component: {fileID: 8323748510340672715}
+  - component: {fileID: 6838741050434609941}
   m_Layer: 0
   m_Name: Boss_L2
   m_TagString: Untagged
@@ -297,6 +298,20 @@ MonoBehaviour:
   roarVolume: 1
   roarEffect: {fileID: 358637981425055526, guid: 8eb503696b886e04faff8fc0f480d473, type: 3}
   roarEffectScale: 0.8
+--- !u!114 &6838741050434609941
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6797022701480569374}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba5aaaa7c03054545bcc81f8826dd024, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.EnemyGoldDrop
+  gold: 600
+  spawnLift: 0.6
 --- !u!1001 &91923777085842495
 PrefabInstance:
   m_ObjectHideFlags: 0

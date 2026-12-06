@@ -211,5 +211,18 @@ namespace TpsDungeon.Enemies.Tests
                 Assert.AreEqual(kind, parsed);
             }
         }
+    
+        [Test]
+        public void ゴールドの列を読み_空ならプレハブのまま()
+        {
+            const string text = "id,cost,layers,exp,gold\ngoblin,,,10,5\nbat,,,3,\n";
+            var errors = new List<string>();
+            List<EnemyCsv.Row> rows = EnemyCsv.Parse(text, errors);
+
+            Assert.IsEmpty(errors);
+            Assert.AreEqual(5, rows[0].Stats.Gold);
+            Assert.IsNull(rows[1].Stats.Gold);
+        }
     }
+
 }

@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 2270555723580867455}
   - component: {fileID: 7997084806724337034}
   - component: {fileID: 7881618832715451193}
+  - component: {fileID: 4165336416901417742}
   m_Layer: 0
   m_Name: WildPigeon
   m_TagString: Untagged
@@ -270,6 +271,20 @@ MonoBehaviour:
   shockwaveEffect: {fileID: 0}
   shockwaveEffectScale: 1
   comboStage: 0
+--- !u!114 &4165336416901417742
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4431580387350474586}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba5aaaa7c03054545bcc81f8826dd024, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.EnemyGoldDrop
+  gold: 1
+  spawnLift: 0.6
 --- !u!1001 &3886349218830556827
 PrefabInstance:
   m_ObjectHideFlags: 0

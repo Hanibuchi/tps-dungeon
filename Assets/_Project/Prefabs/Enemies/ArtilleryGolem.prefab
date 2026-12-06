@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 1894854253649265808}
   - component: {fileID: 1635987264184325948}
   - component: {fileID: 9094266712702782390}
+  - component: {fileID: 2002490765863862443}
   m_Layer: 0
   m_Name: ArtilleryGolem
   m_TagString: Untagged
@@ -111,6 +112,7 @@ MonoBehaviour:
   stunDuration: 0.5
   faintDuration: 3
   faintPush: 2.5
+  knockbackScale: 1
   knockbackDuration: 0.2
   knockbackBlockers:
     serializedVersion: 2
@@ -283,6 +285,28 @@ MonoBehaviour:
   impactEffect: {fileID: 4693723897207509154, guid: d22e8c05187494b2e8ee835cb43dce72, type: 3}
   impactEffectScale: 1
   muzzleForward: 0.5
+  spreadStage: 0
+  spreadCount: 3
+  wideSpreadStage: 0
+  wideSpreadCount: 5
+  spreadAngle: 14
+  burstStage: 0
+  burstCount: 3
+  burstInterval: 0.22
+--- !u!114 &2002490765863862443
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6789413913602102952}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba5aaaa7c03054545bcc81f8826dd024, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.EnemyGoldDrop
+  gold: 425
+  spawnLift: 0.6
 --- !u!1001 &2381914729966668303
 PrefabInstance:
   m_ObjectHideFlags: 0
