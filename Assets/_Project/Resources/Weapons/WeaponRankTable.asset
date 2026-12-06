@@ -14,16 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: TpsDungeon.Items::TpsDungeon.Items.WeaponRankTable
   entries:
   - rank: 6
-    color: {r: 0.8509804, g: 0.4509804, b: 0.050980393, a: 1}
+    color: {r: 0.75686276, g: 0.29803923, b: 0.5411765, a: 1}
     auraParticles: {fileID: 2100000, guid: b4b3b3b6b74cc4786925dc5bdaba7c3a, type: 2}
-    auraColor: {r: 0.9254902, g: 0.6004902, b: 0.1754902, a: 1}
+    auraColor: {r: 0.8419608, g: 0.5437255, b: 0.7017647, a: 1}
     auraAmount: 1
     auraWhenHeld: 1
     auraLightIntensity: 2
     dropSound: {fileID: 8300000, guid: d462363b2df47455d9dcb59a7868ba94, type: 3}
     dropSoundVolume: 0.9
   - rank: 5
-    color: {r: 0.79607844, g: 0.5686275, b: 0.18431373, a: 1}
+    color: {r: 0.8509804, g: 0.70980394, b: 0.14901961, a: 1}
     auraParticles: {fileID: 2100000, guid: b4b3b3b6b74cc4786925dc5bdaba7c3a, type: 2}
     auraColor: {r: 0, g: 0, b: 0, a: 0}
     auraAmount: 0.6
