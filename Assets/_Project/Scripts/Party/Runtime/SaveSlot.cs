@@ -36,6 +36,7 @@ namespace TpsDungeon.Party
             ShortcutUnlocks.Reload();
             UniqueDropPityStore.Clear();
             BankStore.Clear();
+            PickedItemSpots.ClearAll();
         }
 
         private static void DeleteFile(string path)

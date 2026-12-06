@@ -203,6 +203,7 @@ namespace TpsDungeon.Enemies
             // （それ以外はルートと一緒に動かないと、アニメーションが触らない骨にずれが残る）。
             for (int i = 0; i < moved.Length; i++)
             {
+                if (moved[i] == null) continue;
                 movedPositions[i] = moved[i].position;
                 movedRotations[i] = moved[i].rotation;
             }
@@ -211,12 +212,15 @@ namespace TpsDungeon.Enemies
             transform.position = GroundBelow(bodies[0].position) - transform.TransformVector(standingPelvisOffset);
             for (int i = 0; i < moved.Length; i++)
             {
-                moved[i].SetPositionAndRotation(movedPositions[i], movedRotations[i]);
+                if (moved[i] != null) moved[i].SetPositionAndRotation(movedPositions[i], movedRotations[i]);
             }
 
             // 移したあとの（ルートから見た）倒れた姿勢を覚えて、そこから寄せる。
+            // 骨の一覧は Awake の時点の Model の下の全部なので、そのあと消えた物（手に持っていた武器の見た目など）も入っている。
+            // 転生では持ち物を手放してから起こすので、消えた物は飛ばす（触ると例外で止まり、ルートの当たり判定が戻らないまま残る）。
             for (int i = 0; i < bones.Length; i++)
             {
+                if (bones[i] == null) continue;
                 blendFromPositions[i] = bones[i].localPosition;
                 blendFromRotations[i] = bones[i].localRotation;
             }
@@ -236,6 +240,7 @@ namespace TpsDungeon.Enemies
 
             for (int i = 0; i < moved.Length; i++)
             {
+                if (moved[i] == null) continue;
                 movedPositions[i] = moved[i].position;
                 movedRotations[i] = moved[i].rotation;
             }
@@ -245,7 +250,7 @@ namespace TpsDungeon.Enemies
 
             for (int i = 0; i < moved.Length; i++)
             {
-                moved[i].SetPositionAndRotation(movedPositions[i], movedRotations[i]);
+                if (moved[i] != null) moved[i].SetPositionAndRotation(movedPositions[i], movedRotations[i]);
             }
         }
 
@@ -301,6 +306,7 @@ namespace TpsDungeon.Enemies
             float w = getUpBlendTime > 0f ? Mathf.SmoothStep(0f, 1f, blendElapsed / getUpBlendTime) : 1f;
             for (int i = 0; i < bones.Length; i++)
             {
+                if (bones[i] == null) continue;
                 bones[i].localPosition = Vector3.Lerp(blendFromPositions[i], bones[i].localPosition, w);
                 bones[i].localRotation = Quaternion.Slerp(blendFromRotations[i], bones[i].localRotation, w);
             }

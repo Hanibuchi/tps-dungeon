@@ -16,7 +16,7 @@ MonoBehaviour:
   - id: awaken
     name: "\u9B42\u306E\u76EE\u899A\u3081"
     parent: 
-    cost: 11
+    cost: 5
     effect: 16
     value: 1
     description: "\u6700\u5927\u4F53\u529B\u304C\u5897\u3048\u308B"

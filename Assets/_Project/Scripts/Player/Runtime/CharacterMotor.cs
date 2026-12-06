@@ -145,6 +145,8 @@ namespace TpsDungeon.Player
             if (Input == null) Input = FindAnyObjectByType<CharacterInput>();
             if (Input == null) return;
             if (mainCamera == null && Camera.main != null) mainCamera = Camera.main.transform;
+            // 倒れている間などで CharacterController が止まっていれば動かさない（Move が毎フレームエラーになる）。
+            if (controller == null || !controller.enabled) return;
 
             JumpAndGravity();
             GroundedCheck();

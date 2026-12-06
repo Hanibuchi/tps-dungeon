@@ -40,9 +40,6 @@
 
         <ui:VisualElement name="footer" class="soul-footer" picking-mode="Ignore">
             <ui:Label name="hint" text="ドラッグで動かす　ホイールで拡大・縮小　クリックで解放　E か Esc で閉じる" class="rpg-hint soul-footer__hint" picking-mode="Ignore" />
-            <ui:VisualElement class="soul-footer__buttons" picking-mode="Ignore">
-                <ui:Button name="center-button" text="中央へ" class="rpg-button rpg-button--small" />
-            </ui:VisualElement>
         </ui:VisualElement>
 
         <ui:VisualElement name="harvest" class="soul-harvest">

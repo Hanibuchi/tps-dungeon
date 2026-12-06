@@ -435,10 +435,12 @@ namespace TpsDungeon.Menu.UI
             hiddenRenderers.Clear();
         }
 
-        private static void LockCursor()
+        private void LockCursor()
         {
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
+            // 固定し直すとカーソルが中央へ戻り、その分が視点の動きとして届くので、しばらく捨てさせる（GamePauser と同じ）。
+            if (playerInput != null) playerInput.gameObject.SendMessage("SuppressLook", SendMessageOptions.DontRequireReceiver);
         }
 
         private static void UnlockCursor()

@@ -60658,7 +60658,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8460440737736996342, guid: 0b4e174fd778c74418d2b3a6e66f0822, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1857232848}
   m_SourcePrefab: {fileID: 100100000, guid: 0b4e174fd778c74418d2b3a6e66f0822, type: 3}
 --- !u!4 &501141128 stripped
 Transform:
@@ -73771,6 +73774,7 @@ Transform:
   - {fileID: 1466697921}
   - {fileID: 1807263405}
   - {fileID: 1028786525}
+  - {fileID: 1753335407}
   m_Father: {fileID: 267379721}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &612664333
@@ -180027,6 +180031,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.TutorialItemSpot
   item: {fileID: 11400000, guid: 5e65edb7a2bd04e5f9072a82d25e037c, type: 2}
+  id: tutorial_sword
+  keepRotation: 0
 --- !u!1001 &1467714081
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -227405,6 +227411,53 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4252784401376168, guid: 22a3fd8d3e59a1149bdcd775c0e87241, type: 3}
   m_PrefabInstance: {fileID: 1753219714}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1753335406
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1753335407}
+  - component: {fileID: 1753335408}
+  m_Layer: 0
+  m_Name: Bow
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1753335407
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1753335406}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 4.495669, y: 0.2820426, z: 13.970337}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 612101275}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1753335408
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1753335406}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c387b885aca9a48caad8a40cfe16c4a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.TutorialItemSpot
+  item: {fileID: 11400000, guid: 08150c0ff71a34cd692ba56181fd3b57, type: 2}
+  id: bench_bow
+  keepRotation: 1
 --- !u!1001 &1754946054
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -237121,6 +237174,32 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4586821900076392, guid: ae9772ea62bbc724eb9b8ef81109f733, type: 3}
   m_PrefabInstance: {fileID: 1856901118}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1857232845 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8460440737736996342, guid: 0b4e174fd778c74418d2b3a6e66f0822, type: 3}
+  m_PrefabInstance: {fileID: 501141127}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &1857232848
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1857232845}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.5612016, y: 0.43463248, z: 0.41863275}
+  m_Center: {x: 0.029663414, y: 0.21731624, z: -0.0043310523}
 --- !u!1001 &1857330476
 PrefabInstance:
   m_ObjectHideFlags: 0

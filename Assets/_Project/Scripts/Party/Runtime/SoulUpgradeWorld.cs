@@ -312,9 +312,11 @@ namespace TpsDungeon.Party
         public void DiscardItems(ICollection<ItemInstance> keep)
         {
             // 手持ちのゴールドも失う（倉庫に預けた分は BankStore にあって残る）。武器屋の品も次の生では並べ直す。
+            // 地上で拾った剣・弓（TutorialItemSpot）も、次の生ではまた出す。
             if (party != null) party.SetGold(0);
             WeaponShopStock.Invalidate();
             GachaPending.ClearAll();
+            PickedItemSpots.ClearAll();
             DiscardOnly(keep);
             MoveKeptItemsFromLeavingMembers();
         }

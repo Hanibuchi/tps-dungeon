@@ -54,6 +54,9 @@ namespace TpsDungeon.Party
         /// <summary>ガチャの台で引いたまま、まだ拾っていない武器（台ごと）。</summary>
         public List<GachaPendingSaveData> gachaPending = new List<GachaPendingSaveData>();
 
+        /// <summary>この生で拾った地上の置き場所（TutorialItemSpot）の id。拾った物はもう出さない。転生で忘れる。</summary>
+        public List<string> pickedSpots = new List<string>();
+
         /// <summary>全滅の演出の途中で閉じた。次に始めたら全滅として扱う。</summary>
         public bool wipePending;
 
@@ -88,6 +91,7 @@ namespace TpsDungeon.Party
             bag ??= new List<ItemSaveData>();
             shopStock ??= new List<ItemSaveData>();
             gachaPending ??= new List<GachaPendingSaveData>();
+            pickedSpots ??= new List<string>();
             if (gold < 0) gold = 0;
         }
     }

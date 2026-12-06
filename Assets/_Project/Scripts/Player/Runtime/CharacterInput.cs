@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using UnityEngine.SceneManagement;
 
 namespace TpsDungeon.Player
 {
@@ -40,6 +41,38 @@ namespace TpsDungeon.Player
         private PlayerInput playerInput;
         private InputAction sprintAction;
 
+        // カーソルを固定し直すと OS がカーソルを画面の中央へ戻し、その分（中央とマウスの位置の差）が最初のマウスの動きとして届いて
+        // 視点が跳ぶ。読み込みでフレームが長く止まったあとも、たまった動きが一度に届く。そういうときは少しの間、視点の入力を捨てる。
+        private const int SuppressLookFrames = 5;
+        private const float DropFirstLookWindow = 1f;
+        private const float StallSeconds = 0.25f;
+
+        private int suppressLookUntilFrame = -1;
+        private float dropFirstLookUntil = -1f;
+        private CursorLockMode lastLockState;
+
+        private void OnEnable()
+        {
+            lastLockState = Cursor.lockState;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        private void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
+
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode) => SuppressLook();
+
+        /// <summary>
+        /// しばらく視点の入力を捨てる（カーソルを固定し直したとき・読み込みのあと）。数フレームは全部捨て、そのあとも 1 秒以内に
+        /// 最初に届いた動きを 1 回だけ捨てる（マウスをすぐ動かさないと、中央へ戻した分があとから届くため）。
+        /// GamePauser・TitleScreen は名前で呼ぶ。
+        /// </summary>
+        public void SuppressLook()
+        {
+            look = Vector2.zero;
+            suppressLookUntilFrame = Time.frameCount + SuppressLookFrames;
+            dropFirstLookUntil = Time.unscaledTime + DropFirstLookWindow;
+        }
+
         /// <summary>今の操作がキーボードとマウスか。マウスの視点移動は deltaTime を掛けないので、CharacterMotor が見る。</summary>
         public bool IsCurrentDeviceMouse
         {
@@ -54,7 +87,21 @@ namespace TpsDungeon.Player
 
         public void OnLook(InputValue value)
         {
-            if (cursorInputForLook) LookInput(value.Get<Vector2>());
+            if (!cursorInputForLook) return;
+
+            Vector2 delta = value.Get<Vector2>();
+            if (Time.frameCount <= suppressLookUntilFrame)
+            {
+                look = Vector2.zero;
+                return;
+            }
+            if (delta != Vector2.zero && Time.unscaledTime <= dropFirstLookUntil)
+            {
+                dropFirstLookUntil = -1f;
+                look = Vector2.zero;
+                return;
+            }
+            LookInput(delta);
         }
 
         public void OnJump(InputValue value) => JumpInput(value.isPressed);
@@ -63,6 +110,11 @@ namespace TpsDungeon.Player
         // 離したなど）に押していないのに走り、押すと歩く状態のまま残る。知らせは使わず、押しているかを毎フレーム読む。
         private void Update()
         {
+            CursorLockMode lockState = Cursor.lockState;
+            if (lockState == CursorLockMode.Locked && lastLockState != CursorLockMode.Locked) SuppressLook();
+            else if (Time.unscaledDeltaTime > StallSeconds) SuppressLook();
+            lastLockState = lockState;
+
             InputAction action = SprintAction;
             sprint = action != null && action.enabled && (TrustOsShift ? IsPressedWithOsShift(action) : action.IsPressed());
         }
@@ -128,7 +180,11 @@ namespace TpsDungeon.Player
 
         public void SprintInput(bool newSprintState) => sprint = newSprintState;
 
-        private void OnApplicationFocus(bool hasFocus) => SetCursorState(cursorLocked);
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            SetCursorState(cursorLocked);
+            if (hasFocus) SuppressLook();
+        }
 
         private static void SetCursorState(bool locked) => Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
     }

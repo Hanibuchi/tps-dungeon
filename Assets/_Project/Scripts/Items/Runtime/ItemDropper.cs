@@ -11,7 +11,11 @@ namespace TpsDungeon.Items
     public static class ItemDropper
     {
         /// <summary>item を position に出して落とす。出せなければ null。</summary>
-        public static ItemPickup Drop(ItemInstance item, Vector3 position)
+        public static ItemPickup Drop(ItemInstance item, Vector3 position) =>
+            Drop(item, position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+
+        /// <summary>item を position に rotation の向きで出して落とす（ベンチの上など、向きを揃えたい所に置くとき）。出せなければ null。</summary>
+        public static ItemPickup Drop(ItemInstance item, Vector3 position, Quaternion rotation)
         {
             ItemPickup prefab = item.WorldPrefab;
             if (prefab == null)
@@ -20,7 +24,6 @@ namespace TpsDungeon.Items
                 return null;
             }
 
-            Quaternion rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
             ItemPickup pickup = Object.Instantiate(prefab, position, rotation);
             pickup.name = prefab.name;
             pickup.Instance = item;
