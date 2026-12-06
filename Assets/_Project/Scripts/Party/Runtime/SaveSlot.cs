@@ -13,6 +13,7 @@ namespace TpsDungeon.Party
     /// - shortcuts.json … 層ごとの近道（<see cref="ShortcutUnlocks"/>）
     /// - drop_pity.json … ユニークの天井（<see cref="UniqueDropPityStore"/>）
     /// - bank.json … 倉庫に預けた持ち物とゴールド（<see cref="BankStore"/>）
+    /// - touched.json … 初めて触れた要素（移動のヒントを選ぶのに使う。<see cref="FirstTouches"/>）
     /// ここではまとめて「有るか」「消す」だけを扱う。
     /// </summary>
     public static class SaveSlot
@@ -23,7 +24,8 @@ namespace TpsDungeon.Party
             || File.Exists(MetaUpgrades.DefaultPath)
             || File.Exists(ShortcutUnlocks.DefaultPath)
             || File.Exists(UniqueDropPityStore.DefaultPath)
-            || File.Exists(BankStore.DefaultPath);
+            || File.Exists(BankStore.DefaultPath)
+            || File.Exists(FirstTouches.DefaultPath);
 
         /// <summary>セーブを全部消し、読み込んである状態も捨てる。次に始めると初めから。</summary>
         public static void DeleteAll()
@@ -37,6 +39,7 @@ namespace TpsDungeon.Party
             UniqueDropPityStore.Clear();
             BankStore.Clear();
             PickedItemSpots.ClearAll();
+            FirstTouches.ClearAll();
         }
 
         private static void DeleteFile(string path)

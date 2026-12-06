@@ -1,5 +1,6 @@
 using TpsDungeon.Audio.Runtime;
 using TpsDungeon.Interaction;
+using TpsDungeon.Progression;
 using UnityEngine;
 
 namespace TpsDungeon.Items
@@ -89,10 +90,21 @@ namespace TpsDungeon.Items
             return lastInventory != null;
         }
 
+        /// <summary>初めて拾った武器の種類・ユニーク・エンチャント付きを覚える（移動の暗転のヒントを選ぶのに使う）。</summary>
+        private static void TouchFirst(ItemInstance item)
+        {
+            WeaponDefinition weapon = item?.Weapon;
+            if (weapon == null) return;
+            if (weapon.WeaponType != null) FirstTouches.Touch(FirstTouches.Weapon(weapon.WeaponType.Id));
+            if (weapon.Rank == WeaponRank.Unique) FirstTouches.Touch(FirstTouches.Unique);
+            else if (item.Enchantments.Count > 0) FirstTouches.Touch(FirstTouches.Enchanted);
+        }
+
         public void Interact(GameObject interactor)
         {
             if (!CanInteract(interactor)) return;
             if (!lastInventory.TryAdd(Instance)) return;
+            TouchFirst(Instance);
 
             // 同じフレームにもう一度拾われないよう、判定から先に外す。
             foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;

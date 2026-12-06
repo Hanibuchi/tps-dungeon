@@ -42,9 +42,9 @@ namespace TpsDungeon.Menu
         public bool IsPaused { get; private set; }
 
         /// <summary>
-        /// 今止めてよいか。全滅の演出の間（スローや音の切り替えの途中）は止めない。開く側（ポーズメニュー・インベントリ）が見る。
+        /// 今止めてよいか。全滅の演出の間（スローや音の切り替えの途中）と、移る暗転のヒントを出している間（もう止めている）は止めない。開く側（ポーズメニュー・インベントリ）が見る。
         /// </summary>
-        public static bool CanPause => GameFlow.Instance == null || !GameFlow.Instance.IsWiping;
+        public static bool CanPause => GameFlow.Instance == null || (!GameFlow.Instance.IsWiping && !GameFlow.Instance.IsShowingTips);
 
         /// <summary>ゲームを止める。既に止めていれば何もしない。止められないとき（<see cref="CanPause"/>）も何もしない。</summary>
         public void Pause()

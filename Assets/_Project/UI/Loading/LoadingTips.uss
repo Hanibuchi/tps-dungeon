@@ -1,0 +1,53 @@
+/* 移る暗転の間に出すヒント。黒い背景ごと画面を覆い、下寄りに見出しと本文を出す。 */
+
+.loading-tips {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgb(0, 0, 0);
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 96px;
+}
+
+.loading-tips__card {
+    width: 620px;
+    max-width: 80%;
+    padding: 18px 28px 22px 28px;
+    border-left-width: 2px;
+    border-left-color: var(--brass);
+    background-color: var(--stone);
+}
+
+.loading-tips__kicker {
+    font-size: 13px;
+    letter-spacing: 4px;
+    color: var(--brass);
+    margin-bottom: 4px;
+}
+
+.loading-tips__title {
+    font-size: 22px;
+    color: var(--gold-bright);
+    margin-bottom: 8px;
+}
+
+.loading-tips__rule {
+    height: 1px;
+    background-color: var(--brass-dim);
+    margin-bottom: 10px;
+}
+
+.loading-tips__body {
+    font-size: 16px;
+    white-space: normal;
+    color: var(--ink);
+}
+
+.loading-tips__next {
+    margin-top: 18px;
+    font-size: 13px;
+    color: var(--ink-faint);
+}

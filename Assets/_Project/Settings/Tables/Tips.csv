@@ -1,0 +1,41 @@
+# 移動の暗転で出すヒント。保存すると Resources/Tips/Tips.asset へ取り込む（TipCsvImporter）
+# trigger: 初めて触れたらこのヒントを出す要素。; で区切って何個でも書ける。空なら一般のヒント（ランダムに出す）
+#   weapon:<武器種の id>（WeaponTypes.csv）… その種類の武器を初めて拾った
+#   item:unique / item:enchanted / item:gold … ユニーク・エンチャント付きの武器、ゴールドのコインを初めて拾った
+#   enemy:<敵の id>（Enemies.csv）… その敵に初めて攻撃を当てた
+#   place:<シーンの名前> … その場所へ初めて移る（WeaponShop・Bank・Gacha・Afterlife・L1_Random・L1_Boss など）
+#   event:death … 初めて全滅した
+# text の {アクション名} は今の操作の割り当てになる。\n は改行
+id,trigger,title,text
+first_dungeon,place:L1_Random,ダンジョン,階のどこかに下り階段がある。\n地図（{Map}）で、歩いた部屋を見返せる。
+first_boss,place:L1_Boss;place:L2_Boss;place:L3_Boss;place:L4_Boss;place:L5_Boss,層の主,層の最後の階には主が待つ。\n倒すと、必ず武器を落とす。
+first_death,event:death,全滅,全員が倒れると、死後の世界で目を覚ます。\n操作していた仲間のレベルが、ソウルになる。
+first_afterlife,place:Afterlife,死後の世界,魂の燭台でソウルを払うと、次の生を強くできる。\n転生の渦に入ると、城の前からやり直す。
+first_shop,place:WeaponShop,武器屋,いらない武器は店主に売れる。\n売値は買値の半分。目利きの強化で上がる。
+first_bank,place:Bank,銀行,倉庫に預けた物とゴールドは、転生しても失われない。
+first_gacha,place:Gacha,ガチャ屋,ゴールドを払って宝箱から武器を引く。\n魂の燭台で解放した宝箱だけが並ぶ。
+first_gold,item:gold,ゴールド,倒した魔物が落とす。近づくと吸い寄せられる。\n手持ちのゴールドは転生で失う。銀行に預けておこう。
+first_unique,item:unique,ユニーク武器,決まったエンチャントを持つ特別な武器。\n何本拾っても同じ力を持つ。
+first_enchanted,item:enchanted,エンチャント,武器には力が付いていることがある。\n照準を合わせると、右の欄で中身を見られる。
+weapon_bow,weapon:Bow,弓,離れた所から撃てる。\n近づかれる前に数を減らそう。
+weapon_rainbow,weapon:RainBow,持続弓,しばらくの間、矢を撃ち続ける。
+weapon_hammer,weapon:Hammer,叩きつけ,振りは遅いが、まわりをまとめて叩ける。
+weapon_dash,weapon:DashThrust,ダッシュ突き,踏み込んで突く。間合いを一気に詰められる。
+weapon_heal,weapon:Heal;weapon:HealField,治癒,仲間の傷を癒やす。\n持っているだけでは効かない。使って回復しよう。
+weapon_blessing,weapon:Blessing,ダメージ軽減,しばらくの間、受けるダメージを減らす。
+weapon_charm,weapon:Charm;weapon:Shield,お守り・盾,ホットバーに入れておくだけで効く。
+weapon_summon,weapon:Summon,召喚,しばらくの間、味方を呼び出して戦わせる。
+weapon_throw,weapon:Throw,投擲,離れた敵へ投げつける。
+weapon_magic,weapon:Lightning;weapon:SpikeLine;weapon:Flamethrower,魔法の武器,魔物の群れをまとめて攻撃できる。\n使ったあとは少し待つ。
+enemy_bomber,enemy:bomb_mushroom;enemy:gunpowder_goblin;enemy:lava_slime,自爆する魔物,近づくと導火し、しばらくして爆発する。\n導火が始まったら離れよう。
+enemy_poison,enemy:poison_slime;enemy:miasma_frog;enemy:rot_treant,毒霧,毒の霧の中に居ると、少しずつ傷つく。
+enemy_leap,enemy:giant_rat;enemy:fang_wolf;enemy:cave_ghoul;enemy:field_imp,飛びかかる魔物,身をかがめたら、飛びかかってくる合図。\n横へ避けよう。
+general_party,,仲間,先頭のキャラを操作し、後ろの仲間はついてくる。\n{Inventory} で並びを入れ替えられる。
+general_drop,,持ち物,{Drop} で手に持つ物を落とせる。\n仲間の武器は持ち物の画面で入れ替えられる。
+general_sprint,,走る,{Sprint} を押しながら歩くと走れる。\n囲まれたら、まず抜け出そう。
+general_soul,,ソウル,ソウルはレベルから生まれる。\nレベルを上げてから倒れるほど、多く残る。
+general_shortcut,,近道,魂の燭台で近道を開くと、地上から途中の層へ行ける。
+general_breakable,,壊せる物,箱や壺を壊すと、武器が出てくることがある。
+general_sell,,売る,拾った武器は売ってゴールドにできる。\nランクとエンチャントが良いほど高く売れる。
+general_map,,地図,{Map} で地図を広げる。\n設定で、地図をカメラの向きに合わせるか選べる。
+general_carry,,形見,形見の強化があれば、転生のときに武器を持ち越せる。
