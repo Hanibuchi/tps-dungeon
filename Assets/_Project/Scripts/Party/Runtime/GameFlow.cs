@@ -357,7 +357,7 @@ namespace TpsDungeon.Party
                 if (!quietLeave) FirstTouches.Touch(FirstTouches.Place(sceneName));
                 if (fade != null) yield return fade.FadeTo(1f, fadeOutSeconds);
                 // 暗転し終えたらヒントを出す（起動してセーブの居場所へ移るときは出さない）。ヒントの画面は黒い背景ごと出すので、暗転の板は外す。
-                if (!quietLeave && tips != null && tips.Begin() && fade != null) yield return fade.FadeTo(0f, 0f);
+                if (!quietLeave && tips != null && tips.Begin(tipMinSeconds) && fade != null) yield return fade.FadeTo(0f, 0f);
             }
             quietLeave = false;
             if (wipe != null) wipe.Restore();
@@ -461,7 +461,7 @@ namespace TpsDungeon.Party
             float timeScale = Time.timeScale;
             Time.timeScale = 0f;
 
-            yield return tips.HoldThenHide(tipMinSeconds);
+            yield return tips.HoldThenHide();
             if (fade != null) yield return fade.FadeTo(1f, 0f);
             tips.Hide();
 

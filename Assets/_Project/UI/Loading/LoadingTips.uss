@@ -19,6 +19,45 @@
     border-left-width: 2px;
     border-left-color: var(--brass);
     background-color: var(--stone);
+    transition-property: opacity, translate;
+    transition-duration: 0.35s, 0.35s;
+    transition-timing-function: ease-out-cubic, ease-out-cubic;
+}
+
+/* 出す直前の形。2 コマ後に外して、下から浮かび上がらせる。 */
+.loading-tips__card--enter {
+    opacity: 0;
+    translate: 0 16px;
+    transition-duration: 0s, 0s;
+}
+
+/* 明けるまでの残り時間。棒が減っていき、右に秒数。 */
+.loading-tips__timer {
+    width: 620px;
+    max-width: 80%;
+    flex-direction: row;
+    align-items: center;
+    margin-top: 14px;
+}
+
+.loading-tips__timer-track {
+    flex-grow: 1;
+    height: 3px;
+    background-color: var(--brass-dim);
+}
+
+.loading-tips__timer-fill {
+    height: 100%;
+    width: 100%;
+    background-color: var(--brass);
+}
+
+.loading-tips__timer-text {
+    width: 72px;
+    margin-left: 10px;
+    -unity-text-align: middle-right;
+    font-size: 13px;
+    color: var(--ink-faint);
 }
 
 .loading-tips__kicker {
@@ -47,7 +86,14 @@
 }
 
 .loading-tips__next {
-    margin-top: 18px;
+    margin-top: 10px;
     font-size: 13px;
     color: var(--ink-faint);
+    transition-property: opacity;
+    transition-duration: 0.2s;
+}
+
+/* 次のヒントへ送れない間（替えた直後）は薄くする。 */
+.loading-tips__next--cooling {
+    opacity: 0.3;
 }

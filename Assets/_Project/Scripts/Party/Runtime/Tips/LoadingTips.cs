@@ -12,6 +12,8 @@ namespace TpsDungeon.Party
     /// <see cref="HoldThenHide"/> で、出してから決まった秒数がたつまで待ってから消す。
     /// 直前に初めて触れた要素（<see cref="FirstTouches.Latest"/>）のヒントが表（<see cref="TipTable"/>）にあればそれを、無ければ一般のヒントを出す。
     /// 出している間にクリック（決定・スペースでも）すると次のヒントに替わり、その時から数え直す。
+    /// 替えてから <see cref="nextCooldown"/> 秒は次へ送れない（案内の文字を薄くして見せる）。
+    /// 明けるまでの残り時間を、減っていく棒と秒数で出す。ヒントは出すたびに下から浮かび上がる。
     /// 画面は Resources の <see cref="ResourcePath"/> のプレハブ（UIDocument と UXML）。黒い背景ごと出すので、暗転の板より奥でも見える。
     /// </summary>
     [DisallowMultipleComponent]
@@ -24,13 +26,25 @@ namespace TpsDungeon.Party
         // 一般のヒントを、この数だけ前に出したものは後回しにする。
         private const int RecentLimit = 8;
 
+        private const string CardEnterClass = "loading-tips__card--enter";
+        private const string NextCoolingClass = "loading-tips__next--cooling";
+
+        [SerializeField, Min(0f), Tooltip("ヒントを出してから（替えてから）、次のヒントへ送れるようになるまでの秒数。")]
+        private float nextCooldown = 1f;
+
         private static readonly Queue<string> recent = new Queue<string>();
         private static readonly System.Random Rng = new System.Random();
 
         private VisualElement root;
+        private VisualElement card;
         private Label title;
         private Label body;
         private Label counter;
+        private VisualElement timerFill;
+        private Label timerText;
+        private float holdSeconds = 3f;
+        // 浮かび上がる前の形（enter のクラス）を、描いてから外すまでのコマ数。付けたコマで外すと動かない。
+        private int enterFrames;
         private readonly List<int> order = new List<int>();
         private int position;
         private float shownAt;
@@ -51,15 +65,19 @@ namespace TpsDungeon.Party
         private void OnEnable()
         {
             root = GetComponent<UIDocument>().rootVisualElement;
+            card = root.Q("tips-card");
             title = root.Q<Label>("tips-title");
+            timerFill = root.Q("tips-timer-fill");
+            timerText = root.Q<Label>("tips-timer-text");
             body = root.Q<Label>("tips-body");
             counter = root.Q<Label>("tips-counter");
             SetVisible(IsShowing);
         }
 
-        /// <summary>ヒントを出し始める。出すヒントが無ければ何もせず偽。</summary>
-        public bool Begin()
+        /// <summary>ヒントを出し始める。出すヒントが無ければ何もせず偽。holdSeconds は明けるまでに最低見せる秒数（残り時間の棒に使う）。</summary>
+        public bool Begin(float holdSeconds)
         {
+            this.holdSeconds = Mathf.Max(0f, holdSeconds);
             order.Clear();
             position = 0;
             TipTable table = TipTable.Default;
@@ -75,12 +93,18 @@ namespace TpsDungeon.Party
             return true;
         }
 
-        /// <summary>出してから（替えてから）minSeconds たつまで待ってから消す。出していなければすぐ戻る。</summary>
-        public IEnumerator HoldThenHide(float minSeconds)
+        /// <summary>出してから（替えてから）<see cref="Begin"/> で渡した秒数がたつまで待ってから消す。出していなければすぐ戻る。</summary>
+        public IEnumerator HoldThenHide()
         {
-            while (IsShowing && Time.unscaledTime - shownAt < minSeconds) yield return null;
+            while (IsShowing && Remaining > 0f) yield return null;
             Hide();
         }
+
+        /// <summary>明けるまでの残り秒数（最低見せる時間のうち）。</summary>
+        public float Remaining => Mathf.Max(0f, holdSeconds - (Time.unscaledTime - shownAt));
+
+        /// <summary>次のヒントへ送れるか（替えてから <see cref="nextCooldown"/> 秒たった）。</summary>
+        public bool CanAdvance => order.Count > 1 && Time.unscaledTime - shownAt >= nextCooldown;
 
         public void Hide()
         {
@@ -90,8 +114,30 @@ namespace TpsDungeon.Party
 
         private void Update()
         {
-            if (!IsShowing || order.Count <= 1) return;
-            if (PressedNext()) Next();
+            if (!IsShowing) return;
+
+            if (enterFrames > 0 && --enterFrames == 0) card?.RemoveFromClassList(CardEnterClass);
+
+            bool canAdvance = CanAdvance;
+            counter?.EnableInClassList(NextCoolingClass, !canAdvance);
+            if (canAdvance && PressedNext()) Next();
+
+            UpdateTimer();
+        }
+
+        private void UpdateTimer()
+        {
+            float remaining = Remaining;
+            if (timerFill != null)
+            {
+                float ratio = holdSeconds > 0f ? remaining / holdSeconds : 0f;
+                timerFill.style.width = Length.Percent(ratio * 100f);
+            }
+            if (timerText != null)
+            {
+                // 最低の時間を過ぎても読み込みが終わっていなければ、そのまま待つ。
+                timerText.text = remaining > 0f ? $"あと {Mathf.CeilToInt(remaining)} 秒" : "まもなく";
+            }
         }
 
         private static bool PressedNext()
@@ -117,6 +163,15 @@ namespace TpsDungeon.Party
             if (body != null) body.text = TutorialHint.ResolveKeys(entry.text ?? string.Empty);
             if (counter != null) counter.text = order.Count > 1 ? "クリックで次のヒント" : string.Empty;
             shownAt = Time.unscaledTime;
+            counter?.EnableInClassList(NextCoolingClass, order.Count > 1);
+            UpdateTimer();
+
+            // 一度沈めた形にしてから外すと、USS の transition で下から浮かび上がる。
+            if (card != null)
+            {
+                card.AddToClassList(CardEnterClass);
+                enterFrames = 2;
+            }
 
             if (entry.IsGeneral)
             {
