@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 1255824873166757394}
   - component: {fileID: 4799491731431768839}
   - component: {fileID: 7891665796642466734}
+  - component: {fileID: 3815225908909733480}
   m_Layer: 0
   m_Name: PoisonSlime
   m_TagString: Untagged
@@ -111,6 +112,7 @@ MonoBehaviour:
   stunDuration: 0.5
   faintDuration: 3
   faintPush: 2.5
+  knockbackScale: 1
   knockbackDuration: 0.2
   knockbackBlockers:
     serializedVersion: 2
@@ -267,6 +269,27 @@ MonoBehaviour:
   cloudEffect: {fileID: 6112500879855133090, guid: 7cd1504d167e4724eb33f762e81ccb5a, type: 3}
   cloudEffectRadius: 6
   cloudTint: {r: 0.45, g: 1, b: 0.3, a: 0.85}
+  bigCloudStage: 0
+  bigCloudRadiusScale: 1.35
+  bigCloudDurationScale: 1.5
+  trailStage: 0
+  trailInterval: 0.8
+  trailRadius: 1.4
+  trailDuration: 4
+--- !u!114 &3815225908909733480
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6797022701480569374}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba5aaaa7c03054545bcc81f8826dd024, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.EnemyGoldDrop
+  gold: 11
+  spawnLift: 0.6
 --- !u!1001 &2676205849205236283
 PrefabInstance:
   m_ObjectHideFlags: 0

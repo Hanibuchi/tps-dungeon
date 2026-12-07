@@ -16,6 +16,8 @@ MonoBehaviour:
   bossBlueprint: "......X......\n....AAAAA....\n....AAAAA....\n....AAAAA....\n....AAAAA....\n...EAAAAAS...\n.aaaaHHHcccc.\n.aaaa...cccc.\n\u6249:
     E-a a-H c-H c-S\n\u6575: a c H"
   boss: {fileID: 6797022701480569374, guid: 44bb8ed1a914641de8b6902260414739, type: 3}
+  bgm: {fileID: 8300000, guid: b356c676c0b99964594243db133ee8cc, type: 3}
+  bgmVolume: 1
   bossBgm: {fileID: 8300000, guid: af4ebe6b3b6d342f6a5ac973dd1abbac, type: 3}
   bossBgmVolume: 0.5
   widthInCells: 16
@@ -26,7 +28,9 @@ MonoBehaviour:
   maxRoomCount: 20
   maxPackAttempts: 6
   startJitter: 4
-  shopChance: 0
+  weaponShopChance: 0.35
+  bankChance: 0.2
+  gachaChance: 0.25
   shortcutChance: 0
   extraDoorCount: 2
   wallHeight: 5.5
@@ -39,7 +43,9 @@ MonoBehaviour:
   doorPrefab: {fileID: 3631768966651469791, guid: 59ea37efa65514b70979cfc4fc1a1db7, type: 3}
   stairUpPrefab: {fileID: 5585385928444687607, guid: c0a03ccc0c7f6446f951b5da68235d6f, type: 3}
   stairDownPrefab: {fileID: 4206690850545961202, guid: dcfcf3512a45140779125ed202eb3083, type: 3}
-  shopMarkerPrefab: {fileID: 6782609638599713701, guid: b237fcf06190241e5b597e9659ea164b, type: 3}
+  weaponShopPrefab: {fileID: 0}
+  bankPrefab: {fileID: 0}
+  gachaPrefab: {fileID: 0}
   grandDoorPrefab: {fileID: 5737945020255913101, guid: 1078172ebc66a422799c3cd916021dee, type: 3}
   shortcutMarkerPrefab: {fileID: 5563709156568277120, guid: ca9ce7cb4cb9441098063f90da9c4674, type: 3}
   propSet: {fileID: 11400000, guid: f0a381ded2b554f1e929c0cfcee85c7c, type: 2}

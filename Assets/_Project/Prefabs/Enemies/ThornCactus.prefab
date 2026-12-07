@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 1433185363083246070}
   - component: {fileID: 2047606416638629952}
   - component: {fileID: 7335116717174137231}
+  - component: {fileID: 1393974322381076966}
   m_Layer: 0
   m_Name: ThornCactus
   m_TagString: Untagged
@@ -269,6 +270,20 @@ MonoBehaviour:
   shockwaveEffect: {fileID: 0}
   shockwaveEffectScale: 1
   comboStage: 0
+--- !u!114 &1393974322381076966
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3026998076869202291}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba5aaaa7c03054545bcc81f8826dd024, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.EnemyGoldDrop
+  gold: 10
+  spawnLift: 0.6
 --- !u!1001 &5347229627080717079
 PrefabInstance:
   m_ObjectHideFlags: 0

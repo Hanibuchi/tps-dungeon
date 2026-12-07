@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ShopTable
   m_EditorClassIdentifier: TpsDungeon.Items::TpsDungeon.Items.ShopTable
   baseStock: 4
-  buyMultiplier: 3
+  buyMultiplier: 2
   surfaceMultiplier: 2
   stockWeights:
   - 1

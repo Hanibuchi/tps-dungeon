@@ -23,6 +23,7 @@ namespace TpsDungeon.Enemies
     ///   area_radius     … 爆発・毒霧の半径（m）。自爆と毒霧の敵だけ
     ///   detect_range    … 相手に気付く距離（m）
     ///   exp             … 倒したときの経験値（パーティの経験値倍率を掛ける前）
+    ///   gold            … 倒したときに落とすゴールドの合計（コインに分けて落とす。呼ばれた手下は落とさない）
     /// 例: <c>goblin,melee,2,1,40,10,3,1.4,0.5,1.8,,14,8</c>
     /// 空行・# で始まる行は飛ばす。読めない行は飛ばして、行番号付きでエラーに積む。
     /// </summary>
@@ -53,6 +54,7 @@ namespace TpsDungeon.Enemies
         public const string AreaRadiusColumn = "area_radius";
         public const string DetectRangeColumn = "detect_range";
         public const string ExpColumn = "exp";
+        public const string GoldColumn = "gold";
 
         /// <summary>強さの列。空欄の値は null（プレハブの値をそのまま使う）。</summary>
         public readonly struct Stats
@@ -66,10 +68,12 @@ namespace TpsDungeon.Enemies
             public readonly float? AreaRadius;
             public readonly float? DetectRange;
             public readonly int? Exp;
+            public readonly int? Gold;
 
             public Stats(int? hp, int? damage, float? moveSpeed, float? attackInterval, float? windup, float? attackRange,
-                float? areaRadius, float? detectRange, int? exp)
+                float? areaRadius, float? detectRange, int? exp, int? gold = null)
             {
+                Gold = gold;
                 Hp = hp;
                 Damage = damage;
                 MoveSpeed = moveSpeed;
@@ -182,7 +186,8 @@ namespace TpsDungeon.Enemies
                     FloatStat(AttackRangeColumn, 0.3f),
                     FloatStat(AreaRadiusColumn, 0.5f),
                     FloatStat(DetectRangeColumn, 1f),
-                    IntStat(ExpColumn, 0));
+                    IntStat(ExpColumn, 0),
+                    IntStat(GoldColumn, 0));
                 if (statErrors.Count > 0)
                 {
                     foreach (string error in statErrors) errors?.Add($"{line} 行目: {id} の {error}");

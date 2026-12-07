@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 4120694527720949177}
   - component: {fileID: 9129664207887425739}
   - component: {fileID: 1837301206678384877}
+  - component: {fileID: 7174392312336506404}
   m_Layer: 0
   m_Name: CaveGhoul
   m_TagString: Untagged
@@ -111,6 +112,7 @@ MonoBehaviour:
   stunDuration: 0.5
   faintDuration: 3
   faintPush: 2.5
+  knockbackScale: 1
   knockbackDuration: 0.2
   knockbackBlockers:
     serializedVersion: 2
@@ -283,6 +285,20 @@ MonoBehaviour:
   wallMask:
     serializedVersion: 2
     m_Bits: 4294967295
+--- !u!114 &7174392312336506404
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 894847831165485452}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba5aaaa7c03054545bcc81f8826dd024, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.EnemyGoldDrop
+  gold: 285
+  spawnLift: 0.6
 --- !u!1001 &1099830168484087295
 PrefabInstance:
   m_ObjectHideFlags: 0

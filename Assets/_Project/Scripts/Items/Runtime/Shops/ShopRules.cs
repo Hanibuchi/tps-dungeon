@@ -11,7 +11,7 @@ namespace TpsDungeon.Items
         public static int BuyPrice(ItemInstance item, ShopTable table, WeaponPriceTable prices = null)
         {
             if (item == null || item.Weapon == null) return 0;
-            float multiplier = table != null ? table.BuyMultiplier : 3f;
+            float multiplier = table != null ? table.BuyMultiplier : 2f;
             int sell = item.SellPrice(1f, prices);
             return System.Math.Max(1, (int)System.Math.Round(sell * multiplier));
         }

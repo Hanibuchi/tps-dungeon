@@ -1,3 +1,4 @@
+using TpsDungeon.Player;
 using UnityEngine;
 
 namespace TpsDungeon.Menu
@@ -80,6 +81,7 @@ namespace TpsDungeon.Menu
             PlayerPrefs.DeleteKey(DiscreteScrollKey);
             PlayerPrefs.DeleteKey(InvertScrollKey);
             PlayerPrefs.DeleteKey(BindingOverridesKey);
+            MapViewSettings.Clear();
             Flush();
         }
     }

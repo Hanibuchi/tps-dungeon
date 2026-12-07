@@ -147308,6 +147308,53 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4202130902894980, guid: 6910e2407cd484a42a0c2598114751a0, type: 3}
   m_PrefabInstance: {fileID: 1183879616}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1183896966
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1183896968}
+  - component: {fileID: 1183896967}
+  m_Layer: 0
+  m_Name: BGM
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1183896967
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1183896966}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0eae9897b9c544250a897a60b4038b75, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TpsDungeon.Audio::TpsDungeon.Audio.Runtime.SceneBgm
+  clip: {fileID: 8300000, guid: 15c4292ce39a3fd44a129828d89fd429, type: 3}
+  fadeInSeconds: 3
+  fadeOutSeconds: 1
+--- !u!4 &1183896968
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1183896966}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1184998801
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -195252,6 +195299,7 @@ MonoBehaviour:
   travelSoundVolume: 0.8
   fadeOutSeconds: 0.75
   fadeInSeconds: 0.75
+  tipMinSeconds: 3
 --- !u!4 &1609497291
 Transform:
   m_ObjectHideFlags: 0
@@ -280910,3 +280958,4 @@ SceneRoots:
   - {fileID: 1491103066}
   - {fileID: 1707182577}
   - {fileID: 311187771}
+  - {fileID: 1183896968}

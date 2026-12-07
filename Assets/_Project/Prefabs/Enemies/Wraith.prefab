@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 8892361108101666157}
   - component: {fileID: 3318745532781648848}
   - component: {fileID: 4473405564496354682}
+  - component: {fileID: 5602599242167120839}
   m_Layer: 0
   m_Name: Wraith
   m_TagString: Untagged
@@ -111,6 +112,7 @@ MonoBehaviour:
   stunDuration: 0.5
   faintDuration: 3
   faintPush: 2.5
+  knockbackScale: 1
   knockbackDuration: 0.2
   knockbackBlockers:
     serializedVersion: 2
@@ -267,6 +269,26 @@ MonoBehaviour:
   hitRadius: 1
   windup: 0.5
   recovery: 0.4
+  shockwaveStage: 0
+  shockwaveRadius: 4
+  shockwaveDamageScale: 0.6
+  shockwaveEffect: {fileID: 0}
+  shockwaveEffectScale: 1
+  comboStage: 0
+--- !u!114 &5602599242167120839
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2755816026748207779}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba5aaaa7c03054545bcc81f8826dd024, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.EnemyGoldDrop
+  gold: 106
+  spawnLift: 0.6
 --- !u!1001 &5519770572085174236
 PrefabInstance:
   m_ObjectHideFlags: 0

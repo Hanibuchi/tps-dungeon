@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TpsDungeon.Player;
+using TpsDungeon.Progression;
 using UnityEngine;
 
 namespace TpsDungeon.Enemies
@@ -82,6 +83,12 @@ namespace TpsDungeon.Enemies
             int dealt = Mathf.Min(damage.Amount, immortal ? MaxHp : currentHp);
             currentHp -= dealt;
             if (immortal && currentHp <= 0) currentHp = MaxHp;
+
+            // 初めて戦った敵を覚える（移動の暗転のヒントを選ぶのに使う）。壊せる置物は数えない。
+            if (!prop && dealt > 0 && TryGetComponent(out EnemyIdentity identity) && !string.IsNullOrEmpty(identity.Id))
+            {
+                FirstTouches.Touch(FirstTouches.Enemy(identity.Id));
+            }
 
             Damaged?.Invoke(this, damage, dealt);
             if (currentHp <= 0) Died?.Invoke(this);

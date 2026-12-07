@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using TpsDungeon.Map.Authoring;
 using TpsDungeon.Map.Data;
+using TpsDungeon.Audio.Runtime;
 
 namespace TpsDungeon.Map.Runtime
 {
@@ -111,6 +112,9 @@ namespace TpsDungeon.Map.Runtime
             ConnectShortcut();
 
             Generated?.Invoke(layout);
+
+            // この階の曲（同じ曲が流れていれば流し直さない。ボス戦の曲は BossEncounter が差し替えて、倒したら戻す）。
+            if (useConfig.bgm != null) GameAudio.Instance?.PlayBgm(useConfig.bgm, -1f, useConfig.bgmVolume);
         }
 
         private void OnEnable() => ShortcutUnlocks.Changed += OnShortcutUnlocksChanged;

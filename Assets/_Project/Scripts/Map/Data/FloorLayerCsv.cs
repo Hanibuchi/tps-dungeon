@@ -18,6 +18,8 @@ namespace TpsDungeon.Map.Data
     ///   gacha_chance    … ランダムな階にガチャの部屋を置く確率（0〜1。FloorConfig.gachaChance）。同上
     ///   （店は種類ごとに独立に引くので、1 つの階に複数出ることもある）
     ///   shortcut_chance … その層のショートカットを解放してあるとき、ランダムな階にショートカットの部屋を置く確率（0〜1。FloorConfig.shortcutChance）。同上
+    ///   bgm             … その層の階（ランダムな階とボス階）で流す曲。Assets/ThirdParty/Sound/ からのパス（FloorConfig.bgm）。列が無いか空なら設定を変えない
+    ///   bgm_volume      … その曲の音量（0〜1。FloorConfig.bgmVolume）。同上
     /// 例: <c>1,27,20,0.5,0.2,5</c>
     /// 空行・# で始まる行は飛ばす。読めない行は飛ばして、行番号付きでエラーに積む。
     /// </summary>
@@ -33,6 +35,8 @@ namespace TpsDungeon.Map.Data
         public const string BankChanceColumn = "bank_chance";
         public const string GachaChanceColumn = "gacha_chance";
         public const string ShortcutChanceColumn = "shortcut_chance";
+        public const string BgmColumn = "bgm";
+        public const string BgmVolumeColumn = "bgm_volume";
 
         /// <summary>壁の高さの下限（FloorConfig.wallHeight の Min と同じ）。</summary>
         public const float MinWallHeight = 2f;
@@ -60,8 +64,11 @@ namespace TpsDungeon.Map.Data
 
             public Row(int line, int layer, float area, float elevation = float.NaN, float cratesPerCell = float.NaN, float chestChance = float.NaN,
                 float wallHeight = float.NaN, float shortcutChance = float.NaN,
-                float weaponShopChance = float.NaN, float bankChance = float.NaN, float gachaChance = float.NaN)
+                float weaponShopChance = float.NaN, float bankChance = float.NaN, float gachaChance = float.NaN,
+                string bgm = null, float bgmVolume = float.NaN)
             {
+                Bgm = string.IsNullOrEmpty(bgm) ? null : bgm;
+                BgmVolume = bgmVolume;
                 WeaponShopChance = weaponShopChance;
                 BankChance = bankChance;
                 GachaChance = gachaChance;
@@ -75,6 +82,13 @@ namespace TpsDungeon.Map.Data
                 WallHeight = wallHeight;
             }
 
+            /// <summary>曲のパス（Assets/ThirdParty/Sound/ から）。書いていなければ null。</summary>
+            public readonly string Bgm;
+            /// <summary>曲の音量。書いていなければ NaN。</summary>
+            public readonly float BgmVolume;
+
+            public bool HasBgm => Bgm != null;
+            public bool HasBgmVolume => !float.IsNaN(BgmVolume);
             public bool HasElevation => !float.IsNaN(Elevation);
             public bool HasCratesPerCell => !float.IsNaN(CratesPerCell);
             public bool HasChestChance => !float.IsNaN(ChestChance);
@@ -142,6 +156,7 @@ namespace TpsDungeon.Map.Data
                 if (!TryOptional(BankChanceColumn, 0f, 1f, out float bankChance)) continue;
                 if (!TryOptional(GachaChanceColumn, 0f, 1f, out float gachaChance)) continue;
                 if (!TryOptional(ShortcutChanceColumn, 0f, 1f, out float shortcutChance)) continue;
+                if (!TryOptional(BgmVolumeColumn, 0f, 1f, out float bgmVolume)) continue;
 
                 if (!seen.Add(layer))
                 {
@@ -149,7 +164,8 @@ namespace TpsDungeon.Map.Data
                     continue;
                 }
 
-                rows.Add(new Row(line, layer, area, elevation, cratesPerCell, chestChance, wallHeight, shortcutChance, weaponShopChance, bankChance, gachaChance));
+                rows.Add(new Row(line, layer, area, elevation, cratesPerCell, chestChance, wallHeight, shortcutChance, weaponShopChance, bankChance, gachaChance,
+                    Cell(BgmColumn), bgmVolume));
 
                 // 空なら NaN（設定を変えない）。書いてあれば min〜max の数。
                 bool TryOptional(string column, float min, float max, out float value)

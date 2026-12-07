@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/_Project/UI/Theme/Theme.uss" />
+    <Style src="project://database/Assets/_Project/UI/Loading/LoadingTips.uss" />
+    <ui:VisualElement name="loading-tips" class="loading-tips">
+        <ui:VisualElement name="tips-card" class="loading-tips__card">
+            <ui:Label name="tips-title" text="見出し" class="loading-tips__title rpg-deco-bold" />
+            <ui:VisualElement class="loading-tips__rule" />
+            <ui:Label name="tips-body" text="本文" class="loading-tips__body" />
+        </ui:VisualElement>
+        <ui:VisualElement class="loading-tips__timer">
+            <ui:VisualElement class="loading-tips__timer-track">
+                <ui:VisualElement name="tips-timer-fill" class="loading-tips__timer-fill" />
+            </ui:VisualElement>
+            <ui:Label name="tips-timer-text" text="あと 3 秒" class="loading-tips__timer-text" />
+        </ui:VisualElement>
+        <ui:Label name="tips-counter" text="クリックで次のヒント" class="loading-tips__next" />
+    </ui:VisualElement>
+</ui:UXML>

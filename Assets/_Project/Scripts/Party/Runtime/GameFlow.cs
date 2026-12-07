@@ -8,6 +8,7 @@ using TpsDungeon.Map.Runtime;
 using TpsDungeon.Progression;
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 namespace TpsDungeon.Party
@@ -58,7 +59,11 @@ namespace TpsDungeon.Party
         [SerializeField, Min(0f), Tooltip("着いたシーンで先頭を並べ終えてから明転にかける秒数。")]
         private float fadeInSeconds = 0.75f;
 
+        [SerializeField, Min(0f), Tooltip("暗転の間にヒントを出してから明けるまでの秒数（クリックでヒントを替えても延びない）。この間は明転せず、ゲームを止めておく。")]
+        private float tipMinSeconds = 3f;
+
         private ScreenFade fade;
+        private LoadingTips tips;
 
         private Action<string> travelHandler;
         private bool traveling;
@@ -89,6 +94,9 @@ namespace TpsDungeon.Party
 
         /// <summary>オートセーブ。店の画面が売り買いのあとに書かせる。</summary>
         public GameSave Save => save;
+
+        /// <summary>移る暗転の間のヒントを出しているか（この間は時間を止めている。ポーズやメニューを開かせない）。</summary>
+        public bool IsShowingTips => tips != null && tips.IsShowing;
 
         /// <summary>全滅の演出の途中か（全員が倒れてから、死後の場所へ移る暗転まで）。この間はポーズやメニューを開かせない。</summary>
         public bool IsWiping => wiping || (wipe != null && wipe.IsPlaying);
@@ -127,6 +135,7 @@ namespace TpsDungeon.Party
             if (party == null) party = GetComponentInChildren<Party>(true);
             travelHandler = sceneName => Travel(sceneName);
             fade = ScreenFade.Create(transform);
+            tips = LoadingTips.Create(transform);
             wipe = WipeSequence.Create(transform);
             wipe.DeathBgm = deathBgm;
             wake = WakeSequence.Create(transform);
@@ -307,6 +316,7 @@ namespace TpsDungeon.Party
             // 演出の途中で閉じても、次に始めたら全滅として扱う。
             save.WipePending = true;
             save.SaveNow();
+            FirstTouches.Touch(FirstTouches.Death);
             if (wipe != null) yield return wipe.Play(party.Leader);
             wiping = false;
             Travel(SceneTravel.AfterlifeScene, revive: true);
@@ -343,7 +353,11 @@ namespace TpsDungeon.Party
             {
                 // 起動してセーブの居場所へ移るときは鳴らさない。
                 if (travelSound != null && !quietLeave) GameAudio.Instance?.PlaySe(travelSound, travelSoundVolume);
+                // 行き先（店・死後の場所・階）に初めて行くなら、その場所のヒントを出す。
+                if (!quietLeave) FirstTouches.Touch(FirstTouches.Place(sceneName));
                 if (fade != null) yield return fade.FadeTo(1f, fadeOutSeconds);
+                // 暗転し終えたらヒントを出す（起動してセーブの居場所へ移るときは出さない）。ヒントの画面は黒い背景ごと出すので、暗転の板は外す。
+                if (!quietLeave && tips != null && tips.Begin(tipMinSeconds) && fade != null) yield return fade.FadeTo(0f, 0f);
             }
             quietLeave = false;
             if (wipe != null) wipe.Restore();
@@ -425,6 +439,40 @@ namespace TpsDungeon.Party
             StartCoroutine(Arrive(scene));
         }
 
+        /// <summary>
+        /// 出しているヒントを、決まった秒数（<see cref="tipMinSeconds"/>）まで見せてから消し、暗転の板に戻す。
+        /// その間は着いたシーンで敵が動いたり歩き出したりしないよう、時間を止めて操作を UI のマップに切り替えておく。
+        /// </summary>
+        private IEnumerator HoldTips()
+        {
+            if (tips == null || !tips.IsShowing) yield break;
+
+            PlayerInput input = GetComponentInChildren<PlayerInput>(true);
+            string map = input != null && input.currentActionMap != null ? input.currentActionMap.name : null;
+            if (input != null && input.actions != null && input.actions.FindActionMap("UI") != null)
+            {
+                input.SwitchCurrentActionMap("UI");
+                GameObject target = input.gameObject;
+                target.SendMessage("MoveInput", Vector2.zero, SendMessageOptions.DontRequireReceiver);
+                target.SendMessage("LookInput", Vector2.zero, SendMessageOptions.DontRequireReceiver);
+                target.SendMessage("JumpInput", false, SendMessageOptions.DontRequireReceiver);
+                target.SendMessage("SprintInput", false, SendMessageOptions.DontRequireReceiver);
+            }
+            float timeScale = Time.timeScale;
+            Time.timeScale = 0f;
+
+            yield return tips.HoldThenHide();
+            if (fade != null) yield return fade.FadeTo(1f, 0f);
+            tips.Hide();
+
+            Time.timeScale = timeScale > 0f ? timeScale : 1f;
+            if (input != null && !string.IsNullOrEmpty(map) && input.currentActionMap?.name != map)
+            {
+                input.SwitchCurrentActionMap(map);
+                input.gameObject.SendMessage("SuppressLook", SendMessageOptions.DontRequireReceiver);
+            }
+        }
+
         /// <summary>シーン側のカメラ（階の俯瞰の確認用など）を止める。こちらの Main Camera で見るので、MainCamera のタグや AudioListener がぶつからないように。</summary>
         private static void DisableSceneCameras(Scene scene)
         {
@@ -487,6 +535,9 @@ namespace TpsDungeon.Party
                 yield return rebirth.Arrive();
                 yield break;
             }
+
+            // ヒントを出していれば、決まった秒数まで見せてから消す。
+            yield return HoldTips();
 
             if (wakeOnArrival && wake != null)
             {

@@ -35,7 +35,7 @@ namespace TpsDungeon.Items
         private int baseStock = 4;
 
         [SerializeField, Min(0f), Tooltip("買値 = 売値（強化の上乗せなし）× これ。")]
-        private float buyMultiplier = 3f;
+        private float buyMultiplier = 2f;
 
         [SerializeField, Min(0f), Tooltip("地上の武器屋に並べる数の倍率（基本＋品揃えの強化の分に掛ける）。")]
         private float surfaceMultiplier = 2f;

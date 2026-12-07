@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 8591617730520926152}
   - component: {fileID: 5699162003205045131}
   - component: {fileID: 6167124942079525256}
+  - component: {fileID: 1163642840821475721}
   m_Layer: 0
   m_Name: NeedleBee
   m_TagString: Untagged
@@ -280,6 +281,20 @@ MonoBehaviour:
   burstStage: 0
   burstCount: 3
   burstInterval: 0.22
+--- !u!114 &1163642840821475721
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5848560689614447625}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba5aaaa7c03054545bcc81f8826dd024, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.EnemyGoldDrop
+  gold: 1
+  spawnLift: 0.6
 --- !u!1001 &3477115492604703099
 PrefabInstance:
   m_ObjectHideFlags: 0

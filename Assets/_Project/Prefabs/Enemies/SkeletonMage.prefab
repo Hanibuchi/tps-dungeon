@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 6827799706177829050}
   - component: {fileID: 5543144839644413720}
   - component: {fileID: 3936261480461675952}
+  - component: {fileID: 8365665476411554977}
   m_Layer: 0
   m_Name: SkeletonMage
   m_TagString: Untagged
@@ -111,6 +112,7 @@ MonoBehaviour:
   stunDuration: 0.5
   faintDuration: 3
   faintPush: 2.5
+  knockbackScale: 1
   knockbackDuration: 0.2
   knockbackBlockers:
     serializedVersion: 2
@@ -270,6 +272,28 @@ MonoBehaviour:
   impactEffect: {fileID: 4693723897207509154, guid: d22e8c05187494b2e8ee835cb43dce72, type: 3}
   impactEffectScale: 1
   muzzleForward: 0.5
+  spreadStage: 0
+  spreadCount: 3
+  wideSpreadStage: 0
+  wideSpreadCount: 5
+  spreadAngle: 14
+  burstStage: 0
+  burstCount: 3
+  burstInterval: 0.22
+--- !u!114 &8365665476411554977
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6413533938175864059}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba5aaaa7c03054545bcc81f8826dd024, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TpsDungeon.Party::TpsDungeon.Party.EnemyGoldDrop
+  gold: 11
+  spawnLift: 0.6
 --- !u!1001 &3858760430218391856
 PrefabInstance:
   m_ObjectHideFlags: 0

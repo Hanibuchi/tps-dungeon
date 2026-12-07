@@ -161,6 +161,24 @@ namespace TpsDungeon.Items.Tests
             Assert.AreEqual("E〜B", ShopRules.RankRange(new[] { 1f, 1f, 0f, 1f, 0f, 0f }));
         }
 
+        [Test]
+        public void 強化していなければ売値は買値の半分_目利きの倍率は売値にだけ掛かる()
+        {
+            var prices = Create<WeaponPriceTable>();
+            Set(prices, "entries", new[] { new WeaponPriceTable.Entry { rank = WeaponRank.C, weapon = 60, enchantment = 20 } });
+            var table = Create<ShopTable>();
+            table.Assign(4, 2f, new float[6], null);
+
+            var item = new ItemInstance(Weapon("c_sword", WeaponRank.C, price: 10));
+            int buy = ShopRules.BuyPrice(item, table, prices);
+            Assert.AreEqual(140, buy);
+            Assert.AreEqual(buy / 2, item.SellPrice(1f, prices));
+            // 目利き +25%: 店が出す値段の 0.5 × 1.25。
+            Assert.AreEqual(System.Math.Round(buy * 0.5 * 1.25, System.MidpointRounding.AwayFromZero), item.SellPrice(1.25f, prices));
+            // 表が無いときの既定も 2 倍。
+            Assert.AreEqual(140, ShopRules.BuyPrice(item, null, prices));
+        }
+
         // ---- 武器屋の品 ----
 
         [Test]
