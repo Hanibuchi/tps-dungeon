@@ -51,6 +51,7 @@ namespace TpsDungeon.Hud
         private readonly VisualElement rotor;
         private readonly VisualElement backdrop;
         private readonly VisualElement canvas;
+        private readonly VisualElement marks;
         private readonly VisualElement labels;
         private readonly List<Label> labelPool = new List<Label>();
 
@@ -67,7 +68,8 @@ namespace TpsDungeon.Hud
         public MinimapElement()
         {
             pickingMode = PickingMode.Ignore;
-            // 絵・図形・文字をまとめて回す入れ物（地図をカメラの向きに合わせるとき）。真ん中を軸に回す。
+            // 絵と図形（部屋・扉・城・プレイヤーの三角）をまとめて回す入れ物（地図をカメラの向きに合わせるとき）。真ん中を軸に回す。
+            // 印（丸い札と記号）と文字は回さず、置き場所だけ回して、いつも立てて描く（marks・labels）。
             rotor = new VisualElement { pickingMode = PickingMode.Ignore };
             rotor.AddToClassList("minimap__rotor");
             rotor.style.position = Position.Absolute;
@@ -76,15 +78,21 @@ namespace TpsDungeon.Hud
             rotor.style.right = 0;
             rotor.style.bottom = 0;
             Add(rotor);
-            backdrop = Layer("minimap__backdrop");
+            backdrop = Layer(rotor, "minimap__backdrop");
             backdrop.style.display = DisplayStyle.None;
-            canvas = Layer("minimap__shapes");
+            canvas = Layer(rotor, "minimap__shapes");
             canvas.style.left = 0;
             canvas.style.top = 0;
             canvas.style.right = 0;
             canvas.style.bottom = 0;
             canvas.generateVisualContent += Draw;
-            labels = Layer("minimap__labels");
+            marks = Layer(this, "minimap__marks");
+            marks.style.left = 0;
+            marks.style.top = 0;
+            marks.style.right = 0;
+            marks.style.bottom = 0;
+            marks.generateVisualContent += DrawMarks;
+            labels = Layer(this, "minimap__labels");
             labels.style.left = 0;
             labels.style.top = 0;
             labels.style.right = 0;
@@ -93,12 +101,12 @@ namespace TpsDungeon.Hud
             RegisterCallback<GeometryChangedEvent>(_ => Repaint());
         }
 
-        private VisualElement Layer(string className)
+        private static VisualElement Layer(VisualElement parent, string className)
         {
             var layer = new VisualElement { pickingMode = PickingMode.Ignore };
             layer.AddToClassList(className);
             layer.style.position = Position.Absolute;
-            rotor.Add(layer);
+            parent.Add(layer);
             return layer;
         }
 
@@ -106,6 +114,7 @@ namespace TpsDungeon.Hud
         public void Repaint()
         {
             canvas.MarkDirtyRepaint();
+            marks.MarkDirtyRepaint();
             LayoutLabels();
         }
 
@@ -163,15 +172,35 @@ namespace TpsDungeon.Hud
 
         /// <summary>
         /// 画面の上に向ける向き（ワールドの Y 回転、度）。0 なら北（+Z）が上。カメラの向きを渡すと、カメラの前が常に上になる。
-        /// 地図は表示の真ん中を軸に回す。文字（番号・名前）は立てたまま。
+        /// 地図は表示の真ん中を軸に回す。印（札と記号）と文字（番号・名前）は、置き場所だけ回して立てたまま描く。
         /// </summary>
         public void SetViewRotation(float yawDegrees)
         {
             if (Mathf.Abs(Mathf.DeltaAngle(yawDegrees, viewRotation)) < 0.25f) return;
             viewRotation = yawDegrees;
             rotor.style.rotate = new Rotate(-viewRotation);
-            foreach (var label in labelPool) label.style.rotate = new Rotate(viewRotation);
+            marks.MarkDirtyRepaint();
+            LayoutLabels();
         }
+
+        /// <summary>回す入れ物（rotor）の中の点 p が、回したあと画面のどこに来るか。回す軸は入れ物の真ん中。</summary>
+        private Vector2 Turned(Vector2 p)
+        {
+            if (Mathf.Approximately(viewRotation, 0f)) return p;
+            return TurnAround(p, new Vector2(rotor.layout.width * 0.5f, rotor.layout.height * 0.5f), -viewRotation);
+        }
+
+        /// <summary>画面（y は下向き）で、点 p を pivot のまわりに degrees だけ時計回りに回す（style.rotate と同じ向き）。</summary>
+        public static Vector2 TurnAround(Vector2 p, Vector2 pivot, float degrees)
+        {
+            float rad = degrees * Mathf.Deg2Rad;
+            float cos = Mathf.Cos(rad), sin = Mathf.Sin(rad);
+            var d = p - pivot;
+            return pivot + new Vector2(d.x * cos - d.y * sin, d.x * sin + d.y * cos);
+        }
+
+        /// <summary>セル座標の印を、回したあとの画面の点にする。</summary>
+        private Vector2 MarkAt(Vector2 center, Vector2 cell) => Turned(ToScreen(center, cell));
 
         public void ClearPlayer()
         {
@@ -212,6 +241,19 @@ namespace TpsDungeon.Hud
             if (hasPlayer) DrawPlayer(painter, center);
         }
 
+        /// <summary>印（階段・店・ボス・井戸、地上の建物と入口）。回さない層に、回したあとの場所へ立てて描く。</summary>
+        private void DrawMarks(MeshGenerationContext mgc)
+        {
+            var rect = contentRect;
+            if (rect.width <= 0f || rect.height <= 0f) return;
+
+            var painter = mgc.painter2D;
+            var center = rect.center;
+
+            if (exploration != null) DrawFloorMarks(painter, center);
+            if (surface != null) DrawSurfaceMarks(painter, center);
+        }
+
         // ---- 地上 ----
 
         private static Vector2 WorldToCell(Vector2 world) => world / SurfaceMetersPerCell;
@@ -240,7 +282,7 @@ namespace TpsDungeon.Hud
             int used = 0;
             if (exploration != null && layer.HasValue && rect.width > 0f && TryVisibleShortcut(out var well))
             {
-                var p = ToScreen(rect.center, well);
+                var p = MarkAt(rect.center, well);
                 float r = BadgeRadius();
                 var numeral = NextLabel(ref used, "minimap__marker-numeral");
                 numeral.text = Roman(layer.Value + 1);
@@ -256,7 +298,7 @@ namespace TpsDungeon.Hud
 
                 foreach (var marker in markers)
                 {
-                    var p = ToScreen(rect.center, WorldToCell(marker.Position));
+                    var p = MarkAt(rect.center, WorldToCell(marker.Position));
                     float r = BadgeRadius(marker.Kind);
                     if (marker.Kind == SurfaceMapSource.MarkerKind.Shortcut)
                     {
@@ -283,7 +325,6 @@ namespace TpsDungeon.Hud
             {
                 var created = new Label { pickingMode = PickingMode.Ignore };
                 created.style.position = Position.Absolute;
-                created.style.rotate = new Rotate(viewRotation);
                 labels.Add(created);
                 labelPool.Add(created);
             }
@@ -319,7 +360,7 @@ namespace TpsDungeon.Hud
             return kind == SurfaceMapSource.MarkerKind.DungeonEntrance ? r * 1.25f : r;
         }
 
-        /// <summary>城の土台と、ダンジョンの入口・武器屋・銀行・解放したショートカット・強化の台・転生の渦の印。</summary>
+        /// <summary>城の土台。印は <see cref="DrawSurfaceMarks"/>。</summary>
         private void DrawSurface(Painter2D painter, Vector2 center)
         {
             // 城の土台。石の色の四角に、内側の縁取り。死後の場所には無い（大きさ 0）。
@@ -337,10 +378,14 @@ namespace TpsDungeon.Hud
                 RectPath(painter, Inset(castle, 4f));
                 painter.Stroke();
             }
+        }
 
+        /// <summary>地上の印（ダンジョンの入口・武器屋・銀行・ショートカット・強化の台・転生の渦）。</summary>
+        private void DrawSurfaceMarks(Painter2D painter, Vector2 center)
+        {
             foreach (var marker in markers)
             {
-                var p = ToScreen(center, WorldToCell(marker.Position));
+                var p = MarkAt(center, WorldToCell(marker.Position));
                 float r = BadgeRadius(marker.Kind);
                 DrawBadge(painter, p, r, BadgeFill(marker.Kind));
                 switch (marker.Kind)
@@ -600,11 +645,19 @@ namespace TpsDungeon.Hud
                 if (!exploration.IsVisited(room.Index)) continue;
 
                 foreach (var socket in room.UsedSockets()) DrawDoor(painter, center, socket);
-                DrawFeature(painter, center, room);
+            }
+        }
+
+        /// <summary>入った部屋の階段・店・ボスの印と、ショートカットの井戸。</summary>
+        private void DrawFloorMarks(Painter2D painter, Vector2 center)
+        {
+            foreach (var room in exploration.Layout.Rooms)
+            {
+                if (exploration.IsVisited(room.Index)) DrawFeature(painter, center, room);
             }
 
             // ショートカットの井戸。地上の地図と同じ水色の札に、層のローマ数字（labels）。
-            if (TryVisibleShortcut(out var well)) DrawBadge(painter, ToScreen(center, well), BadgeRadius(), shortcutColor);
+            if (TryVisibleShortcut(out var well)) DrawBadge(painter, MarkAt(center, well), BadgeRadius(), shortcutColor);
         }
 
         /// <summary>ドアは部屋の境目を跨ぐ短い太線で描く。先の部屋が未探索でも、そこに扉があることは分かる。</summary>
@@ -660,16 +713,16 @@ namespace TpsDungeon.Hud
                 case RoomRole.Entrance: mark = FloorMark.StairDown; break;
                 case RoomRole.Shop:
                     if (!TryShopMark(room.Index, out mark)) return;
-                    DrawFloorMark(painter, ToScreen(center, RoomCenter(room)), mark);
+                    DrawFloorMark(painter, MarkAt(center, RoomCenter(room)), mark);
                     return;
                 default:
                     // ボス階の大部屋。部屋の真ん中に出す。
                     if (room.Template == null || room.Template.Id != BossFloorLayout.ArenaId) return;
-                    DrawFloorMark(painter, ToScreen(center, RoomCenter(room)), FloorMark.Boss);
+                    DrawFloorMark(painter, MarkAt(center, RoomCenter(room)), FloorMark.Boss);
                     return;
             }
             var cell = new Vector2(room.FeatureCell.X + 0.5f, room.FeatureCell.Y + 0.5f);
-            DrawFloorMark(painter, ToScreen(center, cell), mark);
+            DrawFloorMark(painter, MarkAt(center, cell), mark);
         }
 
         /// <summary>部屋の真ん中（セル座標）。</summary>
