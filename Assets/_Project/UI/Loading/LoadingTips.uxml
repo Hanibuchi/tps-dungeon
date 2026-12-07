@@ -3,7 +3,6 @@
     <Style src="project://database/Assets/_Project/UI/Loading/LoadingTips.uss" />
     <ui:VisualElement name="loading-tips" class="loading-tips">
         <ui:VisualElement name="tips-card" class="loading-tips__card">
-            <ui:Label text="ヒント" class="loading-tips__kicker rpg-deco" />
             <ui:Label name="tips-title" text="見出し" class="loading-tips__title rpg-deco-bold" />
             <ui:VisualElement class="loading-tips__rule" />
             <ui:Label name="tips-body" text="本文" class="loading-tips__body" />

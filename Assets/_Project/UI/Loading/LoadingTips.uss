@@ -60,13 +60,6 @@
     color: var(--ink-faint);
 }
 
-.loading-tips__kicker {
-    font-size: 13px;
-    letter-spacing: 4px;
-    color: var(--brass);
-    margin-bottom: 4px;
-}
-
 .loading-tips__title {
     font-size: 22px;
     color: var(--gold-bright);

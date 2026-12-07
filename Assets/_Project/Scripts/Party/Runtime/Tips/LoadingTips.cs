@@ -9,10 +9,10 @@ namespace TpsDungeon.Party
 {
     /// <summary>
     /// シーンを移る暗転の間に出すヒント。GameFlow が自分の子に作り、暗転し終えたら <see cref="Begin"/>、着いたシーンで並べ終えたら
-    /// <see cref="HoldThenHide"/> で、出してから決まった秒数がたつまで待ってから消す。
+    /// <see cref="HoldThenHide"/> で、出し始めてから決まった秒数がたつまで待ってから消す（クリックしなくても時間が来れば明ける）。
     /// 直前に初めて触れた要素（<see cref="FirstTouches.Latest"/>）のヒントが表（<see cref="TipTable"/>）にあればそれを、無ければ一般のヒントを出す。
-    /// 出している間にクリック（決定・スペースでも）すると次のヒントに替わり、その時から数え直す。
-    /// 替えてから <see cref="nextCooldown"/> 秒は次へ送れない（案内の文字を薄くして見せる）。
+    /// 出している間にクリック（決定・スペースでも）すると次のヒントに替わる。替えても明けるまでの時間は延びない。
+    /// 出して（替えて）から <see cref="nextCooldown"/> 秒は次へ送れない（案内の文字を薄くして見せる）。
     /// 明けるまでの残り時間を、減っていく棒と秒数で出す。ヒントは出すたびに下から浮かび上がる。
     /// 画面は Resources の <see cref="ResourcePath"/> のプレハブ（UIDocument と UXML）。黒い背景ごと出すので、暗転の板より奥でも見える。
     /// </summary>
@@ -30,7 +30,7 @@ namespace TpsDungeon.Party
         private const string NextCoolingClass = "loading-tips__next--cooling";
 
         [SerializeField, Min(0f), Tooltip("ヒントを出してから（替えてから）、次のヒントへ送れるようになるまでの秒数。")]
-        private float nextCooldown = 1f;
+        private float nextCooldown = 0.5f;
 
         private static readonly Queue<string> recent = new Queue<string>();
         private static readonly System.Random Rng = new System.Random();
@@ -48,6 +48,8 @@ namespace TpsDungeon.Party
         private readonly List<int> order = new List<int>();
         private int position;
         private float shownAt;
+        // 出し始めた時刻。明けるまでの時間はここから数え、ヒントを替えても数え直さない。
+        private float beganAt;
 
         /// <summary>出しているか。</summary>
         public bool IsShowing { get; private set; }
@@ -78,6 +80,7 @@ namespace TpsDungeon.Party
         public bool Begin(float holdSeconds)
         {
             this.holdSeconds = Mathf.Max(0f, holdSeconds);
+            beganAt = Time.unscaledTime;
             order.Clear();
             position = 0;
             TipTable table = TipTable.Default;
@@ -93,15 +96,15 @@ namespace TpsDungeon.Party
             return true;
         }
 
-        /// <summary>出してから（替えてから）<see cref="Begin"/> で渡した秒数がたつまで待ってから消す。出していなければすぐ戻る。</summary>
+        /// <summary>出し始めてから <see cref="Begin"/> で渡した秒数がたつまで待ってから消す。出していなければすぐ戻る。</summary>
         public IEnumerator HoldThenHide()
         {
             while (IsShowing && Remaining > 0f) yield return null;
             Hide();
         }
 
-        /// <summary>明けるまでの残り秒数（最低見せる時間のうち）。</summary>
-        public float Remaining => Mathf.Max(0f, holdSeconds - (Time.unscaledTime - shownAt));
+        /// <summary>明けるまでの残り秒数（出し始めてから数える。ヒントを替えても変わらない）。</summary>
+        public float Remaining => Mathf.Max(0f, holdSeconds - (Time.unscaledTime - beganAt));
 
         /// <summary>次のヒントへ送れるか（替えてから <see cref="nextCooldown"/> 秒たった）。</summary>
         public bool CanAdvance => order.Count > 1 && Time.unscaledTime - shownAt >= nextCooldown;

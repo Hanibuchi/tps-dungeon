@@ -59,7 +59,7 @@ namespace TpsDungeon.Party
         [SerializeField, Min(0f), Tooltip("着いたシーンで先頭を並べ終えてから明転にかける秒数。")]
         private float fadeInSeconds = 0.75f;
 
-        [SerializeField, Min(0f), Tooltip("暗転の間に出すヒントを、出してから（クリックで替えてから）最低これだけ見せる秒数。この間は明転せず、ゲームを止めておく。")]
+        [SerializeField, Min(0f), Tooltip("暗転の間にヒントを出してから明けるまでの秒数（クリックでヒントを替えても延びない）。この間は明転せず、ゲームを止めておく。")]
         private float tipMinSeconds = 3f;
 
         private ScreenFade fade;
